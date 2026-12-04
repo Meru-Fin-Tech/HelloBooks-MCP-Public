@@ -2,20 +2,23 @@
  * Which priced regions are charged in the currency the website advertises.
  *
  * Mirrored from Web-Fire-hellobooks.ai/src/lib/billingParity.ts. The billing
- * truth is HelloBooks-Backend-Auth-V3: only IN has a local-currency rail
- * (Razorpay). CA, GB, AU, AE, SG and NZ used to show a local-currency price on the site
- * while checkout charged the single USD Price; since 2026-11-23 the site shows USD.
+ * truth is HelloBooks-Backend-Auth-V3. IN bills in INR (Razorpay); AU, CA and
+ * AE bill in their own currency on the Stripe local-currency rail
+ * (currency_options + PricingByCountry, live 2026-11-27 → 2026-12-03). US, GB,
+ * SG and NZ bill in USD, which is exactly the figure their pages show. So every
+ * priced region now advertises the currency it is charged in, and this list is
+ * empty.
  *
- * This list must SHRINK, never grow: remove a country when Auth-V3 starts
- * charging its local price (Auth-V3 local-currency billing, still dark).
- * Anything that QUOTES a price to a customer — a voice agent above all — must
- * say what is actually charged.
+ * This list must SHRINK, never grow: add a country only if a local-currency
+ * price is ever advertised before Auth-V3 charges it. Anything that QUOTES a
+ * price to a customer — a voice agent above all — must say what is actually
+ * charged.
  */
 
-// Emptied 2026-11-27 (Web-Fire v12, 2026-11-23): CA, GB, AU, AE, SG and NZ are now
-// PRICED in USD on the US five-tier list, so the price shown is the price charged.
-// Parity by identity — the same as US and KE. Only add a country back here if a
-// local-currency price is ever advertised before Auth-V3 charges it.
+// Empty since 2026-11-27 (Web-Fire v12, then v14). The 2026-09 drift — CA, GB,
+// AU, AE, SG, NZ showing a local price while USD was charged — is closed on both
+// sides: GB/SG/NZ are priced in USD (parity by identity, as US and KE), and
+// CA/AU/AE now have a live local-currency rail that charges the figure shown.
 export const BILLED_IN_USD_DESPITE_LOCAL_PRICE = [] as const;
 
 export function isBilledInUsd(country: string): boolean {

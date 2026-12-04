@@ -283,6 +283,14 @@ interface RegionConfig {
   cpa: { monthly: number; annual: number; perClient: number };
   // One-time pay-as-you-go AI credit top-up packs (Doc 19 v3, 2026-06-12).
   packs: { boost: number; power: number; mega: number; ultra: number };
+  /**
+   * Currency the one-time credit packs are sold in, when it differs from the
+   * region's plan currency. CA/AU/AE bill plans in their own currency but their
+   * credit packs stay on the USD rail (Web-Fire pricingConfig.ts `packCurrency`),
+   * so packs publish US$ while plans publish C$/A$/AED. Absent => packs use the
+   * region's own currency (US, IN, and the USD-ladder markets GB/SG/NZ).
+   */
+  packCurrency?: { currency: CurrencyCode; symbol: string };
 }
 
 // Mirrored from Web-Fire-hellobooks.ai/src/lib/pricingConfig.ts.
@@ -310,6 +318,20 @@ interface RegionConfig {
 // on the site (#1395, localPriceLists.ts) but every `billingLive` switch is OFF,
 // so it is NOT published here.
 //
+// v14 (Web-Fire 2026-11-27 -> 2026-12-03): the local-currency rail went LIVE for
+// three of those markets, so they LEAVE the USD ladder and publish their own
+// currency again -- now billing-backed (Stripe currency_options /
+// PricingByCountry, billingParity BILLING_BACKED_REGIONS), not the 2026-09 drift
+// where a local figure was shown but a USD figure charged:
+//   AU  A$  Starter 15 / Pro 30 / Business 50 / Scale 125 (annual 10x)
+//   CA  C$  Starter 15 / Pro 30 / Business 45 / Scale 180 (annual 10x)
+//   AE  AED Starter 40 / Pro 75 / Business 95 / Scale 205 (annual capped, not
+//           10x: 400 / 645 / 860 / 2,015 -- stays >=40% under Zoho annual)
+// Numbers are the owner's 2026-12-02 local-currency sheet, read from Web-Fire
+// pricingConfig.ts (which sources them from localPriceLists.ts). GB, SG and NZ
+// stay on the USD ladder (their `billingLive` is still OFF). Credit packs have
+// no local-currency rail, so CA/AU/AE packs stay in USD (see `packCurrency`).
+//
 // v11 (2026-10-28): India's strikethrough anchors (₹999 / ₹3,999) removed — never
 // charged. India prices themselves are unchanged and exclude GST. India does not
 // sell Starter (a ₹199 Starter exists only in the switched-off local lists).
@@ -330,13 +352,44 @@ const REGIONS: RegionConfig[] = [
     scale:    { monthly:  4999, annual: 49999 },
     cpa:      { monthly:     0, annual:     0,  perClient: 0 },
     packs: { boost: 249, power: 699, mega: 1999, ultra: 4999 } },
-  { country: 'CA', currency: 'USD', symbol: '$', ...US_LADDER },
+  // CA, AU, AE bill in their own currency (v14, 2026-11-27 -> 2026-12-03). Plan
+  // figures are the owner's 2026-12-02 local sheet via pricingConfig.ts; packs
+  // have no local rail so they stay USD (packCurrency). GB/SG/NZ remain USD.
+  { country: 'CA', currency: 'CAD', symbol: 'C$',
+    starter:  { monthly:  15, annual:  150 },
+    pro:      { monthly:  30, annual:  300, anchor: 0 },
+    business: { monthly:  45, annual:  450, anchor: 0 },
+    scale:    { monthly: 180, annual: 1800 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
   { country: 'GB', currency: 'USD', symbol: '$', ...US_LADDER },
-  { country: 'AU', currency: 'USD', symbol: '$', ...US_LADDER },
-  { country: 'AE', currency: 'USD', symbol: '$', ...US_LADDER },
+  { country: 'AU', currency: 'AUD', symbol: 'A$',
+    starter:  { monthly:  15, annual:  150 },
+    pro:      { monthly:  30, annual:  300, anchor: 0 },
+    business: { monthly:  50, annual:  500, anchor: 0 },
+    scale:    { monthly: 125, annual: 1250 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
+  { country: 'AE', currency: 'AED', symbol: 'AED ',
+    starter:  { monthly:  40, annual:  400 },
+    pro:      { monthly:  75, annual:  645, anchor: 0 },
+    business: { monthly:  95, annual:  860, anchor: 0 },
+    scale:    { monthly: 205, annual: 2015 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
   { country: 'SG', currency: 'USD', symbol: '$', ...US_LADDER },
   { country: 'NZ', currency: 'USD', symbol: '$', ...US_LADDER },
 ];
+
+/**
+ * The currency each priced region is actually BILLED in (its REGIONS currency),
+ * which is NOT always the country's books/reporting currency: India → INR,
+ * Canada → CAD, Australia → AUD, the UAE → AED, and the US, UK, Singapore and
+ * New Zealand → USD. GB/SG/NZ keep books in GBP/SGD/NZD but check out in USD.
+ * Use this, never the books currency, to state what a card is charged.
+ */
+export const BILLING_CURRENCY_BY_COUNTRY: Record<CountryCode, CurrencyCode> =
+  Object.fromEntries(REGIONS.map((r) => [r.country, r.currency])) as Record<CountryCode, CurrencyCode>;
 
 type RegionalPaidPlan = 'starter' | 'pro' | 'business' | 'scale' | 'cpa';
 
@@ -510,8 +563,9 @@ export const CREDIT_PACKS: CreditPack[] = PACK_META.map((meta) => ({
   credits: meta.credits,
   prices: REGIONS.map((r) => ({
     country: r.country,
-    currency: r.currency,
-    symbol: r.symbol,
+    // Packs ride the USD rail in CA/AU/AE even though plans bill locally.
+    currency: r.packCurrency?.currency ?? r.currency,
+    symbol: r.packCurrency?.symbol ?? r.symbol,
     price: r.packs[meta.id],
   })),
   publicUrl: 'https://hellobooks.ai/pricing',
