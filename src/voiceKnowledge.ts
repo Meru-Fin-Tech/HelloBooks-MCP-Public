@@ -23,7 +23,16 @@
 import { createHash } from 'node:crypto';
 import { getPricingMeta } from './pricingFeed.js';
 import { listPlans } from './tools/listPlans.js';
-import type { Plan, PlanPrice, PlanType } from './data/plans.js';
+import {
+  ANNUAL_DISCOUNT_PCT,
+  IN_ANNUAL_OFFER_ENDS,
+  INCLUDED_COMPANIES,
+  EXTRA_COMPANY_PRICES,
+  EXTRA_COMPANY_PRICE_DEFAULT,
+  type Plan,
+  type PlanPrice,
+  type PlanType,
+} from './data/plans.js';
 import { SUPPORTED_COUNTRY_CODES, getSupportedCountry, isSupportedCountryCode } from './data/supportedCountries.js';
 import { COMPLIANCE_DEADLINES } from './data/complianceDeadlines.js';
 import { COUNTRY_SUPPORT } from './data/countries.js';
@@ -47,8 +56,15 @@ export interface VoicePlan {
   currency: string;
   monthly: number;
   annual: number;
-  /** Spoken form, e.g. "₹499 a month or ₹4,999 a year". */
+  /** Spoken form, e.g. "₹999 a month or ₹4,199 a year". The yearly figure is
+   *  what checkout charges, i.e. already net of the yearly offer. */
   priceSpoken: string;
+  /** The yearly LIST price, where a yearly offer is running on this tier in
+   *  this country (0 = none). Quote `annual`; this is only the "down from". */
+  listAnnual?: number;
+  /** One sentence an agent can read out about the running yearly offer, where
+   *  there is one. Absent when the tier is not discounted here. */
+  yearlyOfferSpoken?: string;
   /** Set when checkout charges something other than the advertised figure. */
   chargedAs?: string;
   highlights: string[];
@@ -109,6 +125,16 @@ function buildPlans(country: string): VoicePlan[] {
       ? 'free'
       : `${money(price.symbol, price.currency, price.monthly)} a month or ${money(price.symbol, price.currency, price.annual)} a year`;
 
+    // The yearly offer, where one is running on this tier in this country.
+    // The pack states only what is published: the charge, the list it came off
+    // and the percentage. India's offer also has a published end date.
+    const listAnnual = price.monthly > 0 ? price.anchorAnnual : 0;
+    const offerOn = listAnnual > price.annual;
+    const yearlyOfferSpoken = offerOn
+      ? `paying yearly is ${ANNUAL_DISCOUNT_PCT} percent off the ${money(price.symbol, price.currency, listAnnual)} yearly price`
+        + (country === 'IN' ? `, and that offer runs to ${IN_ANNUAL_OFFER_ENDS}` : '')
+      : undefined;
+
     let chargedAs: string | undefined;
     if (price.monthly > 0 && isBilledInUsd(country)) {
       const usd = usdListFor(plan.plan);
@@ -124,6 +150,8 @@ function buildPlans(country: string): VoicePlan[] {
       monthly: price.monthly,
       annual: price.annual,
       priceSpoken,
+      ...(offerOn ? { listAnnual } : {}),
+      ...(yearlyOfferSpoken ? { yearlyOfferSpoken } : {}),
       ...(chargedAs ? { chargedAs } : {}),
       highlights: highlightsFor(plan, pricingCountry, country),
     });
@@ -190,7 +218,7 @@ function buildGuardrails(country: string): string[] {
     'Never ask for or accept passwords, OTPs, card or bank details on the call. Payments happen in the app or by an invoice link.',
     'Product help only — no tax, legal or investment advice. For a tax position, suggest their accountant or the paid onboarding support.',
     'Do not name any software vendor, GST provider or technology partner behind HelloBooks.',
-    'Never say a plan, price or feature is "new" or "limited time". Do not offer discounts.',
+    'Never say a plan or feature is "new". The only discount you may mention is the yearly offer stated against a plan above — do not invent, negotiate or extend any other discount, and do not call a price "limited time" unless this pack gives it an end date.',
     'If they ask not to be called again, agree, apologise for the interruption, and end the call.',
   ];
   if (country === 'IN') {
@@ -230,6 +258,20 @@ function buildConversation(country: string, offer: OnboardingSupportOffer | null
   };
 }
 
+/**
+ * How many companies (legal entities) each paid plan includes, and what one
+ * extra costs here. A caller running two businesses asks this on nearly every
+ * India call, and the answer is a published price — so the pack carries it
+ * rather than leaving the agent to say it will check.
+ */
+function companiesLine(country: string): string | null {
+  const extra = EXTRA_COMPANY_PRICES[country as keyof typeof EXTRA_COMPANY_PRICES]
+    ?? (isSupportedCountryCode(country) ? EXTRA_COMPANY_PRICE_DEFAULT : undefined);
+  if (!extra) return null;
+  const each = `${money(extra.symbol, extra.currency, extra.annual)} a year, or ${money(extra.symbol, extra.currency, extra.monthly)} a month`;
+  return `Companies included: Starter ${INCLUDED_COMPANIES.starter}, Pro ${INCLUDED_COMPANIES.pro}, Business ${INCLUDED_COMPANIES.business}, Scale unlimited. Each extra company is ${each}.`;
+}
+
 function renderText(p: Omit<VoicePack, 'text' | 'approxTokens' | 'version'>, version: string): string {
   const lines: string[] = [];
   lines.push(`HELLOBOOKS KNOWLEDGE — ${p.countryName} (${p.country})`);
@@ -241,9 +283,12 @@ function renderText(p: Omit<VoicePack, 'text' | 'approxTokens' | 'version'>, ver
   lines.push('', 'PLANS');
   for (const plan of p.plans) {
     const charged = plan.chargedAs ? ` (${plan.chargedAs})` : '';
-    lines.push(`- ${plan.name}: ${plan.priceSpoken}${charged}. ${plan.highlights.join('; ')}.`);
+    const offer = plan.yearlyOfferSpoken ? ` — ${plan.yearlyOfferSpoken}` : '';
+    lines.push(`- ${plan.name}: ${plan.priceSpoken}${charged}${offer}. ${plan.highlights.join('; ')}.`);
   }
   lines.push('- Accountants and bookkeepers: free Partner Program to manage and resell to their clients.');
+  const companies = companiesLine(p.country);
+  if (companies) lines.push(`- ${companies}`);
   lines.push('Full price list: hellobooks.ai/pricing');
 
   lines.push('', 'SUPPORT');

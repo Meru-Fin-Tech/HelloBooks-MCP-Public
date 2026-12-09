@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { getPlans, getPricingMeta } from '../pricingFeed.js';
-import type { PlanPrice, PlanType } from '../data/plans.js';
+import {
+  ANNUAL_DISCOUNT_PCT,
+  ANNUAL_DISCOUNT_LADDER,
+  EXTRA_COMPANY_PRICES,
+  EXTRA_COMPANY_PRICE_DEFAULT,
+  INCLUDED_COMPANIES,
+  IN_ANNUAL_OFFER_ENDS,
+  SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES,
+  type PlanPrice,
+  type PlanType,
+} from '../data/plans.js';
 import {
   PRICED_COUNTRY_CODES,
   SUPPORTED_COUNTRY_CODES,
@@ -46,6 +56,46 @@ function pricesForCountry(prices: PlanPrice[], country: SupportedCountryCode): P
   return [fallbackPrice(defaultPrice, country, supportedCountry.currency)];
 }
 
+/**
+ * The yearly offer and the company ladder, as facts an agent can quote.
+ *
+ * Shipped alongside the prices because the prices alone are misleading: the
+ * `annual` figure is already discounted, so an agent that also applies the
+ * headline 30% quotes a price nobody charges, and an agent that quotes
+ * `anchorAnnual` quotes one nobody pays.
+ */
+function yearlyOfferFor(country?: SupportedCountryCode) {
+  const extra = (country && EXTRA_COMPANY_PRICES[country as keyof typeof EXTRA_COMPANY_PRICES])
+    || EXTRA_COMPANY_PRICE_DEFAULT;
+  return {
+    pct: ANNUAL_DISCOUNT_PCT,
+    appliesTo: ['pro', 'business', 'scale'] as PlanType[],
+    takenOff: 'anchorAnnual',
+    excluded: {
+      starter: 'Starter has no standing yearly discount: it is earned by adding a second company (see companyLadder).',
+      scaleIn: `Scale keeps its yearly list price in ${[...SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES].join(', ')} — that market's yearly list is already its launch offer.`,
+    },
+    ...(country === 'IN' ? { offerEnds: IN_ANNUAL_OFFER_ENDS } : {}),
+    note:
+      `Each price row's \`annual\` is what checkout charges and is ALREADY net of this ${ANNUAL_DISCOUNT_PCT}% offer; ` +
+      '`anchorAnnual` is the yearly list price it came off (0 = no offer on that tier in that market). ' +
+      'Never apply the percentage to `annual`. Separately, "save X% by paying yearly" is `annual` against 12x `monthly` — ' +
+      'that is a different, larger figure, it differs per rung, and it must not be relabelled as this offer.',
+    companyLadder: {
+      includedCompanies: INCLUDED_COMPANIES,
+      scaleCompanies: 'unlimited',
+      extraCompanyPrice: extra,
+      deeperRates: ANNUAL_DISCOUNT_LADDER,
+      note:
+        'Every paid plan includes the companies (legal entities) above; each extra one is charged at extraCompanyPrice on top. ' +
+        'Extra companies also deepen the yearly offer: one extra company earns 30% (this is how Starter earns any discount), ' +
+        'two or more earn 38%. The ladder stops at 38% — a tenth company is still 38%, not more. Scale sells unlimited ' +
+        'companies and so has no stepper. Only India\'s extra-company price was set by hand; the others follow the ' +
+        'marketing site\'s 25%-of-Pro rule (see `basis` on the price). Use `estimate_annual_cost` to price a company count.',
+    },
+  };
+}
+
 export function listPlans(args: ListPlansArgs) {
   let results = getPlans();
   if (args.plan) results = results.filter((p) => p.plan === args.plan);
@@ -75,8 +125,9 @@ export function listPlans(args: ListPlansArgs) {
     plans: results,
     requestedCountry,
     pricingFallback,
+    yearlyOffer: yearlyOfferFor(args.country),
     ...getPricingMeta(),
     source: 'https://hellobooks.ai/pricing',
-    note: 'Prices are list prices. The 8 priced regions return list-price rows in the currency each is billed in: India in INR (excluding GST); Canada in CAD, Australia in AUD and the UAE in AED (local-currency billing live since 2026-11-27); the US, UK, Singapore and New Zealand in USD. One-time credit packs stay in USD in Canada, Australia and the UAE even though their plans bill locally. Supported countries without a separate price table return the USD/default list price with `pricingCountry=US`; local books still use that country currency. Discounts and promotions may apply at checkout. `dataSource` is "live-feed" when prices were fetched from hellobooks.ai/api/feed/pricing.json, or "static-fallback" when served from the baked catalog.',
+    note: 'The 8 priced regions return price rows in the currency each is billed in: India in INR (excluding GST); Canada in CAD, Australia in AUD and the UAE in AED (local-currency billing live since 2026-11-27); the US, UK, Singapore and New Zealand in USD. `monthly` is the monthly list price. `annual` is what checkout charges for a year and is ALREADY net of the 30% yearly offer; `anchorAnnual` is the yearly list price it came off (0 = that tier is not discounted in that market) — see `yearlyOffer`, and do not discount `annual` again. Starter and Scale are sold in all 8 priced regions, India included since 2026-12-07. One-time credit packs stay in USD in Canada, Australia and the UAE even though their plans bill locally. Supported countries without a separate price table return the USD/default list price with `pricingCountry=US`; local books still use that country currency. Taxes and further checkout discounts are not included. `dataSource` is "live-feed" when prices were fetched from hellobooks.ai/api/feed/pricing.json, or "static-fallback" when served from the baked catalog.',
   };
 }

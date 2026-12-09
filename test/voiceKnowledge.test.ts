@@ -77,10 +77,37 @@ test('no region advertises a price other than what checkout charges', () => {
   }
 });
 
-test('Starter is not offered where it is not sold', () => {
-  assert.ok(buildVoicePack('US').plans.some((p) => p.plan === 'starter'));
-  assert.ok(buildVoicePack('GB').plans.some((p) => p.plan === 'starter'));
-  assert.ok(!buildVoicePack('IN').plans.some((p) => p.plan === 'starter'));
+test('Starter is offered in every priced market, India included', () => {
+  for (const c of ['US', 'GB', 'IN', 'CA', 'AU', 'AE', 'SG', 'NZ']) {
+    assert.ok(buildVoicePack(c).plans.some((p) => p.plan === 'starter'), c);
+  }
+  // India sells it in rupees at its own price — never the US dollar figure.
+  const inStarter = buildVoicePack('IN').plans.find((p) => p.plan === 'starter');
+  assert.equal(inStarter?.currency, 'INR');
+  assert.equal(inStarter?.monthly, 419);
+});
+
+test('the voice pack states the yearly offer, and never on a tier without one', () => {
+  const inPack = buildVoicePack('IN');
+  const pro = inPack.plans.find((p) => p.plan === 'pro');
+  // Quote the charge; the list price is only the "down from".
+  assert.equal(pro?.annual, 4199);
+  assert.equal(pro?.listAnnual, 5999);
+  assert.match(pro?.yearlyOfferSpoken ?? '', /30 percent off/);
+  // India's offer has a published end date, so the pack may say so.
+  assert.match(pro?.yearlyOfferSpoken ?? '', /31 December 2026/);
+
+  // Starter has no standing offer anywhere, and India's Scale is excluded too.
+  assert.equal(inPack.plans.find((p) => p.plan === 'starter')?.yearlyOfferSpoken, undefined);
+  assert.equal(inPack.plans.find((p) => p.plan === 'scale')?.yearlyOfferSpoken, undefined);
+  // Outside India, Scale is in the offer and has no end date to quote.
+  const usScale = buildVoicePack('US').plans.find((p) => p.plan === 'scale');
+  assert.match(usScale?.yearlyOfferSpoken ?? '', /30 percent off/);
+  assert.doesNotMatch(usScale?.yearlyOfferSpoken ?? '', /runs to/);
+
+  // The included-company counts and the extra-company price reach the agent.
+  assert.match(inPack.text, /Companies included: Starter 1, Pro 4, Business 4, Scale unlimited/);
+  assert.match(inPack.text, /Each extra company is ₹1,499 a year/);
 });
 
 test('every pack fits comfortably in a system prompt', () => {

@@ -88,8 +88,11 @@ const GOLDEN: GoldenCase[] = [
     question: 'How much is the Pro plan per year in the US?',
     run: () => estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual' }),
     check: (r) => {
-      assert.equal(r.totalFirstYear, 399);
-      assert.equal(r.annualBillingSavings, 80.88);
+      // The answer an agent gives must be the charged figure: $279, the $399
+      // yearly list less the 30% yearly offer — not the list, and not the list
+      // discounted twice.
+      assert.equal(r.totalFirstYear, 279);
+      assert.equal(r.annualBillingSavings, 200.88);
     },
   },
   {

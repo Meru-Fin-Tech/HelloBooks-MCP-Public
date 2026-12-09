@@ -58,6 +58,10 @@ const feedTierSchema = z.object({
   currency: z.string(),
   monthlyPrice: z.number(),
   annualPrice: z.number(),
+  // The yearly LIST price before the site-wide yearly discount; 0 = that tier
+  // is not discounted in that region. Optional so an older feed that omits it
+  // falls back to the baked catalog rather than failing validation.
+  anchorAnnualPrice: z.number().optional(),
   anchorMonthlyPrice: z.number(),
   features: z.array(z.string()),
   // monthlyAiCredits is the per-month AI-credit allowance for paid plans
@@ -128,12 +132,14 @@ export function feedToPlans(feed: PricingFeed): Plan[] {
       const bakedPrice = baked.prices.find((p) => p.country === country);
       if (!tier) {
         // No feed entry for this tier in this region. Keep the baked price if
-        // there is one; otherwise the tier is simply NOT SOLD here (Starter
-        // and Scale are US-only) and the country is omitted.
+        // there is one; otherwise the tier is simply NOT SOLD here and the
+        // country is omitted. (Starter and Scale are sold in all eight priced
+        // regions today, India included since 2026-12-07, but that can change
+        // per region and the feed is the authority on it.)
         //
-        // This must NOT fall back to baked.prices[0]: for a US-only tier that
-        // published the US dollar amount under another country's code, in a
-        // currency that country does not bill in. An empty price list is the
+        // This must NOT fall back to baked.prices[0]: that published the US
+        // dollar amount under another country's code, in a currency that
+        // country does not bill in. Its own baked row, or nothing, is the
         // honest answer and matches what pricesFor() bakes.
         if (bakedPrice) prices.push(bakedPrice);
         continue;
@@ -150,6 +156,10 @@ export function feedToPlans(feed: PricingFeed): Plan[] {
         symbol: symbolFor(tier.currency),
         monthly: tier.monthlyPrice,
         annual: tier.annualPrice,
+        // ?? (not ||) keeps a feed-supplied 0 — "not discounted here" — rather
+        // than falling back to the baked list price and claiming a discount
+        // the feed says is off.
+        anchorAnnual: tier.anchorAnnualPrice ?? bakedPrice?.anchorAnnual ?? 0,
         anchorMonthly: tier.anchorMonthlyPrice,
       });
     }

@@ -94,7 +94,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -110,7 +110,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'estimate_annual_cost',
     title: 'Estimate first-year cost',
     summary:
-      'Itemized first-year total cost of ownership from HelloBooks’ own list prices: plan (annual or monthly), stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. An estimate, not a quote.',
+      'Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. An estimate, not a quote.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },

@@ -2,6 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { listPlans } from '../src/tools/listPlans.js';
+import {
+  FREE_DOCUMENT_LIMITS,
+  FREE_TRANSACTION_LIMIT,
+  freeDocumentLimitsSum,
+} from '../src/data/plans.js';
 import { listCreditPacks } from '../src/tools/listCreditPacks.js';
 import { listVideos } from '../src/tools/listVideos.js';
 import { listServices } from '../src/tools/listServices.js';
@@ -54,9 +59,10 @@ test('list_plans returns all 8 tiers when unfiltered (incl. add-ons)', () => {
       assert.equal(p.prices.length, 1, `${p.plan} should be USD-only`);
       assert.equal(p.prices[0].currency, 'USD');
     } else if (p.plan === 'starter') {
-      // Sold in 7 markets (all but India). US/GB/SG/NZ in USD; CA/AU/AE local (v14).
-      assert.equal(p.prices.length, 7, `${p.plan} should be sold in 7 markets`);
-      assert.ok(!p.prices.some((price) => price.country === 'IN'));
+      // Sold in ALL 8 priced markets since 2026-12-07, when India added a
+      // Starter rung (Web-Fire v13). US/GB/SG/NZ in USD; CA/AU/AE/IN local.
+      assert.equal(p.prices.length, 8, `${p.plan} should be sold in all 8 markets`);
+      assert.equal(p.prices.find((price) => price.country === 'IN')?.currency, 'INR');
       assert.equal(p.prices.find((price) => price.country === 'US')?.currency, 'USD');
       assert.equal(p.prices.find((price) => price.country === 'GB')?.currency, 'USD');
       assert.equal(p.prices.find((price) => price.country === 'CA')?.currency, 'CAD');
@@ -81,21 +87,35 @@ test('list_plans Starter and Scale carry the US five-rung ladder prices', () => 
   assert.ok(starter.features.some((feature) => /^unlimited transactions$/i.test(feature)));
   assert.equal(starter.prices[0].monthly, 14.99);
   assert.equal(starter.prices[0].annual, 149);
+  // Starter is OUT of the standing yearly offer everywhere (it is earned by
+  // adding a second company), so no Starter row may carry a "was" yearly price.
+  for (const p of starter.prices) {
+    assert.equal(p.anchorAnnual, 0, `${p.country}: Starter must not advertise a yearly list price`);
+  }
 
   const scale = listPlans({ plan: 'scale' }).plans[0];
   assert.equal(scale.name, 'Scale');
   assert.equal(scale.monthlyAiCredits, 150_000);
   const usPrice = scale.prices.find((p) => p.country === 'US');
   assert.equal(usPrice?.monthly, 199);
-  assert.equal(usPrice?.annual, 1990);
+  assert.equal(usPrice?.annual, 1393);     // 30% off the $1,990 yearly list
+  assert.equal(usPrice?.anchorAnnual, 1990);
   const inPrice = scale.prices.find((p) => p.country === 'IN');
-  assert.equal(inPrice?.monthly, 4999);
-  assert.equal(inPrice?.annual, 49999);
+  assert.equal(inPrice?.monthly, 3339);
+  assert.equal(inPrice?.annual, 19999);
+  // India's Scale is the one market excluded from the yearly offer on Scale
+  // (its yearly list is already the launch offer), so there is nothing to
+  // strike through. See SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.
+  assert.equal(inPrice?.anchorAnnual, 0);
 });
 
-test('list_plans never prices Starter in India; GB/SG/NZ keep the USD ladder, CA/AU/AE bill locally', () => {
-  // Regression guard: a region-limited tier must return NO price for unpriced markets
-  assert.equal(listPlans({ country: 'IN', plan: 'starter' }).plans[0].prices.length, 0);
+test('list_plans prices India Starter; GB/SG/NZ keep the USD ladder, CA/AU/AE/IN bill locally', () => {
+  // India sells Starter since 2026-12-07 at ₹419/mo, ₹2,499/yr (Web-Fire v13).
+  const inStarter = listPlans({ country: 'IN', plan: 'starter' }).plans[0].prices;
+  assert.equal(inStarter.length, 1);
+  assert.equal(inStarter[0].currency, 'INR');
+  assert.equal(inStarter[0].monthly, 419);
+  assert.equal(inStarter[0].annual, 2499);
 
   // GB, SG, NZ still ride the US USD list (billingLive still OFF).
   for (const country of ['GB', 'SG', 'NZ'] as const) {
@@ -124,36 +144,89 @@ test('list_plans never prices Starter in India; GB/SG/NZ keep the USD ladder, CA
 
   const inScale = listPlans({ country: 'IN', plan: 'scale' });
   assert.equal(inScale.plans[0].prices.length, 1);
-  assert.equal(inScale.plans[0].prices[0].monthly, 4999);
+  assert.equal(inScale.plans[0].prices[0].monthly, 3339);
 });
 
 test('list_plans Pro + Business mirror Web-Fire pricingConfig.ts in all 8 regions', () => {
   // Baked fallback must match the marketing site's source of truth. When these
   // drift, a feed outage quotes a price we do not charge — US Pro sat at $20
   // against a real $39.99 (half) until 2026-09-23.
-  const expected: Record<string, { currency: string; pro: number; business: number }> = {
-    US: { currency: 'USD', pro: 39.99, business: 79.99 },
-    IN: { currency: 'INR', pro: 499, business: 1999 },
+  //
+  // `annual` is the DISCOUNTED yearly charge and `listAnnual` the yearly list
+  // price it came off (30% yearly offer, every market, since 2026-12-08).
+  // Verified against the live feed, hellobooks.ai/api/feed/pricing.json.
+  const expected: Record<string, {
+    currency: string;
+    pro: number; proAnnual: number; proList: number;
+    business: number; businessAnnual: number; businessList: number;
+  }> = {
+    US: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    // v15 (2026-12-07): India repriced from the 6 Dec 2026 workbook.
+    IN: { currency: 'INR', pro: 999, proAnnual: 4199, proList: 5999, business: 1669, businessAnnual: 6999, businessList: 9999 },
     // v14 (2026-11-27 -> 2026-12-03): CA/AU/AE bill in their own currency; GB/SG/NZ stay on USD.
-    CA: { currency: 'CAD', pro: 30, business: 45 },
-    GB: { currency: 'USD', pro: 39.99, business: 79.99 },
-    AU: { currency: 'AUD', pro: 30, business: 50 },
-    AE: { currency: 'AED', pro: 75, business: 95 },
-    SG: { currency: 'USD', pro: 39.99, business: 79.99 },
-    NZ: { currency: 'USD', pro: 39.99, business: 79.99 },
+    CA: { currency: 'CAD', pro: 30, proAnnual: 210, proList: 300, business: 45, businessAnnual: 315, businessList: 450 },
+    GB: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    AU: { currency: 'AUD', pro: 30, proAnnual: 210, proList: 300, business: 50, businessAnnual: 350, businessList: 500 },
+    // The UAE's yearly list is capped rather than 10x monthly, so its
+    // discounted figures are not round.
+    AE: { currency: 'AED', pro: 75, proAnnual: 451, proList: 645, business: 95, businessAnnual: 602, businessList: 860 },
+    SG: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    NZ: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
   };
   for (const plan of ['pro', 'business'] as const) {
     const r = listPlans({ plan });
     assert.equal(r.plans.length, 1);
     assert.equal(r.plans[0].prices.length, 8);
     for (const p of r.plans[0].prices) {
-      assert.equal(p.monthly, expected[p.country][plan],
+      const want = expected[p.country];
+      assert.equal(p.monthly, plan === 'pro' ? want.pro : want.business,
         `${p.country}: ${plan} monthly drift vs Web-Fire pricingConfig.ts`);
-      assert.equal(p.currency, expected[p.country].currency,
+      assert.equal(p.annual, plan === 'pro' ? want.proAnnual : want.businessAnnual,
+        `${p.country}: ${plan} annual charge drift vs Web-Fire pricingConfig.ts`);
+      assert.equal(p.anchorAnnual, plan === 'pro' ? want.proList : want.businessList,
+        `${p.country}: ${plan} yearly LIST price drift vs Web-Fire pricingConfig.ts`);
+      // The offer must be real wherever it is advertised: a struck-through
+      // figure equal to the charge reads as a bug, and one below it is a lie.
+      assert.ok(p.anchorAnnual > p.annual,
+        `${p.country}: ${plan} yearly list price must exceed the discounted charge`);
+      assert.equal(p.currency, want.currency,
         `${p.country}: ${plan} currency drift vs Web-Fire pricingConfig.ts`);
     }
   }
   assert.equal(listPlans({ plan: 'business' }).plans[0].monthlyAiCredits, 50_000);
+});
+
+test('list_plans publishes the yearly offer and the company ladder with the prices', () => {
+  const r = listPlans({ country: 'US' });
+  assert.equal(r.yearlyOffer.pct, 30);
+  assert.deepEqual(r.yearlyOffer.appliesTo, ['pro', 'business', 'scale']);
+  assert.match(r.yearlyOffer.note, /ALREADY net of/);
+  assert.deepEqual(r.yearlyOffer.companyLadder.includedCompanies, { starter: 1, pro: 4, business: 4 });
+  assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.annual, 99);
+  assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.currency, 'USD');
+  // Only India's extra-company price was set by hand; the rest are derived.
+  assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.basis, 'derived-25pct-of-pro');
+  const inr = listPlans({ country: 'IN' });
+  assert.equal(inr.yearlyOffer.companyLadder.extraCompanyPrice.annual, 1499);
+  assert.equal(inr.yearlyOffer.companyLadder.extraCompanyPrice.basis, 'owner-authored');
+  // India's yearly offer has a published end date; no other market's does.
+  assert.equal(inr.yearlyOffer.offerEnds, '31 December 2026');
+  assert.equal((r.yearlyOffer as { offerEnds?: string }).offerEnds, undefined);
+  // The ladder stops at 38% — nobody authored a third step.
+  assert.deepEqual(r.yearlyOffer.companyLadder.deeperRates.map((s) => s.pct), [38, 30]);
+});
+
+test('the Free plan publishes its per-document caps, which add up to 200', () => {
+  assert.equal(freeDocumentLimitsSum(), FREE_TRANSACTION_LIMIT);
+  const free = listPlans({ plan: 'free' }).plans[0];
+  // "200 transactions" alone overstates Free for a business that only raises
+  // one kind of document, so the cap table has to reach the agent too.
+  for (const row of FREE_DOCUMENT_LIMITS) {
+    assert.ok(
+      free.features.some((f) => f === `${row.limit} ${row.label.toLowerCase()}`),
+      `Free must publish the ${row.label} cap`,
+    );
+  }
 });
 
 test('list_plans publishes Free lifetime and Starter annual transaction caps separately from AI credits', () => {
@@ -392,13 +465,14 @@ test('feedToPlans overlays feed prices + features onto the baked catalog', () =>
   assert.equal(cpaUs?.perClient, undefined);
 });
 
-test('feedToPlans never spreads a tier into a market that does not sell it', () => {
+test('feedToPlans never spreads one market’s price into another', () => {
   // Regression guard for the baked.prices[0] fallback. Starter is in the feed
-  // at top level and in the US region only. India has no feed tier AND no baked
-  // price (Starter is not sold there), so it must be OMITTED; the six other USD
-  // markets fall back to their own baked USD-ladder price. The old `bakedPrice ?? baked.prices[0]` returned the US
-  // entry for them, publishing $14.99 as the price in India, Canada and the
-  // UK in USD.
+  // at top level and in the US region only, so every other market has to fall
+  // back to ITS OWN baked row. The old `bakedPrice ?? baked.prices[0]` returned
+  // the US entry for all of them, publishing $14.99 as the price in India,
+  // Canada and the UK — in US dollars. India is the sharpest case: it sells
+  // Starter (since 2026-12-07) at ₹419 in INR, so a US-dollar figure there
+  // would be wrong in both number and currency rather than merely absent.
   const starterTier = {
     id: 'starter',
     currency: 'USD',
@@ -419,10 +493,12 @@ test('feedToPlans never spreads a tier into a market that does not sell it', () 
 
   const starter = feedToPlans(feed).find((p) => p.plan === 'starter');
   assert.ok(starter);
-  assert.equal(starter.prices.length, 7, 'Starter is sold in 7 markets (all but India)');
+  assert.equal(starter.prices.length, 8, 'Starter is sold in all 8 priced markets');
   assert.equal(starter.prices.find((pr) => pr.country === 'US')?.monthly, 14.99);
-  assert.equal(starter.prices.find((pr) => pr.country === 'IN'), undefined,
-    'IN must not carry a Starter price');
+  const inStarter = starter.prices.find((pr) => pr.country === 'IN');
+  assert.equal(inStarter?.currency, 'INR', 'IN must keep its own currency, not the feed tier’s USD');
+  assert.equal(inStarter?.monthly, 419, 'IN must keep its own baked price, not the US figure');
+  assert.equal(starter.prices.find((pr) => pr.country === 'CA')?.currency, 'CAD');
 });
 
 test('feedToPlans keeps add-on plans that are not in the pricing feed', () => {
