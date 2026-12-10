@@ -94,7 +94,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -126,7 +126,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'supported_currencies',
     title: 'Supported currencies',
     summary:
-      'Which currencies HelloBooks bills and keeps books in — the 8 priced regions check out in local currency, other supported countries are billed in USD while their books run locally. Grouped by currency, or per country.',
+      'Which currencies HelloBooks bills and keeps books in — all 8 priced regions check out in their own currency (the UK, Singapore and New Zealand since 9 December 2026), other supported countries are billed in USD while their books run locally, and one-off AI credit packs are charged in USD outside the US and India. Grouped by currency, or per country.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },

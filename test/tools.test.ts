@@ -44,30 +44,41 @@ process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 // deterministic and no test triggers a live sitemap fetch.
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
-test('list_plans returns all 8 tiers when unfiltered (incl. add-ons)', () => {
+test('list_plans returns all 9 tiers when unfiltered (incl. Invoicing and add-ons)', () => {
   const r = listPlans({});
   const names = r.plans.map((p) => p.plan).sort((a, b) => a.localeCompare(b));
   // Five-rung ladder (founder decision 2026-09-02, Web-Fire v6): Free /
-  // Starter / Pro / Business / Scale, plus the free Partner Program and the
-  // two add-on modules.
+  // Starter / Pro / Business / Scale, plus the India-only Invoicing rung
+  // (2026-12-09, off the ladder), the free Partner Program and the two add-on
+  // modules.
   assert.deepEqual(names, [
-    'business', 'cpa', 'free', 'manufacturing-addon', 'pro', 'scale',
-    'starter', 'warehouse-addon',
+    'business', 'cpa', 'free', 'invoicing', 'manufacturing-addon', 'pro',
+    'scale', 'starter', 'warehouse-addon',
   ]);
   for (const p of r.plans) {
     if (p.plan === 'warehouse-addon' || p.plan === 'manufacturing-addon') {
       assert.equal(p.prices.length, 1, `${p.plan} should be USD-only`);
       assert.equal(p.prices[0].currency, 'USD');
+    } else if (p.plan === 'invoicing') {
+      // INDIA ONLY (2026-12-09) and billed yearly only, so exactly one price
+      // row, in rupees, with no monthly term. Publishing a second row here
+      // would invent a market for a rung nobody else sells.
+      assert.equal(p.prices.length, 1, 'Invoicing is sold in India and nowhere else');
+      assert.equal(p.prices[0].country, 'IN');
+      assert.equal(p.prices[0].currency, 'INR');
+      assert.equal(p.prices[0].annual, 1199);
+      assert.equal(p.prices[0].monthly, 0);
+      assert.equal(p.annualOnly, true, 'monthly 0 must be marked annual-only, not free');
     } else if (p.plan === 'starter') {
       // Sold in ALL 8 priced markets since 2026-12-07, when India added a
-      // Starter rung (Web-Fire v13). US/GB/SG/NZ in USD; CA/AU/AE/IN local.
+      // Starter rung (Web-Fire v13). Every one of the 8 bills in its own
+      // currency since 2026-12-09.
       assert.equal(p.prices.length, 8, `${p.plan} should be sold in all 8 markets`);
-      assert.equal(p.prices.find((price) => price.country === 'IN')?.currency, 'INR');
-      assert.equal(p.prices.find((price) => price.country === 'US')?.currency, 'USD');
-      assert.equal(p.prices.find((price) => price.country === 'GB')?.currency, 'USD');
-      assert.equal(p.prices.find((price) => price.country === 'CA')?.currency, 'CAD');
-      assert.equal(p.prices.find((price) => price.country === 'AU')?.currency, 'AUD');
-      assert.equal(p.prices.find((price) => price.country === 'AE')?.currency, 'AED');
+      const want = { IN: 'INR', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', AE: 'AED', SG: 'SGD', NZ: 'NZD' } as const;
+      for (const [country, currency] of Object.entries(want)) {
+        assert.equal(p.prices.find((price) => price.country === country)?.currency, currency,
+          `${country}: Starter must publish the currency that market is billed in`);
+      }
     } else if (p.plan === 'scale') {
       // Sold in all 8 priced regions: USD ladder + India in INR.
       assert.equal(p.prices.length, 8, `${p.plan} should be sold in all 8 regions`);
@@ -102,14 +113,22 @@ test('list_plans Starter and Scale carry the US five-rung ladder prices', () => 
   assert.equal(usPrice?.anchorAnnual, 1990);
   const inPrice = scale.prices.find((p) => p.country === 'IN');
   assert.equal(inPrice?.monthly, 3339);
-  assert.equal(inPrice?.annual, 19999);
-  // India's Scale is the one market excluded from the yearly offer on Scale
-  // (its yearly list is already the launch offer), so there is nothing to
-  // strike through. See SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.
+  // Raised from 19,999 on 2026-12-10: India's Scale year is now about twelve
+  // monthly payments, which is the point — the owner says the ~50% saving the
+  // old price advertised does not exist on this rung.
+  assert.equal(inPrice?.annual, 39999);
+  // India's Scale is the one market excluded from the yearly offer on Scale,
+  // so there is nothing to strike through. See
+  // SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.
   assert.equal(inPrice?.anchorAnnual, 0);
+  // The whole reason for the reprice: no offer here means the year must not
+  // come out cheaper than paying monthly, or the page would advertise a
+  // discount nobody decided on.
+  assert.ok(inPrice!.annual >= inPrice!.monthly * 12 * 0.995,
+    'India Scale yearly must stay at about twelve monthly payments');
 });
 
-test('list_plans prices India Starter; GB/SG/NZ keep the USD ladder, CA/AU/AE/IN bill locally', () => {
+test('list_plans prices every one of the 8 markets in the currency it is billed in', () => {
   // India sells Starter since 2026-12-07 at ₹419/mo, ₹2,499/yr (Web-Fire v13).
   const inStarter = listPlans({ country: 'IN', plan: 'starter' }).plans[0].prices;
   assert.equal(inStarter.length, 1);
@@ -117,34 +136,51 @@ test('list_plans prices India Starter; GB/SG/NZ keep the USD ladder, CA/AU/AE/IN
   assert.equal(inStarter[0].monthly, 419);
   assert.equal(inStarter[0].annual, 2499);
 
-  // GB, SG, NZ still ride the US USD list (billingLive still OFF).
-  for (const country of ['GB', 'SG', 'NZ'] as const) {
-    for (const [plan, monthly] of [['starter', 14.99], ['scale', 199]] as const) {
+  // No market rides the USD ladder any more: GB, SG and NZ left it on
+  // 2026-12-09 (Web-Fire f5b6fafb8), the last three to do so. A USD figure
+  // reappearing under one of these codes is the regression to catch.
+  const local = {
+    US: { currency: 'USD', starter: 14.99, scale: 199 },
+    CA: { currency: 'CAD', starter: 15, scale: 180 },
+    GB: { currency: 'GBP', starter: 10, scale: 65 },
+    AU: { currency: 'AUD', starter: 15, scale: 125 },
+    AE: { currency: 'AED', starter: 40, scale: 205 },
+    SG: { currency: 'SGD', starter: 15, scale: 130 },
+    NZ: { currency: 'NZD', starter: 15, scale: 120 },
+  } as const;
+  for (const country of Object.keys(local) as (keyof typeof local)[]) {
+    for (const [plan, monthly] of [['starter', local[country].starter], ['scale', local[country].scale]] as const) {
       const r = listPlans({ country, plan });
       assert.equal(r.plans[0].prices.length, 1, `${plan} must be priced in ${country}`);
-      assert.equal(r.plans[0].prices[0].currency, 'USD');
+      assert.equal(r.plans[0].prices[0].currency, local[country].currency,
+        `${country}: ${plan} must publish the currency that market is charged in`);
       assert.equal(r.plans[0].prices[0].monthly, monthly);
     }
   }
 
-  // CA, AU, AE leave the USD ladder and bill in their own currency (v14).
-  const local = {
-    CA: { currency: 'CAD', starter: 15, scale: 180 },
-    AU: { currency: 'AUD', starter: 15, scale: 125 },
-    AE: { currency: 'AED', starter: 40, scale: 205 },
-  } as const;
-  for (const country of ['CA', 'AU', 'AE'] as const) {
-    for (const [plan, monthly] of [['starter', local[country].starter], ['scale', local[country].scale]] as const) {
-      const r = listPlans({ country, plan });
-      assert.equal(r.plans[0].prices.length, 1, `${plan} must be priced in ${country}`);
-      assert.equal(r.plans[0].prices[0].currency, local[country].currency);
-      assert.equal(r.plans[0].prices[0].monthly, monthly);
-    }
+  // Plans bill locally everywhere; the one-off credit packs do NOT, outside the
+  // US and India. Quoting a pack in the plan's currency is the drift this
+  // catches — and it is now the only place the two differ.
+  const boost = listCreditPacks({}).creditPacks.find((pack) => pack.id === 'boost')!;
+  for (const country of ['GB', 'CA', 'AU', 'AE', 'SG', 'NZ'] as const) {
+    const row = boost.prices.find((pr) => pr.country === country)!;
+    assert.equal(row.currency, 'USD', `${country}: credit packs are charged in USD`);
+    assert.equal(row.price, 4.99);
   }
+  assert.equal(boost.prices.find((pr) => pr.country === 'IN')!.currency, 'INR');
+  assert.equal(boost.prices.find((pr) => pr.country === 'US')!.currency, 'USD');
 
   const inScale = listPlans({ country: 'IN', plan: 'scale' });
   assert.equal(inScale.plans[0].prices.length, 1);
   assert.equal(inScale.plans[0].prices[0].monthly, 3339);
+
+  // Invoicing is India's alone — asking for it anywhere else must return no
+  // price rather than a rupee figure relabelled, or a dollar one invented.
+  assert.equal(listPlans({ country: 'IN', plan: 'invoicing' }).plans[0].prices.length, 1);
+  for (const country of ['US', 'GB', 'CA', 'AU', 'AE', 'SG', 'NZ'] as const) {
+    assert.equal(listPlans({ country, plan: 'invoicing' }).plans[0].prices.length, 0,
+      `${country}: Invoicing is not sold here and must publish no price`);
+  }
 });
 
 test('list_plans Pro + Business mirror Web-Fire pricingConfig.ts in all 8 regions', () => {
@@ -163,15 +199,16 @@ test('list_plans Pro + Business mirror Web-Fire pricingConfig.ts in all 8 region
     US: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
     // v15 (2026-12-07): India repriced from the 6 Dec 2026 workbook.
     IN: { currency: 'INR', pro: 999, proAnnual: 4199, proList: 5999, business: 1669, businessAnnual: 6999, businessList: 9999 },
-    // v14 (2026-11-27 -> 2026-12-03): CA/AU/AE bill in their own currency; GB/SG/NZ stay on USD.
+    // v14 (2026-11-27 -> 2026-12-03): CA/AU/AE bill in their own currency;
+    // v16 (2026-12-09): GB/SG/NZ followed, so all 8 are local now.
     CA: { currency: 'CAD', pro: 30, proAnnual: 210, proList: 300, business: 45, businessAnnual: 315, businessList: 450 },
-    GB: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    GB: { currency: 'GBP', pro: 20, proAnnual: 140, proList: 200, business: 25, businessAnnual: 175, businessList: 250 },
     AU: { currency: 'AUD', pro: 30, proAnnual: 210, proList: 300, business: 50, businessAnnual: 350, businessList: 500 },
     // The UAE's yearly list is capped rather than 10x monthly, so its
     // discounted figures are not round.
     AE: { currency: 'AED', pro: 75, proAnnual: 451, proList: 645, business: 95, businessAnnual: 602, businessList: 860 },
-    SG: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
-    NZ: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    SG: { currency: 'SGD', pro: 30, proAnnual: 210, proList: 300, business: 50, businessAnnual: 350, businessList: 500 },
+    NZ: { currency: 'NZD', pro: 30, proAnnual: 210, proList: 300, business: 45, businessAnnual: 315, businessList: 450 },
   };
   for (const plan of ['pro', 'business'] as const) {
     const r = listPlans({ plan });
@@ -271,6 +308,12 @@ test('list_plans country filter narrows to that country only', () => {
   for (const p of r.plans) {
     // Add-ons are US-only, so an AU filter zeroes them out.
     if (p.plan === 'warehouse-addon' || p.plan === 'manufacturing-addon') {
+      assert.equal(p.prices.length, 0);
+      continue;
+    }
+    // Invoicing is India-only, so an AU filter zeroes it out too — the same
+    // honest empty answer rather than an invented local price.
+    if (p.plan === 'invoicing') {
       assert.equal(p.prices.length, 0);
       continue;
     }
@@ -499,6 +542,57 @@ test('feedToPlans never spreads one market’s price into another', () => {
   assert.equal(inStarter?.currency, 'INR', 'IN must keep its own currency, not the feed tier’s USD');
   assert.equal(inStarter?.monthly, 419, 'IN must keep its own baked price, not the US figure');
   assert.equal(starter.prices.find((pr) => pr.country === 'CA')?.currency, 'CAD');
+});
+
+test('feedToPlans overlays a tier that only ONE region sells (Invoicing)', () => {
+  // The live feed lists a tier at top level only when every market sells it, so
+  // Invoicing — India's alone — appears under `regions` and nowhere else. Before
+  // the region fallback, `feed.tiers.find()` missed it and the rung was frozen
+  // to baked data for ever: a price change on the site would never reach here.
+  const invoicingTier = {
+    id: 'invoicing',
+    currency: 'INR',
+    monthlyPrice: 0,
+    annualPrice: 1399,          // deliberately NOT the baked 1,199
+    anchorAnnualPrice: 0,
+    anchorMonthlyPrice: 0,
+    annualOnly: true,
+    features: ['Feed-sourced Invoicing feature'],
+    limits: { perClientPrice: 0, monthlyAiCredits: 5000 },
+  };
+  const feed = {
+    ...FEED_FIXTURE,
+    regions: [...FEED_FIXTURE.regions, { region: 'IN', tiers: [invoicingTier], addOns: [] }],
+  };
+
+  const invoicing = feedToPlans(feed).find((p) => p.plan === 'invoicing');
+  assert.ok(invoicing);
+  assert.equal(invoicing.prices.length, 1, 'still India only — the feed must not create markets');
+  assert.equal(invoicing.prices[0].country, 'IN');
+  assert.equal(invoicing.prices[0].annual, 1399, 'the feed price must win over baked');
+  assert.equal(invoicing.annualOnly, true);
+  assert.deepEqual(invoicing.features, ['Feed-sourced Invoicing feature']);
+});
+
+test('feedToPlans never lets a feed silently drop an annual-only marking', () => {
+  // A feed that omits `annualOnly` (an older one, or a generator change) must
+  // not turn a yearly-only rung into one that looks free every month.
+  const invoicingNoFlag = {
+    id: 'invoicing',
+    currency: 'INR',
+    monthlyPrice: 0,
+    annualPrice: 1199,
+    anchorAnnualPrice: 0,
+    anchorMonthlyPrice: 0,
+    features: ['Feed-sourced Invoicing feature'],
+    limits: { perClientPrice: 0, monthlyAiCredits: 5000 },
+  };
+  const feed = {
+    ...FEED_FIXTURE,
+    regions: [...FEED_FIXTURE.regions, { region: 'IN', tiers: [invoicingNoFlag], addOns: [] }],
+  };
+  const invoicing = feedToPlans(feed).find((p) => p.plan === 'invoicing');
+  assert.equal(invoicing?.annualOnly, true, 'the baked marking must survive a feed that omits it');
 });
 
 test('feedToPlans keeps add-on plans that are not in the pricing feed', () => {

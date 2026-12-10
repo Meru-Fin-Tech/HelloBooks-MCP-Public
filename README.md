@@ -168,7 +168,7 @@ All reads are public and read-only; no API key is required for any of these.
 | --- | --- |
 | `search` | OpenAI connector contract. Free-text search across every public catalog; returns citable document ids as `{ results: [{ id, title, url }] }`. Ranking reuses `feature_search`. |
 | `fetch` | OpenAI connector contract. Resolves one document id from `search` (e.g. `plan:pro`, `deadline:IN:gstr-3b`, `competitor:xero`) into `{ id, title, text, url, metadata }`. |
-| `list_plans` | All HelloBooks plans (Free, Starter, Pro, Business, Scale, Partner Program) + Warehouse / Manufacturing add-ons. Optional `country` and `plan` filters; non-priced supported countries return USD/default fallback pricing with metadata. |
+| `list_plans` | All HelloBooks plans (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, Partner Program) + Warehouse / Manufacturing add-ons. Optional `country` and `plan` filters; non-priced supported countries return USD/default fallback pricing with metadata. |
 | `list_integrations` | Banks, payments, payroll, time tracking, shipping, tax-compliance, accounting sync, ecommerce, CRM, storage (Drive/OneDrive), freelance (Upwork). Optional `category`, `country`, `status` filters. |
 | `country_support` | Country support matrix for all 187 public country hubs, with detailed compliance rows where separately curated. |
 | `compliance_capabilities` | For a given country, the supported compliance frameworks with version + cert info. |
@@ -186,7 +186,7 @@ All reads are public and read-only; no API key is required for any of these.
 | `recommend_plan` | Recommend the lowest-priced eligible tier (Free→Scale) for a business, scored against `needs` and `estimatedAnnualTransactions`, with a full ranked breakdown. Heuristic over published feature bullets, not a quote. |
 | `estimate_annual_cost` | Itemized first-year cost of ownership from HelloBooks' own list prices: plan (annual/monthly) + add-ons + one-time credit packs, in local currency, with the annual-vs-monthly saving. |
 | `compare_plans` | Side-by-side diff of two tiers (e.g. Pro vs Business): price + delta, AI credits, transaction limits, and features shared / unique to each. |
-| `supported_currencies` | Which currencies HelloBooks bills and keeps books in — the 8 priced regions bill locally, other supported countries bill in USD while books run locally. Grouped by currency, or per `country`. |
+| `supported_currencies` | Which currencies HelloBooks bills and keeps books in — all 8 priced regions bill plans in their own currency (the UK, Singapore and New Zealand since 9 Dec 2026), other supported countries bill in USD while books run locally, and one-off AI credit packs are charged in USD outside the US and India. Grouped by currency, or per `country`. |
 | `explain_term` | Plain-language definitions of accounting/tax/compliance terms (accrual, GSTR-3B, input tax credit, P&L, BAS, 1099…) from a curated glossary scoped to the IN/UK/AU/US/CA regimes, with related terms. |
 | `onboarding_support` | The paid 1:1 onboarding offer (India ₹5,000 / US $300 for 10 hours, India/US only), what it covers, the always-included support, and the separate done-for-you migration note per country. |
 

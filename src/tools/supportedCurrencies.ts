@@ -2,13 +2,15 @@
  * `supported_currencies` — which currencies HelloBooks bills and keeps books in.
  *
  * Two distinct things buyers conflate:
- *   - Billing currency: what the card is actually charged. India (INR), Canada
- *     (CAD), Australia (AUD) and the UAE (AED) check out in their own currency;
- *     the US, UK, Singapore and New Zealand check out in USD; every other
- *     supported country is billed in USD (the default list price). Note that
- *     the UK, Singapore and New Zealand keep books in GBP/SGD/NZD but are
- *     billed in USD — so a priced region is not always billed in its own
- *     currency. The truth is `BILLING_CURRENCY_BY_COUNTRY` in data/plans.ts.
+ *   - Billing currency: what the card is actually charged. Since 2026-12-09 all
+ *     eight priced regions check out in their own currency — INR, USD, CAD,
+ *     GBP, AUD, AED, SGD, NZD — the UK, Singapore and New Zealand having left
+ *     the USD list on that date. Every other supported country is billed in USD
+ *     (the default list price). ONE-OFF AI CREDIT PACKS ARE THE EXCEPTION: they
+ *     have no local rail and are charged in USD everywhere except the US and
+ *     India, so a pack quote must not reuse the plan's currency
+ *     (`RegionConfig.packCurrency`). The truth is
+ *     `BILLING_CURRENCY_BY_COUNTRY` in data/plans.ts.
  *   - Books/reporting currency: a supported country's books run in that
  *     country's own currency regardless of billing.
  *
@@ -24,9 +26,9 @@ import {
 } from '../data/supportedCountries.js';
 import { BILLING_CURRENCY_BY_COUNTRY } from '../data/plans.js';
 
-/** Currency a supported country is actually charged in. Priced regions use the
- *  REGIONS billing currency (USD for GB/SG/NZ, local for IN/CA/AU/AE); every
- *  other supported country is billed in USD at the default list price. */
+/** Currency a supported country is actually charged in. Each priced region uses
+ *  its own REGIONS currency (all eight are local since 2026-12-09); every other
+ *  supported country is billed in USD at the default list price. */
 function billingCurrencyFor(iso: string): string {
   return (BILLING_CURRENCY_BY_COUNTRY as Record<string, string>)[iso] ?? 'USD';
 }
@@ -59,7 +61,7 @@ export interface CurrencyGroup {
 
 export function supportedCurrencies(args: SupportedCurrenciesArgs) {
   const disclaimer =
-    'India, Canada, Australia and the UAE check out in their own currency; the US, UK, Singapore and New Zealand check out in USD (the UK, Singapore and New Zealand keep books in GBP/SGD/NZD but are billed in USD); every other supported country is billed in USD at the default list price, while its books and reports still run in the local currency.';
+    'All eight priced regions check out in their own currency — India (INR), the US (USD), Canada (CAD), the UK (GBP), Australia (AUD), the UAE (AED), Singapore (SGD) and New Zealand (NZD); the UK, Singapore and New Zealand left the USD list on 9 December 2026. Every other supported country is billed in USD at the default list price, while its books and reports still run in the local currency. One-off AI credit packs are charged in USD everywhere except the US and India, whatever currency the plan bills in.';
 
   if (args.country) {
     const c = SUPPORTED_COUNTRIES.find((x) => x.iso === args.country);
@@ -78,7 +80,14 @@ export function supportedCurrencies(args: SupportedCurrenciesArgs) {
       isPricedRegion: priced,
       symbol: SYMBOLS[c.currency],
       note: billsLocal
+        // Plans bill locally in all eight priced regions; the one-off AI credit
+        // packs have no local rail and are charged in USD outside the US and
+        // India, so the note says so rather than letting a caller assume one
+        // currency covers both.
         ? `${c.name} checks out and keeps books in ${c.currency}.`
+          + (priced && c.currency !== 'USD' && c.iso !== 'IN'
+            ? ' One-off AI credit packs are charged in USD, not ' + c.currency + '.'
+            : '')
         : `${c.name} keeps books in ${c.currency} but is billed in ${billingCurrency} (${priced ? 'US list price' : 'default list price'}).`,
       disclaimer,
     };
@@ -109,6 +118,6 @@ export function supportedCurrencies(args: SupportedCurrenciesArgs) {
     supportedCountryCount: SUPPORTED_COUNTRIES.length,
     currencies,
     disclaimer,
-    note: 'Multi-currency: each supported country’s books run in its own currency. Billing is in the local currency for India, Canada, Australia and the UAE, and in USD everywhere else (including the priced regions UK, Singapore and New Zealand). Confirm current pricing with list_plans.',
+    note: 'Multi-currency: each supported country’s books run in its own currency. Plan billing is in the local currency in all eight priced regions — India, the US, Canada, the UK, Australia, the UAE, Singapore and New Zealand — and in USD everywhere else. One-off AI credit packs are charged in USD outside the US and India, whatever currency the plans bill in. Confirm current pricing with list_plans.',
   };
 }

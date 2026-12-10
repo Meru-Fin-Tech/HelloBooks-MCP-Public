@@ -110,6 +110,43 @@ test('the voice pack states the yearly offer, and never on a tier without one', 
   assert.match(inPack.text, /Each extra company is ₹1,499 a year/);
 });
 
+test('India speaks the Invoicing rung as yearly-only, and never as free', () => {
+  const inPack = buildVoicePack('IN');
+  const inv = inPack.plans.find((p) => p.plan === 'invoicing');
+  assert.ok(inv, 'India sells Invoicing since 2026-12-09');
+  assert.equal(inv!.currency, 'INR');
+  assert.equal(inv!.annual, 1199);
+  // Its monthly price is 0 because there is no monthly term. An agent that
+  // read that figure as the price would offer the plan for nothing.
+  assert.equal(inv!.monthly, 0);
+  assert.match(inv!.priceSpoken, /₹1,199 a year, billed yearly only/);
+  assert.doesNotMatch(inv!.priceSpoken, /free/i);
+  // No offer on it, so nothing to strike through.
+  assert.equal(inv!.yearlyOfferSpoken, undefined);
+
+  // Four of the twelve published lines are owner-authored and not backed by
+  // the product repos. The page carries them; a sales call must not.
+  for (const claim of [/projects & timesheets/i, /customer portal/i, /custom domains/i, /progress invoicing/i]) {
+    assert.doesNotMatch(inPack.text, claim, `unverified Invoicing claim must stay out of the spoken pack: ${claim}`);
+  }
+
+  // It is India's alone: no other pack may speak a price for it.
+  for (const c of ['US', 'GB', 'CA', 'AU', 'AE', 'SG', 'NZ']) {
+    assert.equal(buildVoicePack(c).plans.some((p) => p.plan === 'invoicing'), false, c);
+  }
+});
+
+test('the UK, Singapore and New Zealand are quoted in their own currency', () => {
+  // These three were quoted in US dollars until 2026-12-09. A pack that speaks
+  // a dollar figure to a UK caller is quoting a price they are not charged.
+  for (const [country, currency, proMonthly] of [['GB', 'GBP', 20], ['SG', 'SGD', 30], ['NZ', 'NZD', 30]] as const) {
+    const pro = buildVoicePack(country).plans.find((p) => p.plan === 'pro');
+    assert.equal(pro?.currency, currency, country);
+    assert.equal(pro?.monthly, proMonthly, country);
+    assert.equal(pro?.chargedAs, undefined, `${country}: nothing to disclose once the local price is the charged one`);
+  }
+});
+
 test('every pack fits comfortably in a system prompt', () => {
   for (const c of SUPPORTED_COUNTRY_CODES) {
     const p = buildVoicePack(c);

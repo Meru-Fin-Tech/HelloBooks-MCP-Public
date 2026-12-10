@@ -47,7 +47,11 @@ import {
 
 export const VOICE_PACK_SCHEMA = 'hellobooks.voice-pack/v1';
 
-const VOICE_PLANS: readonly PlanType[] = ['free', 'starter', 'pro', 'business', 'scale'];
+// Invoicing is India-only and has no price row anywhere else, so it drops out
+// of every other pack on its own (see buildPlans). It is included because
+// "I only want to raise invoices" is a real call, and the answer is a published
+// price rather than something the agent has to go and check.
+const VOICE_PLANS: readonly PlanType[] = ['free', 'starter', 'invoicing', 'pro', 'business', 'scale'];
 const MAX_BULLETS = 6;
 
 export interface VoicePlan {
@@ -101,9 +105,29 @@ function money(symbol: string, currency: string, n: number): string {
 const NO_BANK_FEED_COUNTRIES = new Set(['IN']);
 const BANK_FEED_CLAIM = /bank (feed|connection)/i;
 
+/**
+ * Invoicing bullets this pack will NOT speak.
+ *
+ * The Invoicing rung's twelve lines are the owner's own list and the marketing
+ * page publishes them as given, so `list_plans` carries all twelve. But
+ * Web-Fire records four of them as not backed by anything in that repo or its
+ * capability catalog, and this pack is read aloud to a prospect by an agent
+ * they will hold to it. A page claim a buyer can weigh is one thing; a promise
+ * on a sales call is another, so the four stay out of the spoken highlights.
+ * Delete an entry here once the capability is live — not to make a call go
+ * better.
+ */
+const UNVERIFIED_INVOICING_CLAIMS = [
+  'Manage projects & timesheets',
+  'Enable self-service customer portal',
+  'Use custom domains',
+  'Progress invoicing',
+];
+
 function highlightsFor(plan: Plan, pricingCountry: string, country: string): string[] {
   const bullets = plan.featuresByCountry?.[pricingCountry as keyof NonNullable<Plan['featuresByCountry']>] ?? plan.features;
   return bullets
+    .filter((b) => plan.plan !== 'invoicing' || !UNVERIFIED_INVOICING_CLAIMS.includes(b.trim()))
     .filter((b) => !b.trim().endsWith(':') && !/see below/i.test(b))
     .filter((b) => !(NO_BANK_FEED_COUNTRIES.has(country) && BANK_FEED_CLAIM.test(b)))
     .slice(0, MAX_BULLETS);
@@ -121,14 +145,19 @@ function buildPlans(country: string): VoicePlan[] {
     const price = plan.prices[0];
     if (!price) continue; // tier not sold in this country (e.g. Starter outside the US)
     const pricingCountry = price.pricingCountry ?? price.country;
-    const priceSpoken = price.monthly === 0
+    // A yearly-only rung also has monthly 0, so "is it free?" must be answered
+    // by the annual price too — never by the monthly figure alone.
+    const priceSpoken = price.monthly === 0 && price.annual === 0
       ? 'free'
-      : `${money(price.symbol, price.currency, price.monthly)} a month or ${money(price.symbol, price.currency, price.annual)} a year`;
+      : plan.annualOnly || price.monthly === 0
+        ? `${money(price.symbol, price.currency, price.annual)} a year, billed yearly only`
+        : `${money(price.symbol, price.currency, price.monthly)} a month or ${money(price.symbol, price.currency, price.annual)} a year`;
 
     // The yearly offer, where one is running on this tier in this country.
     // The pack states only what is published: the charge, the list it came off
     // and the percentage. India's offer also has a published end date.
-    const listAnnual = price.monthly > 0 ? price.anchorAnnual : 0;
+    const isPaid = price.monthly > 0 || price.annual > 0;
+    const listAnnual = isPaid ? price.anchorAnnual : 0;
     const offerOn = listAnnual > price.annual;
     const yearlyOfferSpoken = offerOn
       ? `paying yearly is ${ANNUAL_DISCOUNT_PCT} percent off the ${money(price.symbol, price.currency, listAnnual)} yearly price`
@@ -136,10 +165,10 @@ function buildPlans(country: string): VoicePlan[] {
       : undefined;
 
     let chargedAs: string | undefined;
-    if (price.monthly > 0 && isBilledInUsd(country)) {
+    if (isPaid && isBilledInUsd(country)) {
       const usd = usdListFor(plan.plan);
       if (usd) chargedAs = `checkout charges US dollars today: US$${usd.monthly} a month or US$${usd.annual} a year`;
-    } else if (price.monthly > 0 && price.pricingCountry && price.pricingCountry !== country) {
+    } else if (isPaid && price.pricingCountry && price.pricingCountry !== country) {
       chargedAs = `no local price list yet; this is the US-dollar price checkout charges`;
     }
 

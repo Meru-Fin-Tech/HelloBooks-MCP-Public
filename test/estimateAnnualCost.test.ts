@@ -96,10 +96,17 @@ test('India keeps its own extra-company price and Scale stays off the yearly off
   assert.equal(pro.extraCompaniesAnnualCost, 1499);
   assert.equal(pro.planAnnualCost, 4199);   // 30% off the ₹5,999 yearly list
 
-  // India is the one market where Scale keeps its yearly list price: its
-  // yearly list is already the launch offer, so there is nothing to discount.
+  // India is the one market where Scale keeps its yearly list price: there is
+  // no offer on that rung, so there is nothing to discount. Raised from 19,999
+  // on 2026-12-10 to about twelve monthly payments, which is the point.
   const scale = estimateAnnualCost({ plan: 'scale', country: 'IN', billing: 'annual' });
-  assert.equal(scale.planAnnualCost, 19999);
+  assert.equal(scale.planAnnualCost, 39999);
+  // Paying yearly must therefore show NO saving worth the name here — an
+  // estimator that reported one would advertise a discount nobody approved.
+  const scaleMonthly = estimateAnnualCost({ plan: 'scale', country: 'IN', billing: 'monthly' });
+  assert.equal(scaleMonthly.planAnnualCost, 40068);
+  assert.ok(scale.annualBillingSavings <= 69,
+    'India Scale must not advertise a yearly saving beyond the ₹69 rounding gap');
 });
 
 test('Free plan is zero-cost', () => {

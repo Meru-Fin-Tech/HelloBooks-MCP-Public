@@ -6,20 +6,21 @@ import { supportedCurrencies } from '../src/tools/supportedCurrencies.js';
 test('no-args lists billing currencies and currency groups', () => {
   const r = supportedCurrencies({}) as Extract<ReturnType<typeof supportedCurrencies>, { currencies: unknown }>;
   assert.ok(Array.isArray(r.billingCurrencies));
-  // Only five currencies are actually CHARGED: India (INR), Canada (CAD),
-  // Australia (AUD), the UAE (AED), and USD (US, UK, Singapore, New Zealand).
-  // GBP/SGD/NZD are books currencies but billing is USD — not billing currencies.
+  // All eight priced regions are charged in their own currency since
+  // 2026-12-09, when the UK, Singapore and New Zealand left the USD list, so
+  // every one of those eight currencies is a billing currency. Nothing else is.
   assert.deepEqual(
     [...r.billingCurrencies].sort(),
-    ['AED', 'AUD', 'CAD', 'INR', 'USD'].sort(),
+    ['AED', 'AUD', 'CAD', 'GBP', 'INR', 'NZD', 'SGD', 'USD'].sort(),
   );
   assert.ok(r.currencies.length > 0);
-  // EUR appears (several supported hubs) but is NOT a billing currency.
+  // EUR appears (several supported hubs) but is NOT a billing currency: no
+  // euro market has a price table, so a euro figure would be invented.
   const eur = r.currencies.find((c) => c.currency === 'EUR');
   if (eur) assert.equal(eur.isBillingCurrency, false);
-  // GBP appears (UK books currency) but is NOT a billing currency — UK bills USD.
+  // GBP now IS one — the regression to catch is it silently reverting.
   const gbp = r.currencies.find((c) => c.currency === 'GBP');
-  if (gbp) assert.equal(gbp.isBillingCurrency, false);
+  if (gbp) assert.equal(gbp.isBillingCurrency, true);
 });
 
 test('a priced country billed in its own currency reports it (IN -> INR, CA -> CAD)', () => {
@@ -35,13 +36,19 @@ test('a priced country billed in its own currency reports it (IN -> INR, CA -> C
   assert.equal(cad.isPricedRegion, true);
 });
 
-test('a priced region billed in USD reports USD billing with local books (GB)', () => {
-  const r = supportedCurrencies({ country: 'GB' }) as Extract<ReturnType<typeof supportedCurrencies>, { isPricedRegion: boolean }>;
-  assert.equal(r.found, true);
-  assert.equal(r.booksCurrency, 'GBP');
-  assert.equal(r.billingCurrency, 'USD');
-  assert.equal(r.isPricedRegion, true);
-  assert.match(r.note ?? '', /billed in USD/);
+test('GB, SG and NZ bill in their own currency since 2026-12-09, packs aside', () => {
+  for (const [country, currency] of [['GB', 'GBP'], ['SG', 'SGD'], ['NZ', 'NZD']] as const) {
+    const r = supportedCurrencies({ country }) as Extract<ReturnType<typeof supportedCurrencies>, { isPricedRegion: boolean }>;
+    assert.equal(r.found, true);
+    assert.equal(r.booksCurrency, currency);
+    // Was USD until the marketing site moved these three off the USD list.
+    assert.equal(r.billingCurrency, currency, `${country}: plans are charged in ${currency}`);
+    assert.equal(r.isPricedRegion, true);
+    assert.doesNotMatch(r.note ?? '', /but is billed in/,
+      `${country}: the note must no longer say books and billing differ`);
+    // The one thing that IS still charged in dollars here.
+    assert.match(r.note ?? '', /credit packs are charged in USD/);
+  }
 });
 
 test('a supported-but-not-priced country keeps local books, bills USD', () => {
