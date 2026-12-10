@@ -12,7 +12,7 @@
 export type CountryCode = 'IN' | 'US' | 'CA' | 'GB' | 'AU' | 'AE' | 'SG' | 'NZ';
 export type CurrencyCode = 'INR' | 'USD' | 'CAD' | 'GBP' | 'AUD' | 'AED' | 'SGD' | 'NZD';
 export type PlanType =
-  | 'free' | 'starter' | 'pro' | 'business' | 'scale' | 'cpa'
+  | 'free' | 'starter' | 'invoicing' | 'pro' | 'business' | 'scale' | 'cpa'
   | 'warehouse-addon' | 'manufacturing-addon';
 
 export interface PlanPrice {
@@ -25,7 +25,18 @@ export interface PlanPrice {
   currency: CurrencyCode | string;
   symbol: string;
   monthly: number;
+  /**
+   * Total billed per year, AFTER the site-wide yearly discount. This is what
+   * checkout charges for annual billing — quote it, not `anchorAnnual`.
+   */
   annual: number;
+  /**
+   * The yearly LIST price, before the site-wide yearly discount
+   * (ANNUAL_DISCOUNT_PCT). 0 = this tier is not discounted in this region, so
+   * there is no "was" price to quote. Always compare it against `annual`
+   * before presenting it: equal values mean no discount is running.
+   */
+  anchorAnnual: number;
   anchorMonthly: number; // 0 = no strikethrough price
   pricingCountry?: CountryCode;
   billingNote?: string;
@@ -55,6 +66,12 @@ export interface Plan {
   lifetimeTransactionLimit?: number;
   /** Annual ledger transaction cap. No current plan publishes one (Starter is unlimited since 2026-11-27); kept optional for older feeds. */
   annualTransactionLimit?: number;
+  /**
+   * True when the plan is sold BILLED YEARLY ONLY, so its `monthly` price of 0
+   * means "no monthly term", never "free every month". Only the India-only
+   * Invoicing rung is annual-only today. Absent => the plan has both cadences.
+   */
+  annualOnly?: boolean;
   features: string[];
   /**
    * Region-specific feature bullets from the live feed, keyed by priced
@@ -74,11 +91,49 @@ export const FREE_TRANSACTION_LIMIT = 200;
 /** @deprecated Kept for back-compat; Free is a lifetime total, not annual. Use FREE_TRANSACTION_LIMIT. */
 export const FREE_ANNUAL_TRANSACTION_LIMIT = FREE_TRANSACTION_LIMIT;
 
+/**
+ * HOW THE FREE PLAN'S 200 IS MADE UP (Web-Fire pricingConfig.ts
+ * FREE_DOCUMENT_LIMITS, owner 2026-12-08).
+ *
+ * The 200 is NOT one pooled bucket a visitor can spend however they like: each
+ * document type carries its own cap and the caps add up to
+ * FREE_TRANSACTION_LIMIT. Someone who only raises invoices stops at 25 with
+ * 175 of the allowance untouchable, so an agent that quotes "200 transactions"
+ * on its own OVERSTATES what Free does for a single-document-type business.
+ * Wherever the cap is explained rather than merely named, publish this table.
+ *
+ * Display figures; enforcement is Auth-V3's (Limits.TransactionsLifetime).
+ * `freeDocumentLimitsSum()` is asserted against FREE_TRANSACTION_LIMIT in the
+ * test suite, so the two cannot drift apart silently.
+ */
+export const FREE_DOCUMENT_LIMITS: readonly { id: string; label: string; limit: number }[] = [
+  { id: 'invoices', label: 'Invoices', limit: 25 },
+  { id: 'bills', label: 'Bills', limit: 25 },
+  { id: 'quotations', label: 'Quotations', limit: 25 },
+  { id: 'purchase-orders', label: 'Purchase Orders', limit: 25 },
+  { id: 'delivery-challans', label: 'Delivery Challans', limit: 25 },
+  { id: 'sales-orders', label: 'Sales Orders', limit: 25 },
+  { id: 'bank-transactions', label: 'Bank Transactions', limit: 50 },
+];
+
+/** The Free document caps added up. Must equal FREE_TRANSACTION_LIMIT. */
+export function freeDocumentLimitsSum(): number {
+  return FREE_DOCUMENT_LIMITS.reduce((n, row) => n + row.limit, 0);
+}
+
+// The per-document-type cap table, one bullet each (Web-Fire 2026-12-08).
+// Written out rather than summarised because the six 25s are NOT
+// interchangeable — see FREE_DOCUMENT_LIMITS. Derived from that table so the
+// bullets and the numbers cannot disagree.
+const FREE_DOCUMENT_LIMIT_BULLETS = FREE_DOCUMENT_LIMITS.map(
+  (row) => `${row.limit} ${row.label.toLowerCase()}`,
+);
+
 const FREE_FEATURES = [
   '2 users · 1 live bank feed',
-  'Up to 200 transactions',
+  'Up to 200 transactions in total, capped per document type:',
   'Free AI credits to get started',
-  'Invoices, bills & quotes included',
+  ...FREE_DOCUMENT_LIMIT_BULLETS,
   'Unlimited email payment reminders',
   '10 WhatsApp sends (one-time allowance)',
   'AP/AR aging · P&L · Balance Sheet · Cash Flow',
@@ -87,19 +142,22 @@ const FREE_FEATURES = [
 ];
 
 // Starter — the rung between Free and Pro (Web-Fire five-rung ladder, founder
-// decision 2026-09-02). Limits are the live ledger's (Users 5, BankConnections
-// 3, Entities 1); it does NOT carry multi-currency, multi-entity or API access,
-// all of which stay Pro/Business.
+// decision 2026-09-02). Entities 1; it does NOT carry multi-currency,
+// multi-entity or API access, all of which stay Pro/Business.
 // Updated 2026-11-27 from Web-Fire pricingConfig.ts: Starter transactions are
 // UNLIMITED (Auth-V3 STARTER TransactionsLifetime: null). The old "200 per
 // year" line understated the plan. Only what Starter ADDS to Free is listed.
+// Updated 2026-12-09 from the live feed: users are UNLIMITED on Starter (the
+// old "Up to 5 users" line was stale), and advanced inventory moved DOWN from
+// Business to Starter. Starter includes ONE company — see INCLUDED_COMPANIES.
 const STARTER_FEATURES = [
   'Everything in Free, plus:',
   'Unlimited transactions',
-  'Up to 5 users',
+  'Unlimited users',
   '3 bank connections',
   'AI auto-categorization (95%+ accuracy)',
   'Recurring invoices',
+  'Advanced inventory: lot/batch + multi-warehouse allocations',
   'Export to Excel',
 ];
 
@@ -121,7 +179,9 @@ const SCALE_FEATURES = [
 const PRO_FEATURES = [
   'Everything in Starter, plus:',
   'Unlimited bank connections',
-  'Unlimited users + roles',
+  // Users are unlimited from Starter up since 2026-12-09, so Pro's own line is
+  // the roles, not the seat count.
+  'Roles & permissions for every user',
   'AI Analysis & Comparative View on every report',
   'Recurring invoices, bills & approvals',
   'Multi-currency with auto FX',
@@ -129,9 +189,10 @@ const PRO_FEATURES = [
   'Priority email support',
 ];
 
+// Advanced inventory moved DOWN to Starter on 2026-12-09, so it is no longer
+// one of Business's own adds.
 const BUSINESS_FEATURES = [
   'Everything in Pro, plus:',
-  'Advanced inventory: lot/batch + multi-warehouse allocations',
   'Cohort, retention & CFO analytics',
   'Audit log + advanced role-based access',
   'Sandbox environment',
@@ -157,26 +218,45 @@ const INDIA_FREE_FEATURES = [
   'Unlimited GST filing — GSTR-1 & GSTR-3B',
   'GSTR-2B reconciliation with ITC tracking',
   '2 users · 1 GSTIN',
-  'Up to 200 transactions',
+  'Up to 200 transactions in total, capped per document type:',
   'Free AI credits to get started',
-  'Invoices, bills & quotes included',
+  ...FREE_DOCUMENT_LIMIT_BULLETS,
   'Tally sync',
   'AP/AR aging · P&L · Balance Sheet · Cash Flow',
   'Full mobile app (iOS & Android)',
   'Robust email support',
   '"Powered by HelloBooks" badge on invoices',
 ];
-// India doesn't sell Starter, so Pro points at Free and carries over Starter's adds.
-const INDIA_PRO_FEATURES = [
+
+// INDIA SELLS STARTER SINCE 2026-12-07 (Web-Fire v13, founder-approved
+// "HelloBooks India Pricing vs Hisab Kitab" workbook of 6 Dec 2026). It is the
+// Most Popular rung in India. India's Starter card carries its own adds — the
+// e-invoice / e-way-bill and WhatsApp allowances are India-only, and there is
+// no bank-feed line because India has no bank feeds.
+const INDIA_STARTER_FEATURES = [
   'Everything in Free, plus:',
   'Unlimited transactions',
+  'Unlimited users · 1 company',
   'AI auto-categorization (95%+ accuracy)',
+  'Recurring invoices',
+  'Advanced inventory: lot/batch + multi-warehouse allocations',
+  '500 e-invoices & e-way bills a year',
+  '250 WhatsApp invoices & reminders a year',
   'Export to Excel',
-  'Unlimited users + roles',
+  'Remove "Powered by" badge',
+];
+
+// India's Pro now builds on India's Starter (it did point at Free, back when
+// India had no Starter rung — do not restore that wording without checking
+// REGIONS below, which prices Starter in India).
+const INDIA_PRO_FEATURES = [
+  'Everything in Starter, plus:',
+  'Roles & permissions for every user',
   'AI Analysis & Comparative View on every report',
   'Recurring invoices, bills & approvals',
   'GSTR-9 generated ready to file + IRN e-invoicing',
   'Every GSTIN of one legal entity',
+  'WhatsApp support',
   'Multi-currency with auto FX',
   'Remove "Powered by" badge',
   'Priority email support',
@@ -211,6 +291,7 @@ function featuresByCountryFor(
   for (const r of REGIONS) {
     let f: string[];
     if (plan === 'free') f = freeFor(r.country);
+    else if (plan === 'starter' && r.country === 'IN') f = withoutFeedClaims('IN', INDIA_STARTER_FEATURES);
     else if (plan === 'pro' && r.country === 'IN') f = withoutFeedClaims('IN', INDIA_PRO_FEATURES);
     else f = withoutFeedClaims(r.country, base);
     if (r.country === 'US') {
@@ -260,21 +341,73 @@ const MANUFACTURING_ADDON_FEATURES = [
   'Production planning (beta) / MRP (planned)',
 ];
 
+/**
+ * INVOICING — the India-only billing rung at ₹1,199 a year (owner, 2026-12-09).
+ *
+ * WHY IT EXISTS: Zoho sells invoicing as its own product line. Zoho Invoice is
+ * free but capped at 500 invoices a year, 2 users and 3 projects; past that,
+ * Zoho Billing Standard is $50/mo per organisation ($39/mo billed yearly) for
+ * 3 users (zoho.com/in/billing/pricing, read by Web-Fire 2026-12-09). This rung
+ * answers that on price, billed yearly only.
+ *
+ * 🔴 THE TWELVE LINES ARE THE OWNER'S OWN LIST, given verbatim on 2026-12-10
+ * and published AS GIVEN on the live pricing page. Web-Fire records that FOUR
+ * of them — projects & timesheets, the self-service customer portal, custom
+ * domains and progress invoicing — are not backed by anything in that repo or
+ * in its capability catalog. They are mirrored here because this catalog's job
+ * is to say what the site sells, and an agent must not quietly publish a
+ * shorter list than the page; but do not extend them, and do not read them as
+ * a capability claim this catalog can vouch for.
+ *
+ * 🔴 NOT CLAIMED, and must not be added without the capability being live:
+ * subscription / recurring-plan billing, dunning, proration, usage-based or
+ * metered billing, hosted payment pages, and revenue recognition.
+ */
+const INDIA_INVOICING_FEATURES = [
+  'Create unlimited quotes and GST-compliant invoices',
+  'Customize for local languages and tax laws',
+  'Multi-user access for up to 3 users',
+  'Handle multi-currency transactions',
+  'Set up automated payment reminders',
+  'Manage projects & timesheets',
+  'Enable self-service customer portal',
+  'Customize your transaction templates',
+  'Use custom domains',
+  'Customize business workflows',
+  'Generate detailed GST reports',
+  'Progress invoicing',
+];
+
 interface RegionConfig {
   country: CountryCode;
   currency: CurrencyCode;
   symbol: string;
   /**
-   * Starter is sold in every USD-ladder market (US, CA, GB, AU, AE, SG, NZ) but not India. Scale is sold in all eight priced regions. `undefined`
-   * means "not sold in this region" — Web-Fire's buildPlans() expresses the
-   * same thing as `available: Boolean(cfg.starter)`. Do NOT invent a local
-   * price to fill the gap; that is a pricing decision, not a data fix.
+   * Starter and Scale are sold in ALL EIGHT priced regions — India included
+   * since 2026-12-07 (Web-Fire v13). `undefined` means "not sold in this
+   * region" — Web-Fire's buildPlans() expresses the same thing as
+   * `available: Boolean(cfg.starter)`. Do NOT invent a local price to fill a
+   * gap; that is a pricing decision, not a data fix.
+   *
+   * `annual` is always the DISCOUNTED yearly charge and `listAnnual` the price
+   * it was taken off (absent = not discounted). Starter carries no `listAnnual`
+   * anywhere: its yearly offer is earned at a company count the buyer chooses,
+   * so no static figure may claim it. See ANNUAL_DISCOUNT_PCT.
    */
   starter?: { monthly: number; annual: number };
-  pro: { monthly: number; annual: number; anchor: number };
-  business: { monthly: number; annual: number; anchor: number };
-  /** Sold in all 8 priced regions today — see `starter` above. */
-  scale?: { monthly: number; annual: number };
+  /**
+   * INVOICING — the billing rung, INDIA ONLY (owner, 2026-12-09). Off the
+   * ladder on purpose: it is a standalone product for someone whose job is
+   * raising invoices, not keeping books, so Web-Fire keeps it out of
+   * PLAN_LADDER and out of the comparison table, and this catalog keeps it out
+   * of compare_plans / recommend_plan / estimate_annual_cost for the same
+   * reason. `monthly` is absent because the rung is sold BILLED YEARLY ONLY;
+   * `undefined` here means the region does not sell it at all.
+   */
+  invoicing?: { annual: number; monthly?: number };
+  pro: { monthly: number; annual: number; listAnnual?: number; anchor: number };
+  business: { monthly: number; annual: number; listAnnual?: number; anchor: number };
+  scale?: { monthly: number; annual: number; listAnnual?: number };
   /**
    * Partner Program is free to join globally; the cpa fields are zeroed but
    * retained so the federation contract (feed publishes a `cpa` tier) stays
@@ -288,7 +421,8 @@ interface RegionConfig {
    * region's plan currency. CA/AU/AE bill plans in their own currency but their
    * credit packs stay on the USD rail (Web-Fire pricingConfig.ts `packCurrency`),
    * so packs publish US$ while plans publish C$/A$/AED. Absent => packs use the
-   * region's own currency (US, IN, and the USD-ladder markets GB/SG/NZ).
+   * region's own currency (US and IN -- every other priced market bills its
+   * plans locally and its packs in USD).
    */
   packCurrency?: { currency: CurrencyCode; symbol: string };
 }
@@ -329,69 +463,324 @@ interface RegionConfig {
 //           10x: 400 / 645 / 860 / 2,015 -- stays >=40% under Zoho annual)
 // Numbers are the owner's 2026-12-02 local-currency sheet, read from Web-Fire
 // pricingConfig.ts (which sources them from localPriceLists.ts). GB, SG and NZ
-// stay on the USD ladder (their `billingLive` is still OFF). Credit packs have
-// no local-currency rail, so CA/AU/AE packs stay in USD (see `packCurrency`).
+// followed on 2026-12-09 -- see v16 below. Credit packs have no local-currency
+// rail, so these markets' packs stay in USD (see `packCurrency`).
 //
 // v11 (2026-10-28): India's strikethrough anchors (₹999 / ₹3,999) removed — never
-// charged. India prices themselves are unchanged and exclude GST. India does not
-// sell Starter (a ₹199 Starter exists only in the switched-off local lists).
+// charged. India prices themselves exclude GST.
+//
+// v15 (Web-Fire 2026-12-07 -> 2026-12-09) — THE CURRENT TABLE. Three changes,
+// all verified against the live feed (hellobooks.ai/api/feed/pricing.json,
+// read 2026-12-09) rather than against unreleased site code:
+//
+//  1. INDIA WAS REPRICED AND NOW SELLS STARTER (Web-Fire v13, founder-approved
+//     "HelloBooks India Pricing vs Hisab Kitab" workbook, 6 Dec 2026). The
+//     yearly price is the HEADLINE in India and monthly is ~2x the
+//     yearly-equivalent; prices end in 9. Starter ₹2,499/yr is NEW and is the
+//     Most Popular rung there. Business fell ₹19,999 -> ₹9,999 list and Scale
+//     ₹49,999 -> ₹19,999, and Scale went on to ₹39,999 the next day (v16
+//     below). Earlier notes in this file saying "India does not
+//     sell Starter" and "India prices are unchanged" no longer hold.
+//  2. 30% OFF EVERY YEARLY PLAN, IN EVERY MARKET (owner, 2026-12-08), taken off
+//     the yearly LIST price each region authored — not off 12x monthly. The
+//     `annual` figures below are therefore the DISCOUNTED charge and
+//     `listAnnual` is what it came off. Monthly prices are untouched.
+//     See ANNUAL_DISCOUNT_PCT for which tiers and regions are in.
+//  3. Scale joined that discount on 2026-12-09 everywhere EXCEPT India, whose
+//     yearly list is already its launch offer. India's Scale therefore carries
+//     no `listAnnual`.
+//
+// v16 (Web-Fire 2026-12-09 -> 2026-12-10) -- THE CURRENT TABLE. Verified
+// against the live feed (hellobooks.ai/api/feed/pricing.json, updatedAt
+// 2026-12-10T12:22Z) and against pricingConfig.ts at 7aaaea90a. Three changes:
+//
+//  1. GB, SG AND NZ LEAVE THE USD LADDER (Web-Fire f5b6fafb8, owner
+//     2026-12-09). They now publish GBP / SGD / NZD, read from
+//     LOCAL_PRICE_LISTS exactly as CA / AU / AE already did, so there are no
+//     USD-ladder markets left among the eight. The previous version of this
+//     note held them in USD because the change was unreleased; it is released.
+//     Their credit packs stay on the USD rail (`packCurrency`), as everywhere
+//     else that bills locally.
+//     🔴 The site states the precondition in as many words: Auth-V3 must carry
+//     PricingByCountry + currency_options for each newly live country at
+//     exactly these amounts, or the card is debited the USD list while the page
+//     quotes local money. Web-Fire's own billingParity.ts records the GBP /
+//     SGD / NZD rails as backed, and this catalog mirrors the site's published
+//     truth -- it is not independent confirmation that checkout charges them.
+//  2. INDIA SCALE'S YEARLY GOES 19,999 -> 39,999 and has NO yearly offer
+//     (owner, 2026-12-10). The old price advertised a ~50% saving against
+//     twelve monthly payments that the owner says does not exist on this rung,
+//     so the year is now priced at about 12x monthly (12 x 3,339 = 40,068, a
+//     0.2% gap). Scale in India still carries no `listAnnual`; every other
+//     India rung keeps its offer untouched.
+//  3. INDIA GAINS THE INVOICING RUNG at Rs 1,199 A YEAR, billed yearly only
+//     (owner, 2026-12-09). India is the only market that prices it. See
+//     RegionConfig.invoicing for why it is off the ladder.
 const US_LADDER = {
   starter:  { monthly: 14.99, annual:   149 },
-  pro:      { monthly: 39.99, annual:   399,  anchor: 0 },
-  business: { monthly: 79.99, annual:   799,  anchor: 0 },
-  scale:    { monthly:   199, annual:  1990 },
+  pro:      { monthly: 39.99, annual:   279,  listAnnual:  399, anchor: 0 },
+  business: { monthly: 79.99, annual:   559,  listAnnual:  799, anchor: 0 },
+  scale:    { monthly:   199, annual:  1393,  listAnnual: 1990 },
   cpa:      { monthly:     0, annual:     0,  perClient: 0 },
   packs: { boost: 4.99, power: 12.99, mega: 29.99, ultra: 69.99 },
 };
 
 const REGIONS: RegionConfig[] = [
   { country: 'US', currency: 'USD', symbol: '$', ...US_LADDER },
+  // India: workbook of 6 Dec 2026. Yearly is the headline; monthly is ~2x the
+  // yearly-equivalent. Scale is OUT of the 30% yearly discount here (its list
+  // is already the launch offer), so it has no listAnnual. Prices exclude GST.
   { country: 'IN', currency: 'INR', symbol: '₹',
-    pro:      { monthly:   499, annual:  4999,  anchor: 0 },
-    business: { monthly:  1999, annual: 19999,  anchor: 0 },
-    scale:    { monthly:  4999, annual: 49999 },
+    starter:  { monthly:   419, annual:  2499 },
+    // Billed yearly only -- no `monthly`. India alone prices this rung.
+    invoicing: { annual: 1199 },
+    pro:      { monthly:   999, annual:  4199, listAnnual: 5999, anchor: 0 },
+    business: { monthly:  1669, annual:  6999, listAnnual: 9999, anchor: 0 },
+    // NO yearly offer on Scale in India (owner, 2026-12-10): the year is priced
+    // at about twelve monthly payments (12 x 3,339 = 40,068), so there is no
+    // saving to advertise and no `listAnnual`. Was 19,999.
+    scale:    { monthly:  3339, annual: 39999 },
     cpa:      { monthly:     0, annual:     0,  perClient: 0 },
     packs: { boost: 249, power: 699, mega: 1999, ultra: 4999 } },
   // CA, AU, AE bill in their own currency (v14, 2026-11-27 -> 2026-12-03). Plan
   // figures are the owner's 2026-12-02 local sheet via pricingConfig.ts; packs
-  // have no local rail so they stay USD (packCurrency). GB/SG/NZ remain USD.
+  // have no local rail so they stay USD (packCurrency). GB/SG/NZ joined them
+  // on 2026-12-09.
   { country: 'CA', currency: 'CAD', symbol: 'C$',
     starter:  { monthly:  15, annual:  150 },
-    pro:      { monthly:  30, annual:  300, anchor: 0 },
-    business: { monthly:  45, annual:  450, anchor: 0 },
-    scale:    { monthly: 180, annual: 1800 },
+    pro:      { monthly:  30, annual:  210, listAnnual:  300, anchor: 0 },
+    business: { monthly:  45, annual:  315, listAnnual:  450, anchor: 0 },
+    scale:    { monthly: 180, annual: 1260, listAnnual: 1800 },
     cpa: US_LADDER.cpa, packs: US_LADDER.packs,
     packCurrency: { currency: 'USD', symbol: 'US$' } },
-  { country: 'GB', currency: 'USD', symbol: '$', ...US_LADDER },
+  // GB, SG and NZ bill in their own currency since 2026-12-09 (Web-Fire
+  // f5b6fafb8). Figures via pricingConfig.ts from localPriceLists.ts; annual
+  // list is 10x monthly, and `annual` below is that list less the 30% offer.
+  { country: 'GB', currency: 'GBP', symbol: '\u00a3',
+    starter:  { monthly: 10, annual: 100 },
+    pro:      { monthly: 20, annual: 140, listAnnual: 200, anchor: 0 },
+    business: { monthly: 25, annual: 175, listAnnual: 250, anchor: 0 },
+    scale:    { monthly: 65, annual: 455, listAnnual: 650 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
   { country: 'AU', currency: 'AUD', symbol: 'A$',
     starter:  { monthly:  15, annual:  150 },
-    pro:      { monthly:  30, annual:  300, anchor: 0 },
-    business: { monthly:  50, annual:  500, anchor: 0 },
-    scale:    { monthly: 125, annual: 1250 },
+    pro:      { monthly:  30, annual:  210, listAnnual:  300, anchor: 0 },
+    business: { monthly:  50, annual:  350, listAnnual:  500, anchor: 0 },
+    scale:    { monthly: 125, annual:  875, listAnnual: 1250 },
     cpa: US_LADDER.cpa, packs: US_LADDER.packs,
     packCurrency: { currency: 'USD', symbol: 'US$' } },
+  // AE's yearly list is capped rather than 10x monthly (stays >=40% under Zoho
+  // annual), so its discounted figures are not round numbers.
   { country: 'AE', currency: 'AED', symbol: 'AED ',
     starter:  { monthly:  40, annual:  400 },
-    pro:      { monthly:  75, annual:  645, anchor: 0 },
-    business: { monthly:  95, annual:  860, anchor: 0 },
-    scale:    { monthly: 205, annual: 2015 },
+    pro:      { monthly:  75, annual:  451, listAnnual:  645, anchor: 0 },
+    business: { monthly:  95, annual:  602, listAnnual:  860, anchor: 0 },
+    scale:    { monthly: 205, annual: 1411, listAnnual: 2015 },
     cpa: US_LADDER.cpa, packs: US_LADDER.packs,
     packCurrency: { currency: 'USD', symbol: 'US$' } },
-  { country: 'SG', currency: 'USD', symbol: '$', ...US_LADDER },
-  { country: 'NZ', currency: 'USD', symbol: '$', ...US_LADDER },
+  { country: 'SG', currency: 'SGD', symbol: 'S$',
+    starter:  { monthly:  15, annual: 150 },
+    pro:      { monthly:  30, annual: 210, listAnnual:  300, anchor: 0 },
+    business: { monthly:  50, annual: 350, listAnnual:  500, anchor: 0 },
+    scale:    { monthly: 130, annual: 910, listAnnual: 1300 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
+  { country: 'NZ', currency: 'NZD', symbol: 'NZ$',
+    starter:  { monthly:  15, annual: 150 },
+    pro:      { monthly:  30, annual: 210, listAnnual:  300, anchor: 0 },
+    business: { monthly:  45, annual: 315, listAnnual:  450, anchor: 0 },
+    scale:    { monthly: 120, annual: 840, listAnnual: 1200 },
+    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
+    packCurrency: { currency: 'USD', symbol: 'US$' } },
 ];
 
 /**
  * The currency each priced region is actually BILLED in (its REGIONS currency),
- * which is NOT always the country's books/reporting currency: India → INR,
- * Canada → CAD, Australia → AUD, the UAE → AED, and the US, UK, Singapore and
- * New Zealand → USD. GB/SG/NZ keep books in GBP/SGD/NZD but check out in USD.
- * Use this, never the books currency, to state what a card is charged.
+ * which since 2026-12-09 matches the country's own currency in all eight
+ * priced regions: India → INR, Canada → CAD, the UK → GBP, Australia → AUD,
+ * the UAE → AED, Singapore → SGD, New Zealand → NZD, the US → USD. CREDIT
+ * PACKS ARE THE EXCEPTION and are billed in USD everywhere outside the US and
+ * India (`RegionConfig.packCurrency`), so a pack quote must not reuse the
+ * plan's currency. Use this, never a books/reporting currency, to state what a
+ * card is charged.
  */
 export const BILLING_CURRENCY_BY_COUNTRY: Record<CountryCode, CurrencyCode> =
   Object.fromEntries(REGIONS.map((r) => [r.country, r.currency])) as Record<CountryCode, CurrencyCode>;
 
-type RegionalPaidPlan = 'starter' | 'pro' | 'business' | 'scale' | 'cpa';
+// ---------------------------------------------------------------------------
+// The yearly offer and the company ladder
+//
+// Mirrored from Web-Fire pricingConfig.ts (ANNUAL_DISCOUNT_PCT,
+// ANNUAL_DISCOUNT_TIERS, ANNUAL_DISCOUNT_LADDER, INCLUDED_COMPANIES,
+// EXTRA_COMPANY_PRICES). An agent quoting a yearly figure needs all of this,
+// because the headline 30% is not the whole rule: the rate depends on the tier,
+// the market and how many companies the buyer adds.
+// ---------------------------------------------------------------------------
+
+/**
+ * 30% OFF EVERY YEARLY PLAN, IN EVERY MARKET (owner direction, 2026-12-08).
+ *
+ * Taken off the yearly LIST price (`PlanPrice.anchorAnnual`), not off 12x
+ * monthly. The `annual` figure in this catalog is ALREADY discounted, so never
+ * apply this percentage to it again.
+ *
+ * TWO THINGS NOT TO CONFLATE:
+ *  1. "30% off the yearly price" is a different statement from "save X% by
+ *     paying yearly". The second is `annual` against 12x `monthly`, is
+ *     per-tier, and is bigger — US Pro saves ~42% that way. Both are true;
+ *     quoting one as the other is not.
+ *  2. India stacks this on its own launch offer, whose yearly list was already
+ *     about half the monthly-equivalent, so India Pro reads ~65% below monthly.
+ *     That is deliberate.
+ */
+export const ANNUAL_DISCOUNT_PCT = 30;
+
+/** Tiers the yearly discount applies to: Pro, Business and Scale.
+ *  Starter is deliberately OUT — its offer is earned by adding a company (see
+ *  yearlyOfferPct). Free and the Partner Program have no yearly price. */
+export const ANNUAL_DISCOUNT_TIERS: ReadonlySet<PlanType> =
+  new Set<PlanType>(['pro', 'business', 'scale']);
+
+/** Countries where SCALE keeps its yearly list price (owner, 2026-12-09: the
+ *  yearly offer on Scale is for every market except India, whose yearly list is
+ *  already the launch offer). Pro and Business are discounted everywhere. */
+export const SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES: ReadonlySet<string> =
+  new Set<string>(['IN']);
+
+/**
+ * Whether the yearly discount applies to a tier in a country. Pass `country`
+ * whenever it is known — without it Scale reads as discounted, which is right
+ * everywhere but India.
+ */
+export function annualDiscountApplies(plan: PlanType, country?: string): boolean {
+  if (!ANNUAL_DISCOUNT_TIERS.has(plan)) return false;
+  if (plan === 'scale' && country && SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.has(country)) return false;
+  return true;
+}
+
+/**
+ * THE YEARLY OFFER DEEPENS WITH EXTRA COMPANIES (owner, 2026-12-08).
+ *
+ *   extras = 0   30% on Pro/Business/Scale; nothing on Starter
+ *   extras = 1   30%
+ *   extras >= 2  38%
+ *
+ * ONLY 30% AND 38% ARE OWNER-GIVEN. Nothing was said about a third step, so 38%
+ * is where it stops — a fourth or tenth company stays at 38% rather than
+ * extrapolating a rate nobody set. Add a row here to extend it; never compute
+ * one.
+ */
+export const ANNUAL_DISCOUNT_LADDER: readonly { minExtraCompanies: number; pct: number }[] = [
+  { minExtraCompanies: 2, pct: 38 },
+  { minExtraCompanies: 1, pct: 30 },
+];
+
+function ladderPct(extraCompanies: number): number {
+  return ANNUAL_DISCOUNT_LADDER.find((step) => extraCompanies >= step.minExtraCompanies)?.pct ?? 0;
+}
+
+export interface YearlyOfferOpts {
+  /** Is the quote for yearly billing? Monthly is never discounted. */
+  yearly: boolean;
+  /** Companies the buyer wants, including the ones the tier includes. */
+  companies: number;
+  /** Companies the tier includes — INCLUDED_COMPANIES[plan]. */
+  included: number;
+  /** ISO country code. Pass it so Scale is read correctly in India. */
+  country?: string;
+}
+
+/**
+ * The yearly discount percentage for one quote, at the company count asked
+ * for. 0 means no offer. Starter earns its first 30% by adding a company
+ * (owner, 2026-12-08) — which is why no static Starter price may claim a
+ * discount.
+ */
+export function yearlyOfferPct(plan: PlanType, opts: YearlyOfferOpts): number {
+  if (!opts.yearly) return 0;
+  if (!annualDiscountApplies(plan, opts.country) && plan !== 'starter') return 0;
+  const extras = Math.max(0, opts.companies - opts.included);
+  const base = annualDiscountApplies(plan, opts.country) ? ANNUAL_DISCOUNT_PCT : 0;
+  return Math.max(base, ladderPct(extras));
+}
+
+/** A yearly list price discounted by an explicit percentage, rounded to whole
+ *  currency units exactly as the marketing site rounds it. */
+export function discountedAnnualBy(listAnnual: number, pct: number): number {
+  if (!Number.isFinite(listAnnual) || listAnnual <= 0) return 0;
+  if (!Number.isFinite(pct) || pct <= 0) return listAnnual;
+  return Math.round(listAnnual * (1 - pct / 100));
+}
+
+/**
+ * Companies (legal entities) included in each paid tier — the same counts in
+ * every market (owner, 2026-12-08). Scale is UNLIMITED, so it is absent rather
+ * than holding a number, and it never shows a company stepper. Free is one
+ * company and has no stepper either.
+ */
+export const INCLUDED_COMPANIES: Partial<Record<PlanType, number>> = {
+  starter: 1,
+  pro: 4,
+  business: 4,
+};
+
+/**
+ * Price of ONE extra company, per priced market, in that market's plan
+ * currency, on any paid plan.
+ *
+ * PROVENANCE MATTERS HERE, so it is carried in the data: only India's pair is
+ * owner-authored (₹1,499/yr · ₹249/mo). Every other market's figure is DERIVED
+ * on the marketing site as 25% of that market's Pro list price, rounded to the
+ * market's own charm rule. They are published prices — the stepper on each
+ * country's pricing page charges them — but an agent asked to justify one
+ * should say it follows the 25%-of-Pro rule, not that it was set by hand.
+ *
+ * 🔴 GB, SG AND NZ ARE A THIRD CASE, and it is why `basis` exists at all. Their
+ * amounts (99 / 9.99) were derived when those markets were priced in USD on the
+ * US ladder. On 2026-12-09 they moved to GBP / SGD / NZD and Web-Fire's
+ * EXTRA_COMPANY_PRICES was NOT re-derived, so the pricing page now renders the
+ * same numeral under the local symbol — £99 a year, where 25% of the UK's £200
+ * Pro list would be £50. The figure below is therefore what the stepper
+ * actually charges, carried faithfully, but it is NOT the 25% rule applied to
+ * the local list. An agent quoting one of these three must say it is the
+ * published price and not claim a rule behind it. Fix belongs in Web-Fire; when
+ * it lands, update the numerals here and move `basis` back.
+ */
+export const EXTRA_COMPANY_PRICES: Partial<Record<CountryCode, {
+  annual: number;
+  monthly: number;
+  currency: CurrencyCode;
+  symbol: string;
+  basis:
+    | 'owner-authored'
+    | 'derived-25pct-of-pro'
+    /** Derived against the old USD list, then relabelled when the market left
+     *  it. Published and charged, but not re-derived — see above. */
+    | 'derived-pre-currency-switch';
+}>> = {
+  IN: { annual: 1499, monthly: 249, currency: 'INR', symbol: '₹', basis: 'owner-authored' },
+  US: { annual: 99, monthly: 9.99, currency: 'USD', symbol: '$', basis: 'derived-25pct-of-pro' },
+  GB: { annual: 99, monthly: 9.99, currency: 'GBP', symbol: '£', basis: 'derived-pre-currency-switch' },
+  SG: { annual: 99, monthly: 9.99, currency: 'SGD', symbol: 'S$', basis: 'derived-pre-currency-switch' },
+  NZ: { annual: 99, monthly: 9.99, currency: 'NZD', symbol: 'NZ$', basis: 'derived-pre-currency-switch' },
+  CA: { annual: 75, monthly: 7.5, currency: 'CAD', symbol: 'C$', basis: 'derived-25pct-of-pro' },
+  AU: { annual: 75, monthly: 7.5, currency: 'AUD', symbol: 'A$', basis: 'derived-25pct-of-pro' },
+  AE: { annual: 160, monthly: 19, currency: 'AED', symbol: 'AED ', basis: 'derived-25pct-of-pro' },
+};
+
+/** The USD/default extra-company price, for supported countries with no local
+ *  price table of their own (they are quoted the US list). */
+export const EXTRA_COMPANY_PRICE_DEFAULT = EXTRA_COMPANY_PRICES.US!;
+
+/**
+ * India's yearly launch offer is time-limited (owner, 6 Dec 2026). Single-
+ * sourced so every surface states the same day. India only — no other market
+ * publishes an end date for the 30% yearly offer.
+ */
+export const IN_ANNUAL_OFFER_ENDS = '31 December 2026';
+
+type RegionalPaidPlan = 'starter' | 'invoicing' | 'pro' | 'business' | 'scale' | 'cpa';
 
 /**
  * Prices for one regional tier, across the regions that actually sell it.
@@ -410,8 +799,12 @@ function pricesFor(plan: RegionalPaidPlan): PlanPrice[] {
       country: r.country,
       currency: r.currency,
       symbol: r.symbol,
-      monthly: tier.monthly,
+      // Invoicing has no monthly term, so its `monthly` is absent, not zero at
+      // a price. It publishes 0 alongside Plan.annualOnly, which is what tells
+      // a caller the difference between "no monthly cadence" and "free".
+      monthly: tier.monthly ?? 0,
       annual: tier.annual,
+      anchorAnnual: 'listAnnual' in tier ? tier.listAnnual ?? 0 : 0,
       anchorMonthly: 'anchor' in tier ? tier.anchor : 0,
     });
   }
@@ -425,6 +818,7 @@ function freePrices(): PlanPrice[] {
     symbol: r.symbol,
     monthly: 0,
     annual: 0,
+    anchorAnnual: 0,
     anchorMonthly: 0,
   }));
 }
@@ -437,7 +831,7 @@ function freePrices(): PlanPrice[] {
 function usdAddonPrice(monthly: number, annual: number): PlanPrice[] {
   return [{
     country: 'US', currency: 'USD', symbol: '$',
-    monthly, annual, anchorMonthly: 0,
+    monthly, annual, anchorAnnual: 0, anchorMonthly: 0,
   }];
 }
 
@@ -461,9 +855,29 @@ export const PLANS: Plan[] = [
     monthlyAiCredits: 7500,
     features: STARTER_FEATURES,
     featuresByCountry: featuresByCountryFor('starter', STARTER_FEATURES),
-    // Every USD-ladder market; omitted in India. See RegionConfig.
+    // All 8 priced regions, India included since 2026-12-07. See RegionConfig.
     prices: pricesFor('starter'),
     publicSignupUrl: 'https://hellobooks.ai/pricing',
+  },
+  {
+    // INDIA ONLY and OFF THE LADDER — `prices` carries one entry (IN) because
+    // no other market prices it, and `annualOnly` says the monthly figure of 0
+    // is not a free monthly term. Deliberately absent from compare_plans,
+    // recommend_plan and estimate_annual_cost, which model the Free → Scale
+    // ladder; Web-Fire keeps it out of PLAN_LADDER and the comparison table for
+    // the same reason. See INDIA_INVOICING_FEATURES.
+    plan: 'invoicing',
+    name: 'Invoicing',
+    tagline: 'Raise invoices and get paid — billed yearly',
+    // DERIVED on the site, not authored by the owner, and to be reconciled with
+    // Auth-V3 before launch: a 5,000 allowance sits between Free's 2,500 and
+    // Starter's 7,500.
+    monthlyAiCredits: 5000,
+    annualOnly: true,
+    features: INDIA_INVOICING_FEATURES,
+    featuresByCountry: { IN: INDIA_INVOICING_FEATURES },
+    prices: pricesFor('invoicing'),
+    publicSignupUrl: 'https://hellobooks.ai/in/pricing',
   },
   {
     plan: 'pro',
