@@ -337,6 +337,7 @@ const RESOURCE_CATALOG = [
   { uri: 'hellobooks://comparison/xero', name: 'HelloBooks vs Xero', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/zoho-books', name: 'HelloBooks vs Zoho Books', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/tally', name: 'HelloBooks vs Tally', mimeType: 'text/markdown' },
+  { uri: 'hellobooks://ebook/the-intelligent-ledger', name: 'E-book: The Intelligent Ledger: How AI Is Rewiring Fintech', mimeType: 'text/markdown' },
 ] as const;
 
 /**

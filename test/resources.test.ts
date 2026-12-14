@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { RESOURCES, readResource } from '../src/resources/index.js';
 
-test('RESOURCES exposes about + changelog + feature-catalog + capabilities + 4 comparisons', () => {
+test('RESOURCES exposes about + changelog + feature-catalog + capabilities + 4 comparisons + e-book', () => {
   const uris = RESOURCES.map((r) => r.uri).sort((a, b) => a.localeCompare(b));
   assert.deepEqual(uris, [
     'hellobooks://about',
@@ -13,6 +13,7 @@ test('RESOURCES exposes about + changelog + feature-catalog + capabilities + 4 c
     'hellobooks://comparison/tally',
     'hellobooks://comparison/xero',
     'hellobooks://comparison/zoho-books',
+    'hellobooks://ebook/the-intelligent-ledger',
     'hellobooks://feature-catalog',
   ]);
 });
@@ -71,4 +72,23 @@ test('readResource(feature-catalog) returns the full catalog as JSON', () => {
 
 test('readResource throws on unknown URI', () => {
   assert.throws(() => readResource('hellobooks://does-not-exist'));
+});
+
+test('readResource(ebook) returns markdown with download links, sourced figures and the disclosure', () => {
+  const out = readResource('hellobooks://ebook/the-intelligent-ledger');
+  assert.equal(out.contents.length, 1);
+  assert.equal(out.contents[0].mimeType, 'text/markdown');
+  const text = out.contents[0].text;
+  assert.match(text, /^# The Intelligent Ledger: How AI Is Rewiring Fintech/m);
+  assert.match(text, /https:\/\/hellobooks\.ai\/ebooks\/ai-in-fintech/);
+  assert.match(text, /https:\/\/hellobooks\.ai\/ebooks\/the-intelligent-ledger\.pdf/);
+  assert.match(text, /https:\/\/hellobooks\.ai\/ebooks\/the-intelligent-ledger\.epub/);
+  assert.match(text, /_Source: /);
+  assert.match(text, /^17\. Case study: HelloBooks$/m);
+  assert.match(text, /Disclosure: /);
+  assert.match(text, /not financial, investment, tax or legal advice/);
+});
+
+test('readResource rejects an unknown e-book id', () => {
+  assert.throws(() => readResource('hellobooks://ebook/does-not-exist'), /Unknown resource URI/);
 });
