@@ -66,6 +66,13 @@ import { listArticles, listArticlesSchema } from './tools/listArticles.js';
 export { listArticles } from './tools/listArticles.js';
 import { listVideos, listVideosSchema } from './tools/listVideos.js';
 export { listVideos } from './tools/listVideos.js';
+import { searchVideos, searchVideosSchema } from './tools/searchVideos.js';
+export { searchVideos } from './tools/searchVideos.js';
+import { getVideoDetails, getVideoDetailsSchema } from './tools/getVideoDetails.js';
+export { getVideoDetails } from './tools/getVideoDetails.js';
+import { getLatestVideos, getLatestVideosSchema } from './tools/getLatestVideos.js';
+export { getLatestVideos } from './tools/getLatestVideos.js';
+import { refreshVideosFromYouTube } from './youtubeFeed.js';
 import { analyzeQboJournalCleanup, analyzeQboJournalCleanupSchema } from './tools/analyzeQboJournalCleanup.js';
 export { analyzeQboJournalCleanup } from './tools/analyzeQboJournalCleanup.js';
 import { analyzeQboJournalAnomalies, analyzeQboJournalAnomaliesSchema } from './tools/analyzeQboJournalAnomalies.js';
@@ -109,7 +116,7 @@ import { listAccountants, listAccountantsSchema, getAccountant } from './account
 import { listApiCatalog, apiCatalogSchema } from './apiCatalog.js';
 
 const SERVER_NAME = 'hellobooks-public';
-export const SERVER_VERSION = '1.9.0';
+export const SERVER_VERSION = '1.10.0';
 
 /** Every tool on this server is a read-only public-data lookup. */
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -270,6 +277,12 @@ export function createServer(): McpServer {
   // contained: it never throws, and tools serve the baked catalog until it
   // lands. See src/pricingFeed.ts.
   void refreshPricingFromFeed();
+
+  // Warm the video index from the @hellobooksai YouTube channel. Same contract:
+  // fire-and-forget, never throws, no-op without YOUTUBE_API_KEY /
+  // YOUTUBE_CHANNEL_ID — the baked video catalog serves until a live index
+  // lands. See src/youtubeFeed.ts.
+  void refreshVideosFromYouTube();
 
   // `list_plans` / `list_credit_packs` federate prices from hellobooks.ai, so
   // they are the only two tools where openWorldHint is a judgement call. They
@@ -536,6 +549,33 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('list_videos', args, extra, () => listVideos(args)),
+  );
+
+  server.tool(
+    'search_videos',
+    'Search the HelloBooks @hellobooksai video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial", "latest product demo"). Ranks videos by how well their own title, topic label, description and tags match the query — a literal metadata match, never a claim about what a video teaches. Each result returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. Optional `category` (demo / features / overview) and `limit`. When live YouTube integration is configured the search runs over the channel\'s public uploads; otherwise over the curated marketing catalog (the response\'s `dataSource` says which).',
+    searchVideosSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('search_videos', args, extra, () => searchVideos(args)),
+  );
+
+  server.tool(
+    'get_video_details',
+    'Get the full metadata for one HelloBooks video by its YouTube `id` (from list_videos / search_videos) or its marketing watch-page `slug`. Returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL, thumbnail, the hellobooks.ai/videos/<slug> watch page where one exists, and the marketing routes it is featured on. If no video matches, returns found:false with a few close suggestions and the channel URL.',
+    getVideoDetailsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('get_video_details', args, extra, () => getVideoDetails(args)),
+  );
+
+  server.tool(
+    'get_latest_videos',
+    'List the most recently published HelloBooks videos, newest first. Use this when a user asks for the "latest video", "newest demo", or "what\'s new on the channel". Optional `limit` (default 5) and `category` (demo / features / overview). Each video returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. When live YouTube integration is configured this reflects the channel\'s actual newest public uploads (`dataSource: youtube-live`); otherwise the newest videos in the curated catalog.',
+    getLatestVideosSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('get_latest_videos', args, extra, () => getLatestVideos(args)),
   );
 
   // ─── Analytical tools — paste-and-analyse over competitor exports ──────

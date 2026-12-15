@@ -270,7 +270,31 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_videos',
     title: 'List product videos',
     summary:
-      'HelloBooks product videos (homepage demo + feature walkthroughs) and the official @hellobooksai YouTube channel link.',
+      'HelloBooks product videos (homepage demo + feature walkthroughs) and the official @hellobooksai YouTube channel link. Live-indexed from the channel via the YouTube Data API when configured, otherwise the curated catalog.',
+    category: 'content',
+    marketingUrl: `${MARKETING_BASE_URL}`,
+  },
+  {
+    name: 'search_videos',
+    title: 'Search product videos',
+    summary:
+      'Search the @hellobooksai video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial"), ranked by title/topic/description/tag match.',
+    category: 'content',
+    marketingUrl: `${MARKETING_BASE_URL}`,
+  },
+  {
+    name: 'get_video_details',
+    title: 'Get one video',
+    summary:
+      'Full metadata for one HelloBooks video by YouTube id or marketing watch-page slug — title, description, category, publish date, duration, tags, watch/embed URLs, thumbnail and watch page.',
+    category: 'content',
+    marketingUrl: `${MARKETING_BASE_URL}`,
+  },
+  {
+    name: 'get_latest_videos',
+    title: 'Latest product videos',
+    summary:
+      'The most recently published HelloBooks videos, newest first — live from the @hellobooksai channel when configured, otherwise the newest in the curated catalog.',
     category: 'content',
     marketingUrl: `${MARKETING_BASE_URL}`,
   },
