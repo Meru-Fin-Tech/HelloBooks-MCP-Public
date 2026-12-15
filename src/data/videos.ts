@@ -48,6 +48,8 @@ export interface Video {
   watchPageUrl?: string;
   /** Marketing-site routes that embed this video. */
   featuredOn?: string[];
+  /** YouTube keyword tags, when sourced live from the Data API (never invented). */
+  tags?: string[];
 }
 
 interface VideoSeed {
@@ -103,7 +105,16 @@ interface RegistryEntry {
 
 const MARKETING_ORIGIN = 'https://hellobooks.ai';
 
-function build(id: string, fields: Omit<Video, 'id' | 'watchUrl' | 'embedUrl' | 'thumbnailUrl'>): Video {
+/**
+ * Build a full Video from a YouTube video id plus its catalog fields. The
+ * watch / embed / thumbnail URLs are deterministic functions of the id — valid
+ * for any public upload — so the live YouTube feed reuses this exact builder
+ * rather than re-deriving them. Exported for src/youtubeFeed.ts.
+ */
+export function buildVideo(
+  id: string,
+  fields: Omit<Video, 'id' | 'watchUrl' | 'embedUrl' | 'thumbnailUrl'>,
+): Video {
   return {
     id,
     ...fields,
@@ -114,6 +125,30 @@ function build(id: string, fields: Omit<Video, 'id' | 'watchUrl' | 'embedUrl' | 
 }
 
 const registryById = new Map((REGISTRY as RegistryEntry[]).map((r) => [r.id, r] as const));
+
+/**
+ * Registry enrichment for a video id — the marketing-site watch page, the
+ * routes it is featured on, and its topic label. Exported so the live YouTube
+ * feed can overlay these onto fresh channel metadata (a live upload that also
+ * appears in the registry keeps its hellobooks.ai/videos/<slug> watch page).
+ */
+export function registryEnrichment(id: string): Partial<Video> {
+  return registryFields(registryById.get(id));
+}
+
+/**
+ * Coarse content bucket for a live upload that is NOT in the curated seeds or
+ * registry. This is a presentation bucket (demo / features / overview) for the
+ * `category` filter, inferred from wording — never a claim about what the video
+ * teaches. Anything not clearly a demo or an overview defaults to 'features',
+ * matching how registry videos are already bucketed.
+ */
+export function classifyLiveCategory(title: string, description: string): VideoCategory {
+  const text = `${title} ${description}`.toLowerCase();
+  if (/\bdemo\b|walkthrough|how to|tutorial|step[- ]by[- ]step/.test(text)) return 'demo';
+  if (/overview|introduc|what is|meet |getting started|explained/.test(text)) return 'overview';
+  return 'features';
+}
 
 function registryFields(r: RegistryEntry | undefined): Partial<Video> {
   if (!r) return {};
@@ -131,7 +166,7 @@ function registryFields(r: RegistryEntry | undefined): Partial<Video> {
 // seed copy for those is generic ("More HelloBooks In Action").
 const curated: Video[] = VIDEO_SEEDS.map((v) => {
   const r = registryById.get(v.id);
-  return build(v.id, {
+  return buildVideo(v.id, {
     title: r?.title ?? v.title,
     description: r?.description ?? v.description,
     category: v.category,
@@ -143,7 +178,7 @@ const curated: Video[] = VIDEO_SEEDS.map((v) => {
 const curatedIds = new Set(curated.map((v) => v.id));
 const fromRegistry: Video[] = (REGISTRY as RegistryEntry[])
   .filter((r) => !curatedIds.has(r.id))
-  .map((r) => build(r.id, {
+  .map((r) => buildVideo(r.id, {
     title: r.title,
     description: r.description,
     category: 'features',
@@ -152,3 +187,8 @@ const fromRegistry: Video[] = (REGISTRY as RegistryEntry[])
   }));
 
 export const VIDEOS: Video[] = [...curated, ...fromRegistry];
+
+/** Baked videos indexed by YouTube id — used by the live feed for enrichment. */
+export const VIDEOS_BY_ID: ReadonlyMap<string, Video> = new Map(
+  VIDEOS.map((v) => [v.id, v] as const),
+);

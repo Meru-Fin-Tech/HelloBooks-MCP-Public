@@ -179,6 +179,10 @@ All reads are public and read-only; no API key is required for any of these.
 | `list_features` | Full 96-feature marketing catalog. Filter by `category`, `tier`, `status`, `marketedOnly`, or substring `query`. |
 | `list_feature_categories` | The 13 feature categories on the marketing site with per-category counts by status (live/beta/planned). |
 | `list_articles` | Published content on hellobooks.ai — head-to-head compare pages, country guides, curated flagship posts, and sitemap-discovered blog posts. Optional `country`, `tag`, `query`, `limit` filters. |
+| `list_videos` | HelloBooks product videos — live-indexed from the official [@hellobooksai](https://www.youtube.com/@hellobooksai) YouTube channel when configured (see [YouTube integration](#youtube-video-integration)), otherwise the curated marketing catalog. Each video returns title, description, category, publish date, duration, tags (when available), watch/embed URLs and thumbnail. Optional `category` (demo / features / overview), `featuredOnly`, `query`, `limit`. Every response carries `dataSource` (`youtube-live` or `static-fallback`). |
+| `search_videos` | Search the video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial"), ranked by how well each video's own title, topic, description and tags match. A literal metadata match — never a claim about what a video teaches. Optional `category`, `limit`. |
+| `get_video_details` | Full metadata for one video by YouTube `id` or marketing watch-page `slug`. Returns found:false with close suggestions when nothing matches. |
+| `get_latest_videos` | The most recently published videos, newest first — live from the channel when configured, otherwise the newest curated videos. Optional `limit` (default 5), `category`. |
 | `list_tax_rates` | Statutory tax-rate slabs by jurisdiction — IN GST (5/12/18/28 + zero + exempt + composition trader/manufacturer/restaurant), UK VAT (20/5/zero/exempt), AU GST (10/GST-free), US state-administered summary, CA GST + HST (ON, Atlantic), SG GST 9%, NZ GST 15%, AE VAT 5%. Filter by `country`, `taxType` (GST/VAT/Sales-Tax/HST/…), or `scheme` (standard/reduced/zero/exempt/composition/cess). Every entry carries an effective-from date and a `source` URL — confirm before quoting. |
 | `lookup_tax_rate` | Pick a single statutory rate by exact `id` (e.g. `IN-standard-18`) or by `country` + free-text `category` (e.g. "office supplies", "restaurant", "exports"). Returns the matched rate, score, and source URL. |
 | `check_integration` | Deterministic "does HelloBooks work with `<bank/app/service>`?" Matches a named provider (Stripe, HDFC, Shopify, QuickBooks…) against the integrations catalog and returns a supported yes/no with rollout status, or the closest suggestions. |
@@ -280,6 +284,40 @@ IP addresses are ever sent — only anonymous counts. See strategy doc 73.
 docker build -t hellobooks-mcp-public .
 docker run -p 8080:8080 hellobooks-mcp-public
 ```
+
+### YouTube video integration
+
+The video tools (`list_videos`, `search_videos`, `get_video_details`,
+`get_latest_videos`) can index the official
+[@hellobooksai](https://www.youtube.com/@hellobooksai) channel live via the
+**YouTube Data API v3**. Set both env vars to turn it on:
+
+| Env var | Purpose |
+| --- | --- |
+| `YOUTUBE_API_KEY` | YouTube Data API v3 key (Google Cloud → APIs & Services → Credentials). Server-side only — read from env, never returned in any MCP response, never in client code. Restrict it to the YouTube Data API. |
+| `YOUTUBE_CHANNEL_ID` | The channel's `UC…` id for @hellobooksai (not the `@handle`). |
+
+Behaviour:
+
+- **Both set** → the server resolves the channel's uploads playlist, pages
+  through every **public** upload, indexes it (title, description, publish date,
+  duration, tags, thumbnail), de-duplicates, and enriches any video that also
+  appears on the marketing site with its `hellobooks.ai/videos/<slug>` watch
+  page. Responses carry `dataSource: "youtube-live"`.
+- **Either unset** (the default) → the tools serve the curated catalog baked
+  into the image with **no outbound YouTube calls** (`dataSource:
+  "static-fallback"`). The curated set is always the fallback.
+- The index is **cached** (6h TTL, refresh attempted at most every 30 min in the
+  background) — YouTube is never called per request, and quota use is ~9 units
+  per refresh, well inside the default 10,000/day.
+- All calls are **read-only** GETs (`channels.list` → `playlistItems.list` →
+  `videos.list`). No uploads, edits, or deletes.
+- Verify a configured key end-to-end with `npm run check:youtube` (reports the
+  indexed count and a sample; needs the env vars; makes no changes).
+
+Like the GA4 secrets, these are injected by the Jenkins deploy job (via the
+`.env` credentials file), not committed. See `.env.example` and
+`src/youtubeFeed.ts`.
 
 ## Discoverability
 

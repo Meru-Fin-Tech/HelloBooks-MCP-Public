@@ -1,6 +1,6 @@
 {
   "name": "hellobooks-mcp-public",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Public read-only MCP server exposing HelloBooks plans, integrations, country support, compliance capabilities, competitor positioning, statutory compliance deadlines, local payment methods, feature catalog data, published articles, and product videos to AI agents. Self-describing discovery surface (HTML landing, /.well-known/agent.json, /llms.txt, /catalog.json, /sitemap.xml, RSS, OpenAPI) at the origin so AI crawlers can index the server.",
   "license": "MIT",
   "author": "HelloBooks <hello@hellobooks.ai>",
@@ -31,6 +31,7 @@
     "check:source-urls": "node --import tsx scripts/check-source-urls.ts",
     "check:cross-repo-mirror": "node --import tsx scripts/check-cross-repo-mirror.ts",
     "sync:discovered-articles": "node --import tsx scripts/sync-discovered-articles.ts",
+    "check:youtube": "node --import tsx scripts/check-youtube-feed.ts",
     "report:ga4": "node --import tsx scripts/ga4-report.ts"
   },
   "dependencies": {
