@@ -200,7 +200,8 @@ test('list_videos reflects the live snapshot and reports dataSource', async () =
   const r = listVideos({});
   assert.equal(r.dataSource, 'youtube-live');
   assert.equal(r.total, 2);
-  assert.equal(r.channel.url, 'https://www.youtube.com/@hellobooksai');
+  assert.ok(r.channels.length >= 6);
+  assert.equal(r.channels[0].url, 'https://www.youtube.com/@hellobooksai');
 });
 
 test('search_videos ranks a title match above a description-only match', async () => {

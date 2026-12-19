@@ -647,7 +647,8 @@ test('list_videos returns the curated catalog plus the channel link', () => {
   const r = listVideos({});
   assert.ok(r.count >= 4);
   assert.equal(r.videos.length, r.count);
-  assert.equal(r.channel.url, 'https://www.youtube.com/@hellobooksai');
+  assert.ok(r.channels.length >= 6);
+  assert.equal(r.channels[0].url, 'https://www.youtube.com/@hellobooksai');
   for (const v of r.videos) {
     assert.ok(v.id.length > 0);
     assert.ok(v.watchUrl.includes(v.id));
