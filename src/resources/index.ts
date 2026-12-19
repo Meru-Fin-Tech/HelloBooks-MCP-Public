@@ -12,6 +12,7 @@ import {
   MUNIMJI_CAPABILITIES,
   CAPABILITY_KB_META,
 } from '../data/capabilities.js';
+import { EBOOKS, ebookById, renderEbook } from '../data/ebooks.js';
 
 export interface ResourceDescriptor {
   uri: string;
@@ -19,6 +20,13 @@ export interface ResourceDescriptor {
   description: string;
   mimeType: string;
 }
+
+const EBOOK_RESOURCES: ResourceDescriptor[] = EBOOKS.map((b) => ({
+  uri: `hellobooks://ebook/${b.id}`,
+  name: `E-book: ${b.title}: ${b.subtitle}`,
+  description: `Free HelloBooks e-book by ${b.author} (${b.pages} pages): summary, sourced headline figures, chapter list, and free PDF/EPUB download links.`,
+  mimeType: 'text/markdown',
+}));
 
 const COMPARISON_IDS = ['quickbooks', 'xero', 'zoho-books', 'tally'] as const;
 type ComparisonId = typeof COMPARISON_IDS[number];
@@ -59,6 +67,7 @@ export const RESOURCES: ResourceDescriptor[] = [
     mimeType: 'application/json',
   },
   ...COMPARISON_RESOURCES,
+  ...EBOOK_RESOURCES,
 ];
 
 function competitorById(id: ComparisonId): Competitor {
@@ -166,6 +175,13 @@ export function readResource(uri: string): { contents: { uri: string; mimeType: 
           { uri, mimeType: 'text/markdown', text: renderComparison(competitorById(id)) },
         ],
       };
+    }
+  }
+  const ebookPrefix = 'hellobooks://ebook/';
+  if (uri.startsWith(ebookPrefix)) {
+    const book = ebookById(uri.slice(ebookPrefix.length));
+    if (book) {
+      return { contents: [{ uri, mimeType: 'text/markdown', text: renderEbook(book) }] };
     }
   }
   throw new Error(`Unknown resource URI: ${uri}`);
