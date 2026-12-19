@@ -114,6 +114,8 @@ import { registerPrompts } from './prompts/index.js';
 import { track } from './analytics.js';
 import { listAccountants, listAccountantsSchema, getAccountant } from './accountants.js';
 import { listApiCatalog, apiCatalogSchema } from './apiCatalog.js';
+import { authenticatedSurface, authenticatedSurfaceSchema } from './tools/authenticatedSurface.js';
+export { authenticatedSurface } from './tools/authenticatedSurface.js';
 
 const SERVER_NAME = 'hellobooks-public';
 export const SERVER_VERSION = '1.10.0';
@@ -695,6 +697,15 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('how_munimji_helps', args, extra, () => howMunimjiHelps(args)),
+  );
+
+  server.tool(
+    'authenticated_surface',
+    'Describe the authenticated HelloBooks surfaces — the AI chatbot MCP (~206 tools across 34 domains at mcp.hellobooks.ai) and the REST API (491 operations across 109 resources). Returns tool domains with tool names and patterns, API resources with operations and OAuth scopes, and integration guidance. Use this when a developer asks "what can I build with the HelloBooks API?", "what MCP tools does HelloBooks have?", "what OAuth scopes do I need?", or "how does the authenticated MCP differ from this public one?". Filter by surface ("mcp", "api", or "both"), domain, category, or free-text query. This tool describes the surface; for auth setup and sandbox access, point developers to the Developer Portal at developer.hellobooks.ai.',
+    authenticatedSurfaceSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('authenticated_surface', args, extra, () => authenticatedSurface(args)),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────

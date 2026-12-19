@@ -349,6 +349,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     ['list_accountants', 'Accountant directory', 'Search all published accountants with full public details and pagination.'],
     ['get_accountant', 'Full accountant profile', 'Retrieve every published field of a firm profile by slug.'],
     ['list_api_catalog', 'All APIs', 'Search public endpoints, MCP tools and authenticated accounting API documentation.'],
+    ['authenticated_surface', 'Authenticated MCP & API surface', 'Describe the authenticated HelloBooks surfaces: ~206 MCP tools across 34 domains and 491 REST API operations across 109 resources with OAuth scopes.'],
   ].map(([name, title, summary]) => ({ name, title, summary, category: 'content' as const, marketingUrl: MARKETING_BASE_URL })),
 ];
 

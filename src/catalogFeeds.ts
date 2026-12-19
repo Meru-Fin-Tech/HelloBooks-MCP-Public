@@ -54,6 +54,16 @@ import { getArticles } from './articlesFeed.js';
 import { YOUTUBE_CHANNEL } from './data/videos.js';
 import { getVideos, getVideosMeta } from './youtubeFeed.js';
 import { servicesCatalog } from './tools/listServices.js';
+import {
+  MCP_TOOL_DOMAINS,
+  MCP_TOOL_TOTAL,
+  MCP_DOMAIN_COUNT,
+  API_RESOURCES,
+  API_RESOURCE_COUNT,
+  API_OPERATION_COUNT,
+  OAUTH_SCOPES,
+  AUTHENTICATED_SURFACE_META,
+} from './data/authenticatedSurface.js';
 
 const MARKETING_BASE_URL = 'https://hellobooks.ai';
 
@@ -279,6 +289,30 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
         paidFeatures: PRACTICE_MGMT_PAID_FEATURES,
         freeFeatures: PRACTICE_MGMT_FREE_FEATURES,
         meta: PRACTICE_MGMT_META,
+      },
+    }),
+  },
+  {
+    slug: 'authenticated-surface',
+    title: 'Authenticated MCP & REST API surface',
+    description:
+      'Complete catalog of the OAuth-protected HelloBooks surfaces: ~206 MCP tools across 34 domains (the AI chatbot backend powering Munimji) and 491 REST API operations across 109 resources with 23 OAuth scopes.',
+    marketingUrl: 'https://developer.hellobooks.ai',
+    build: () => ({
+      count: MCP_TOOL_TOTAL + API_RESOURCE_COUNT,
+      data: {
+        meta: AUTHENTICATED_SURFACE_META,
+        mcp: {
+          totalTools: MCP_TOOL_TOTAL,
+          totalDomains: MCP_DOMAIN_COUNT,
+          domains: MCP_TOOL_DOMAINS,
+        },
+        api: {
+          totalResources: API_RESOURCE_COUNT,
+          totalOperations: API_OPERATION_COUNT,
+          resources: API_RESOURCES,
+          scopes: OAUTH_SCOPES,
+        },
       },
     }),
   },
