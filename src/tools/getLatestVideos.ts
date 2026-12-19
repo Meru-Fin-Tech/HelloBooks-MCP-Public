@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { YOUTUBE_CHANNEL } from '../data/videos.js';
-import type { Video, VideoCategory } from '../data/videos.js';
+import { YOUTUBE_CHANNELS } from '../data/videos.js';
+import type { Video, VideoCategory, ChannelId } from '../data/videos.js';
 import { getVideos, getVideosMeta } from '../youtubeFeed.js';
 
 export const getLatestVideosSchema = {
@@ -8,17 +8,21 @@ export const getLatestVideosSchema = {
     .describe('How many of the most recently published videos to return (default 5).'),
   category: z.enum(['demo', 'features', 'overview']).optional()
     .describe('Optionally restrict to one category (demo, features, overview).'),
+  channel: z.enum(['main', 'usa', 'india', 'uk', 'australia', 'uae']).optional()
+    .describe('Filter to videos from one HelloBooks YouTube channel.'),
 };
 
 export interface GetLatestVideosArgs {
   limit?: number;
   category?: VideoCategory;
+  channel?: ChannelId;
 }
 
 const DEFAULT_LIMIT = 5;
 
 export function getLatestVideos(args: GetLatestVideosArgs) {
   let pool: Video[] = getVideos();
+  if (args.channel) pool = pool.filter((v) => v.channel === args.channel);
   if (args.category) pool = pool.filter((v) => v.category === args.category);
 
   // Newest first. Videos with a known publish date always rank ahead of any
@@ -40,14 +44,14 @@ export function getLatestVideos(args: GetLatestVideosArgs) {
     videos: shown,
     count: shown.length,
     total: pool.length,
-    channel: YOUTUBE_CHANNEL,
+    channels: YOUTUBE_CHANNELS,
     dataSource: meta.dataSource,
     lastFetchedAt: meta.lastFetchedAt,
     note:
       meta.dataSource === 'youtube-live'
-        ? 'The most recently published public uploads on the @hellobooksai channel, newest first.'
+        ? 'The most recently published public uploads across all HelloBooks channels, newest first.'
         : 'The most recent videos in the curated marketing catalog, newest first. ' +
-          `This is not a live mirror of the channel — for every upload see ${YOUTUBE_CHANNEL.url}.`,
+          'This is not a live mirror of the channels.',
     source: 'https://hellobooks.ai',
   };
 }

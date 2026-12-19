@@ -17,13 +17,75 @@
  * this module to fetch + cache from that endpoint and drop the static copy.
  */
 
-export const YOUTUBE_CHANNEL = {
-  handle: '@hellobooksai',
-  url: 'https://www.youtube.com/@hellobooksai',
-  description:
-    'Official HelloBooks YouTube channel — product demos, feature walkthroughs ' +
-    'and accounting how-to content.',
-};
+export type ChannelId = 'main' | 'usa' | 'india' | 'uk' | 'australia' | 'uae';
+
+export interface YouTubeChannel {
+  id: ChannelId;
+  handle: string;
+  url: string;
+  description: string;
+  country?: string;
+  videoCount: number;
+}
+
+export const YOUTUBE_CHANNELS: readonly YouTubeChannel[] = [
+  {
+    id: 'main',
+    handle: '@hellobooksai',
+    url: 'https://www.youtube.com/@hellobooksai',
+    description:
+      'Official HelloBooks YouTube channel — product demos, feature walkthroughs ' +
+      'and accounting how-to content.',
+    videoCount: 294,
+  },
+  {
+    id: 'usa',
+    handle: '@HelloBooksUSA',
+    url: 'https://www.youtube.com/@HelloBooksUSA',
+    description: 'HelloBooks USA — US-focused accounting content.',
+    country: 'US',
+    videoCount: 38,
+  },
+  {
+    id: 'india',
+    handle: '@HelloBooksIndia',
+    url: 'https://www.youtube.com/@HelloBooksIndia',
+    description: 'HelloBooks India — India-focused accounting and GST content.',
+    country: 'IN',
+    videoCount: 21,
+  },
+  {
+    id: 'uk',
+    handle: '@HelloBooksUK',
+    url: 'https://www.youtube.com/@HelloBooksUK',
+    description: 'HelloBooks UK — UK-focused accounting, VAT and MTD content.',
+    country: 'GB',
+    videoCount: 1,
+  },
+  {
+    id: 'australia',
+    handle: '@HelloBooksAustralia',
+    url: 'https://www.youtube.com/@HelloBooksAustralia',
+    description: 'HelloBooks Australia — AU-focused accounting, BAS and STP content.',
+    country: 'AU',
+    videoCount: 0,
+  },
+  {
+    id: 'uae',
+    handle: '@HelloBooksUAE',
+    url: 'https://www.youtube.com/@HelloBooksUAE',
+    description: 'HelloBooks UAE — UAE-focused accounting and VAT content.',
+    country: 'AE',
+    videoCount: 0,
+  },
+];
+
+export const YOUTUBE_CHANNELS_BY_ID: ReadonlyMap<ChannelId, YouTubeChannel> = new Map(
+  YOUTUBE_CHANNELS.map((c) => [c.id, c] as const),
+);
+
+/** Backward-compatible single-channel reference (the main channel). */
+export const YOUTUBE_CHANNEL = YOUTUBE_CHANNELS[0];
 
 import REGISTRY from './videoRegistry.json' with { type: 'json' };
 
@@ -50,6 +112,8 @@ export interface Video {
   featuredOn?: string[];
   /** YouTube keyword tags, when sourced live from the Data API (never invented). */
   tags?: string[];
+  /** Which HelloBooks YouTube channel this video belongs to. Defaults to 'main'. */
+  channel?: ChannelId;
 }
 
 interface VideoSeed {
@@ -118,6 +182,7 @@ export function buildVideo(
   return {
     id,
     ...fields,
+    channel: fields.channel ?? 'main',
     watchUrl: `https://www.youtube.com/watch?v=${id}`,
     embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1&controls=1`,
     thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,

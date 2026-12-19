@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { YOUTUBE_CHANNEL } from '../data/videos.js';
-import type { Video, VideoCategory } from '../data/videos.js';
+import { YOUTUBE_CHANNELS } from '../data/videos.js';
+import type { Video, VideoCategory, ChannelId } from '../data/videos.js';
 import { getVideos, getVideosMeta } from '../youtubeFeed.js';
 
 export const searchVideosSchema = {
@@ -10,12 +10,15 @@ export const searchVideosSchema = {
     .describe('Optionally restrict to one category (demo, features, overview).'),
   limit: z.number().int().min(1).max(50).optional()
     .describe('Maximum videos to return, best match first (default 10).'),
+  channel: z.enum(['main', 'usa', 'india', 'uk', 'australia', 'uae']).optional()
+    .describe('Filter to videos from one HelloBooks YouTube channel.'),
 };
 
 export interface SearchVideosArgs {
   query: string;
   category?: VideoCategory;
   limit?: number;
+  channel?: ChannelId;
 }
 
 const DEFAULT_LIMIT = 10;
@@ -51,6 +54,7 @@ function score(v: Video, needle: string): number {
 
 export function searchVideos(args: SearchVideosArgs) {
   let pool: Video[] = getVideos();
+  if (args.channel) pool = pool.filter((v) => v.channel === args.channel);
   if (args.category) pool = pool.filter((v) => v.category === args.category);
 
   const ranked = pool
@@ -68,12 +72,12 @@ export function searchVideos(args: SearchVideosArgs) {
     videos: shown,
     count: shown.length,
     total,
-    channel: YOUTUBE_CHANNEL,
+    channels: YOUTUBE_CHANNELS,
     dataSource: meta.dataSource,
     lastFetchedAt: meta.lastFetchedAt,
     note:
       total === 0
-        ? `No HelloBooks video matched "${args.query}". Browse every upload at ${YOUTUBE_CHANNEL.url}.`
+        ? `No HelloBooks video matched "${args.query}". Browse the channels for the full catalog.`
         : 'Videos ranked by how well their own title, topic, description and tags match the query. ' +
           'Relevance is a literal metadata match, not a claim about what each video covers.',
     source: 'https://hellobooks.ai',

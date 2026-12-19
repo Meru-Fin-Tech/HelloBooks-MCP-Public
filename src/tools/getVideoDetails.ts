@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { YOUTUBE_CHANNEL } from '../data/videos.js';
+import { YOUTUBE_CHANNELS, YOUTUBE_CHANNELS_BY_ID } from '../data/videos.js';
 import type { Video } from '../data/videos.js';
 import { getVideos, getVideosMeta } from '../youtubeFeed.js';
 
@@ -27,7 +27,7 @@ export function getVideoDetails(args: GetVideoDetailsArgs) {
     return {
       found: false,
       error: 'Provide either `id` (YouTube video id) or `slug` (marketing watch-page slug).',
-      channel: YOUTUBE_CHANNEL,
+      channels: YOUTUBE_CHANNELS,
       dataSource: meta.dataSource,
       source: 'https://hellobooks.ai',
     };
@@ -48,9 +48,9 @@ export function getVideoDetails(args: GetVideoDetailsArgs) {
       found: false,
       error: `No video found for ${args.id ? `id "${args.id}"` : `slug "${args.slug}"`}.`,
       suggestions,
-      channel: YOUTUBE_CHANNEL,
+      channels: YOUTUBE_CHANNELS,
       dataSource: meta.dataSource,
-      note: `Browse every upload at ${YOUTUBE_CHANNEL.url}.`,
+      note: 'Browse the channels for every upload.',
       source: 'https://hellobooks.ai',
     };
   }
@@ -58,7 +58,8 @@ export function getVideoDetails(args: GetVideoDetailsArgs) {
   return {
     found: true,
     video: match,
-    channel: YOUTUBE_CHANNEL,
+    videoChannel: match.channel ? YOUTUBE_CHANNELS_BY_ID.get(match.channel) : undefined,
+    channels: YOUTUBE_CHANNELS,
     dataSource: meta.dataSource,
     lastFetchedAt: meta.lastFetchedAt,
     source: 'https://hellobooks.ai',

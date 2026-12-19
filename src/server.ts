@@ -72,6 +72,8 @@ import { getVideoDetails, getVideoDetailsSchema } from './tools/getVideoDetails.
 export { getVideoDetails } from './tools/getVideoDetails.js';
 import { getLatestVideos, getLatestVideosSchema } from './tools/getLatestVideos.js';
 export { getLatestVideos } from './tools/getLatestVideos.js';
+import { listChannels, listChannelsSchema } from './tools/listChannels.js';
+export { listChannels } from './tools/listChannels.js';
 import { refreshVideosFromYouTube } from './youtubeFeed.js';
 import { analyzeQboJournalCleanup, analyzeQboJournalCleanupSchema } from './tools/analyzeQboJournalCleanup.js';
 export { analyzeQboJournalCleanup } from './tools/analyzeQboJournalCleanup.js';
@@ -544,7 +546,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_videos',
-    'List HelloBooks product videos curated on the marketing site (homepage demo + feature walkthroughs) and the official @hellobooksai YouTube channel link. Each video returns title, description, category, watch URL, embed URL and thumbnail. Filter by category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video. Note: this is the curated set, not a live mirror of every channel upload — the response includes the channel URL for the full catalog.',
+    'List HelloBooks product videos from all 6 official YouTube channels (@hellobooksai, @HelloBooksUSA, @HelloBooksIndia, @HelloBooksUK, @HelloBooksAustralia, @HelloBooksUAE). Each video returns title, description, category, channel, watch URL, embed URL and thumbnail. Filter by channel, category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video.',
     listVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -576,6 +578,15 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('get_latest_videos', args, extra, () => getLatestVideos(args)),
+  );
+
+  server.tool(
+    'list_channels',
+    'List all official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE. Returns channel handle, URL, description, country and video count. Optional `country` filter (2-letter ISO code).',
+    listChannelsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_channels', args, extra, () => listChannels(args)),
   );
 
   // ─── Analytical tools — paste-and-analyse over competitor exports ──────

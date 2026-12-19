@@ -29,7 +29,10 @@
  * Credentials are read ONLY from server-side env and never appear in any MCP
  * response:
  *   YOUTUBE_API_KEY      YouTube Data API v3 key (required to enable the feed)
- *   YOUTUBE_CHANNEL_ID   the channel's UC… id (required to enable the feed)
+ *   YOUTUBE_CHANNEL_ID   the main channel's UC… id (required to enable the feed)
+ *   YOUTUBE_CHANNEL_IDS  comma-separated channelId:label pairs for multi-channel
+ *                        (e.g. "UCxxx:main,UCyyy:usa,UCzzz:india"); when set,
+ *                        YOUTUBE_CHANNEL_ID is ignored.
  *
  * With either unset — the default — the feed is inert: no outbound calls, baked
  * data serves, and getVideosMeta().dataSource stays 'static-fallback'.
@@ -51,7 +54,7 @@ import {
   classifyLiveCategory,
   VIDEOS_BY_ID,
 } from './data/videos.js';
-import type { Video, VideoCategory } from './data/videos.js';
+import type { Video, VideoCategory, ChannelId } from './data/videos.js';
 
 const DEFAULT_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const FETCH_TIMEOUT_MS = 8000;
@@ -69,12 +72,27 @@ function apiBase(): string {
   return process.env.HELLOBOOKS_MCP_YOUTUBE_API_BASE ?? DEFAULT_API_BASE;
 }
 
-/** Read credentials from env at call time (never cached, never returned). */
-function credentials(): { apiKey: string; channelId: string } | null {
+interface ChannelCredential {
+  channelId: string;
+  label: ChannelId;
+}
+
+function credentials(): { apiKey: string; channels: ChannelCredential[] } | null {
   const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const multiRaw = process.env.YOUTUBE_CHANNEL_IDS?.trim();
+  if (multiRaw) {
+    const channels = multiRaw.split(',').map((pair) => {
+      const [channelId, label] = pair.trim().split(':');
+      return { channelId: channelId.trim(), label: (label?.trim() ?? 'main') as ChannelId };
+    }).filter((c) => c.channelId.length > 0);
+    if (channels.length > 0) return { apiKey, channels };
+  }
+
   const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
-  if (!apiKey || !channelId) return null;
-  return { apiKey, channelId };
+  if (!channelId) return null;
+  return { apiKey, channels: [{ channelId, label: 'main' }] };
 }
 
 /** True when the live feed is both enabled and has credentials to run. */
@@ -238,7 +256,7 @@ function pickThumbnail(
  * Fetch full details for the given video ids (batched by 50), keeping only
  * PUBLIC videos, and map each to the Video shape enriched from the registry.
  */
-async function fetchVideoDetails(ids: string[], apiKey: string): Promise<Video[]> {
+async function fetchVideoDetails(ids: string[], apiKey: string, channelLabel: ChannelId): Promise<Video[]> {
   const out: Video[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < ids.length; i += VIDEO_DETAIL_BATCH) {
@@ -250,14 +268,14 @@ async function fetchVideoDetails(ids: string[], apiKey: string): Promise<Video[]
       if (item.status.privacyStatus !== 'public') continue; // public only
       if (seen.has(item.id)) continue;                      // de-duplicate
       seen.add(item.id);
-      out.push(liveItemToVideo(item));
+      out.push(liveItemToVideo(item, channelLabel));
     }
   }
   return out;
 }
 
 /** Map one videos.list item to a Video, overlaying registry enrichment. */
-function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): Video {
+function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number], channelLabel: ChannelId = 'main'): Video {
   const { id, snippet, contentDetails } = item;
   const baked = VIDEOS_BY_ID.get(id);
   const enrichment = registryEnrichment(id);
@@ -268,6 +286,7 @@ function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): V
     description: snippet.description,
     category,
     featured: baked?.featured ?? false,
+    channel: channelLabel,
     // publishedAt is a full ISO timestamp; keep the YYYY-MM-DD date to match the
     // baked registry's uploadDate shape.
     uploadDate: snippet.publishedAt.slice(0, 10),
@@ -292,23 +311,33 @@ function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): V
 export async function refreshVideosFromYouTube(): Promise<void> {
   if (feedDisabled()) return;
   const creds = credentials();
-  if (!creds) return; // no credentials → stay on baked data, silently
+  if (!creds) return;
   try {
-    const uploads = await resolveUploadsPlaylist(creds.channelId, creds.apiKey);
-    const ids = await collectUploadIds(uploads, creds.apiKey);
-    const videos = await fetchVideoDetails(ids, creds.apiKey);
-    if (videos.length === 0) throw new Error('channel returned no public videos');
-    // Newest first, matching get_latest_videos and the registry's own ordering.
-    videos.sort((a, b) => (b.uploadDate ?? '').localeCompare(a.uploadDate ?? ''));
+    const allVideos: Video[] = [];
+    const seenIds = new Set<string>();
+    for (const ch of creds.channels) {
+      try {
+        const uploads = await resolveUploadsPlaylist(ch.channelId, creds.apiKey);
+        const ids = await collectUploadIds(uploads, creds.apiKey);
+        const videos = await fetchVideoDetails(ids, creds.apiKey, ch.label);
+        for (const v of videos) {
+          if (!seenIds.has(v.id)) { seenIds.add(v.id); allVideos.push(v); }
+        }
+      } catch (chErr) {
+        if (process.env.HELLOBOOKS_MCP_DEBUG === '1') {
+          process.stderr.write(`[youtubeFeed] channel ${ch.label} failed: ${String(chErr)}\n`);
+        }
+      }
+    }
+    if (allVideos.length === 0) throw new Error('all channels returned no public videos');
+    allVideos.sort((a, b) => (b.uploadDate ?? '').localeCompare(a.uploadDate ?? ''));
     current = {
-      videos,
+      videos: allVideos,
       source: 'youtube-live',
       fetchedAt: Date.now(),
-      liveCount: videos.length,
+      liveCount: allVideos.length,
     };
   } catch (err) {
-    // Keep the last-good snapshot. maybeRefresh()'s nextAllowedFetch throttle
-    // prevents hammering the API on repeated failures.
     if (process.env.HELLOBOOKS_MCP_DEBUG === '1') {
       process.stderr.write(`[youtubeFeed] refresh failed: ${String(err)}\n`);
     }
