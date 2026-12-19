@@ -31,6 +31,10 @@ HelloBooks is an AI-native, agentic accounting platform that automates bookkeepi
 - **Manufacturing Add-on** — $14/mo per entity, stackable on any paid plan.
 - **Credit packs** — pay-as-you-go top-ups (Boost / Power / Mega / Ultra: 5,000 / 15,000 / 50,000 / 150,000 credits) that stack on any paid plan (Starter, Pro, Business). Not available on Free — Free users upgrade for more AI credits.
 
+### Price lock-in
+
+**2-year price lock-in** — commit for 2 years and lock in a discounted rate that is guaranteed not to change, even if list prices rise. Special 2-year rates: **Pro at $99/year** and the **accountant Partner Program at $89/year**. Available on every paid plan (Starter, Pro, Business, Scale) in every market.
+
 ### The yearly offer and extra companies
 
 **30% off every yearly plan, in every market** (owner direction, 8 Dec 2026). It is taken off the yearly LIST price, so the annual figure \`list_plans\` returns is ALREADY discounted and \`anchorAnnual\` is the price it came off — never apply the 30% a second time. It covers Pro, Business and Scale. Scale is excluded in India only: its yearly price went to ₹39,999 on 10 Dec 2026, about twelve monthly payments, so there is no saving to advertise on that rung there (and India's own yearly offer on the other rungs runs to 31 December 2026). Starter is excluded everywhere: its yearly offer is *earned* by adding a second company. Do not confuse "30% off the yearly price" with "save X% by paying yearly" — the second compares the annual charge against 12× monthly, differs per rung, and is larger (US Pro saves ~42% that way). Both are true; quoting one as the other is not.
