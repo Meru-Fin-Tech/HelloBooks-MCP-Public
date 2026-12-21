@@ -389,7 +389,7 @@ export const TAX_RATES: TaxRate[] = [
     exampleCategories: ['most goods', 'services', 'construction contracts'],
     notes: 'Saskatchewan Provincial Sales Tax, levied on top of the federal GST 5% (combined 11%). Raised from 5% to 6% effective 2017-03-23. Administered by the Saskatchewan Ministry of Finance.',
     effectiveFrom: '2017-03-23',
-    source: 'https://www.saskatchewan.ca/business/taxes-licensing/provincial-taxes-policies-and-bulletins/provincial-sales-tax',
+    source: 'https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-bulletins/provincial-sales-tax',
   },
   {
     id: 'CA-pst-7-mb',
