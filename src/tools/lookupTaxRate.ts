@@ -10,7 +10,13 @@
  */
 
 import { z } from 'zod';
-import { TAX_RATES, TAX_RATE_DISCLAIMER, TAX_RATES_LAST_REVIEWED, type TaxRate } from '../data/taxRates.js';
+import {
+  TAX_RATES,
+  TAX_RATE_DISCLAIMER,
+  TAX_RATES_LAST_REVIEWED,
+  defaultTaxCodesUsingRate,
+  type TaxRate,
+} from '../data/taxRates.js';
 import type { CountryCode } from '../data/plans.js';
 
 export const lookupTaxRateSchema = {
@@ -56,7 +62,13 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
         disclaimer: TAX_RATE_DISCLAIMER,
       };
     }
-    return { match, score: 100, lastReviewed: TAX_RATES_LAST_REVIEWED, disclaimer: TAX_RATE_DISCLAIMER };
+    return {
+      match,
+      score: 100,
+      hellobooksTaxCodes: defaultTaxCodesUsingRate(match.id),
+      lastReviewed: TAX_RATES_LAST_REVIEWED,
+      disclaimer: TAX_RATE_DISCLAIMER,
+    };
   }
 
   if (!args.country) {
@@ -88,6 +100,7 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
     return {
       match: standard,
       score: 0,
+      hellobooksTaxCodes: defaultTaxCodesUsingRate(standard.id),
       note: 'No category provided — returned the standard slab for the country.',
       disclaimer: TAX_RATE_DISCLAIMER,
     };
@@ -105,6 +118,9 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
   return {
     match: best,
     score: bestScore,
+    // The HelloBooks default tax codes that implement this statutory rate —
+    // e.g. CA-gst-5 → GST-FED plus the four GST+provincial combined codes.
+    hellobooksTaxCodes: best ? defaultTaxCodesUsingRate(best.id) : [],
     lastReviewed: TAX_RATES_LAST_REVIEWED,
     disclaimer: TAX_RATE_DISCLAIMER,
   };

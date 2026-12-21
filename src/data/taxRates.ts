@@ -16,6 +16,10 @@
  *   - AU GST: ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst
  *   - US sales tax: streamlined state-by-state summary (avalara public refs)
  *   - CA GST/HST: canada.ca/en/revenue-agency/services/forms-publications/publications/rc4022
+ *   - CA zero-rated / exempt: canada.ca …/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html
+ *
+ * The file also publishes HELLOBOOKS_DEFAULT_TAX_CODES — the rate cards the
+ * product seeds for a new entity (today: Canada, 16 codes) — see the bottom.
  */
 
 import type { CountryCode } from './plans.js';
@@ -411,6 +415,50 @@ export const TAX_RATES: TaxRate[] = [
     effectiveFrom: '2013-01-01',
     source: 'https://www.revenuquebec.ca/en/businesses/consumption-taxes/gsthst-and-qst/basic-rules-for-applying-the-gsthst-and-qst/',
   },
+  // Zero-rated and exempt supplies are federal categories (Excise Tax Act,
+  // Schedules VI and V) and apply nationwide. In an HST province the whole
+  // HST is zero-rated / exempt, not only the federal 5% part. Zero-rated
+  // keeps input tax credits; exempt does not — that is the whole difference.
+  {
+    id: 'CA-zero-0',
+    country: 'CA',
+    taxType: 'GST',
+    scheme: 'zero',
+    rate: 0,
+    label: 'Zero-rated (0%)',
+    exampleCategories: [
+      'basic groceries',
+      'prescription drugs',
+      'medical devices',
+      'exports',
+      'international freight and passenger transportation',
+      'agricultural and fishing products',
+      'feminine hygiene products',
+    ],
+    notes: 'Zero-rated supplies are taxable at 0% (Excise Tax Act, Schedule VI): no GST/HST is charged on the sale, but the supplier still claims input tax credits on related purchases. Applies in HST provinces too — the whole HST is zero-rated, not just the federal part.',
+    effectiveFrom: '1991-01-01',
+    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html',
+  },
+  {
+    id: 'CA-exempt-0',
+    country: 'CA',
+    taxType: 'GST',
+    scheme: 'exempt',
+    rate: 0,
+    label: 'Exempt (0%)',
+    exampleCategories: [
+      'long-term residential rent',
+      'used residential housing',
+      'most health, medical and dental services',
+      'child care services',
+      'most educational services',
+      'most financial services',
+      'legal aid services',
+    ],
+    notes: 'Exempt supplies (Excise Tax Act, Schedule V) carry no GST/HST and the supplier cannot claim input tax credits on related purchases — unlike zero-rated supplies. Applies in HST provinces as well.',
+    effectiveFrom: '1991-01-01',
+    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html',
+  },
 
   // ── Singapore GST ───────────────────────────────────────────────────
   {
@@ -576,3 +624,243 @@ export const TAX_RATE_DISCLAIMER =
  * monthly data review (docs/DATA_REVIEW.md).
  */
 export const TAX_RATES_LAST_REVIEWED = '2026-11-18';
+
+// ─────────────────────────────────────────────────────────────────────────
+// HelloBooks default tax codes
+//
+// The statutory rows above say what the law charges. The rows below say what
+// HelloBooks SHIPS: the rate cards seeded into a new entity's tax master when
+// it is created in a country, i.e. the codes a user sees in the tax dropdown
+// on invoices, bills and reports before adding any custom rate. They mirror
+// the product's country-aware tax seed (HelloBooks-Backend-Master-V3
+// `data/taxationsSeed.json`), so an agent can answer "which Canada tax codes
+// does HelloBooks support out of the box?" from this catalog instead of
+// guessing from the statutory list.
+//
+// Each component points at the statutory TAX_RATES row it implements via
+// `rateId`, so the two tables can never drift apart silently (tests pin it).
+// ─────────────────────────────────────────────────────────────────────────
+
+export interface DefaultTaxCodeComponent {
+  /** Component code as seeded, e.g. `GST-5`, `HST-13`, `PST-7-BC`, `QST-9.975`. */
+  code: string;
+  /**
+   * The seed's TaxSubType — the Accounting ComponentType the component posts
+   * under (GST / HST / PST / QST / EXEMPT for Canada).
+   */
+  subType: 'GST' | 'HST' | 'PST' | 'QST' | 'EXEMPT';
+  /** Percentage, e.g. 9.975 for 9.975%. */
+  rate: number;
+  /**
+   * Mirrors the seed's IsRecoverable flag — which GL side the component posts
+   * to (true → an input-tax asset the business reclaims, e.g. GST/HST ITCs and
+   * QST ITRs; false → a cost / payable, e.g. BC/SK PST and Manitoba RST). It is
+   * a posting choice, not a statement about eligibility in a given case.
+   */
+  recoverable: boolean;
+  /** Id of the statutory TAX_RATES row this component implements. */
+  rateId: string;
+}
+
+export interface DefaultTaxCode {
+  country: CountryCode;
+  /** TaxCode as seeded — unique per country — e.g. `HST-ON`, `GST-PST-BC`. */
+  code: string;
+  /** Display name shown in the tax dropdown. */
+  name: string;
+  /** How the rate is applied to the line amount. */
+  calculationMethod: 'Exclusive' | 'Inclusive' | 'ReverseCharge';
+  /** Sum of the component rates — what the customer sees on the document. */
+  combinedRate: number;
+  components: DefaultTaxCodeComponent[];
+  /** Where / when a business picks this code. */
+  appliesTo: string;
+  notes?: string;
+}
+
+/** Provenance of HELLOBOOKS_DEFAULT_TAX_CODES — surfaced on every response that carries them. */
+export const DEFAULT_TAX_CODES_SOURCE =
+  'HelloBooks tax master seed (HelloBooks-Backend-Master-V3 data/taxationsSeed.json, country CA, ' +
+  'as of 2026-10-06). Seeded into every new Canadian entity; users can add custom codes on top.';
+
+export const HELLOBOOKS_DEFAULT_TAX_CODES: DefaultTaxCode[] = [
+  // ── Canada — federal base codes ─────────────────────────────────────
+  {
+    country: 'CA',
+    code: 'GST-FED',
+    name: 'GST Federal 5%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 5,
+    components: [{ code: 'GST-5', subType: 'GST', rate: 5, recoverable: true, rateId: 'CA-gst-5' }],
+    appliesTo: 'Taxable supplies in the non-HST provinces and territories (AB, BC, MB, NT, NU, QC, SK, YT) when no provincial tax applies — e.g. Alberta and the three territories, which levy no provincial sales tax.',
+  },
+  {
+    country: 'CA',
+    code: 'GST-ZERO',
+    name: 'GST Zero-Rated 0%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 0,
+    components: [{ code: 'GST-0', subType: 'GST', rate: 0, recoverable: true, rateId: 'CA-zero-0' }],
+    appliesTo: 'Zero-rated supplies nationwide — basic groceries, prescription drugs, medical devices, exports. Input tax credits stay claimable, so the component is posted as recoverable.',
+  },
+  {
+    country: 'CA',
+    code: 'GST-EXEMPT',
+    name: 'GST Exempt',
+    calculationMethod: 'Exclusive',
+    combinedRate: 0,
+    components: [{ code: 'EXEMPT', subType: 'EXEMPT', rate: 0, recoverable: false, rateId: 'CA-exempt-0' }],
+    appliesTo: 'Exempt supplies nationwide — long-term residential rent, most health and dental services, child care, most financial services. No input tax credits, so the component is non-recoverable.',
+  },
+
+  // ── Canada — HST provinces (one combined federal + provincial component) ──
+  {
+    country: 'CA',
+    code: 'HST-ON',
+    name: 'HST Ontario 13%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 13,
+    components: [{ code: 'HST-13', subType: 'HST', rate: 13, recoverable: true, rateId: 'CA-hst-13-on' }],
+    appliesTo: 'Taxable supplies in Ontario.',
+  },
+  {
+    country: 'CA',
+    code: 'HST-NS',
+    name: 'HST Nova Scotia 14%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 14,
+    components: [{ code: 'HST-14', subType: 'HST', rate: 14, recoverable: true, rateId: 'CA-hst-14-ns' }],
+    appliesTo: 'Taxable supplies in Nova Scotia from 2025-04-01 (was 15% before).',
+  },
+  {
+    country: 'CA',
+    code: 'HST-NB',
+    name: 'HST New Brunswick 15%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 15,
+    components: [{ code: 'HST-15', subType: 'HST', rate: 15, recoverable: true, rateId: 'CA-hst-15-atlantic' }],
+    appliesTo: 'Taxable supplies in New Brunswick.',
+  },
+  {
+    country: 'CA',
+    code: 'HST-PE',
+    name: 'HST Prince Edward Island 15%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 15,
+    components: [{ code: 'HST-15', subType: 'HST', rate: 15, recoverable: true, rateId: 'CA-hst-15-atlantic' }],
+    appliesTo: 'Taxable supplies in Prince Edward Island.',
+  },
+  {
+    country: 'CA',
+    code: 'HST-NL',
+    name: 'HST Newfoundland and Labrador 15%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 15,
+    components: [{ code: 'HST-15', subType: 'HST', rate: 15, recoverable: true, rateId: 'CA-hst-15-atlantic' }],
+    appliesTo: 'Taxable supplies in Newfoundland and Labrador.',
+  },
+
+  // ── Canada — provincial-only codes (PST / RST / QST) ─────────────────
+  {
+    country: 'CA',
+    code: 'PST-BC',
+    name: 'PST British Columbia 7%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 7,
+    components: [{ code: 'PST-7-BC', subType: 'PST', rate: 7, recoverable: false, rateId: 'CA-pst-7-bc' }],
+    appliesTo: 'The provincial part alone, for lines where GST is handled separately or does not apply. BC PST is not recoverable — it is a cost to the buyer.',
+  },
+  {
+    country: 'CA',
+    code: 'PST-SK',
+    name: 'PST Saskatchewan 6%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 6,
+    components: [{ code: 'PST-6-SK', subType: 'PST', rate: 6, recoverable: false, rateId: 'CA-pst-6-sk' }],
+    appliesTo: 'The provincial part alone for Saskatchewan. Not recoverable.',
+  },
+  {
+    country: 'CA',
+    code: 'RST-MB',
+    name: 'RST Manitoba 7%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 7,
+    components: [{ code: 'PST-7-MB', subType: 'PST', rate: 7, recoverable: false, rateId: 'CA-pst-7-mb' }],
+    appliesTo: 'The provincial part alone for Manitoba. Legally named Retail Sales Tax (RST); posts under the PST component type. Not recoverable.',
+  },
+  {
+    country: 'CA',
+    code: 'QST-QC',
+    name: 'QST Quebec 9.975%',
+    calculationMethod: 'Exclusive',
+    combinedRate: 9.975,
+    components: [{ code: 'QST-9.975', subType: 'QST', rate: 9.975, recoverable: true, rateId: 'CA-qst-9975-qc' }],
+    appliesTo: 'The Québec part alone. QST is recoverable (input tax refunds) and is filed with Revenu Québec, not the CRA, so it is kept as its own component.',
+  },
+
+  // ── Canada — combined codes (federal GST + provincial overlay) ────────
+  // The federal and provincial portions stay separate components so the
+  // GST/HST return picks up only the GST part, and the QST block / PST cost
+  // land where they belong.
+  {
+    country: 'CA',
+    code: 'GST-PST-BC',
+    name: 'GST 5% + PST 7% (BC)',
+    calculationMethod: 'Exclusive',
+    combinedRate: 12,
+    components: [
+      { code: 'GST-5', subType: 'GST', rate: 5, recoverable: true, rateId: 'CA-gst-5' },
+      { code: 'PST-7-BC', subType: 'PST', rate: 7, recoverable: false, rateId: 'CA-pst-7-bc' },
+    ],
+    appliesTo: 'The usual code for taxable supplies in British Columbia.',
+  },
+  {
+    country: 'CA',
+    code: 'GST-PST-SK',
+    name: 'GST 5% + PST 6% (SK)',
+    calculationMethod: 'Exclusive',
+    combinedRate: 11,
+    components: [
+      { code: 'GST-5', subType: 'GST', rate: 5, recoverable: true, rateId: 'CA-gst-5' },
+      { code: 'PST-6-SK', subType: 'PST', rate: 6, recoverable: false, rateId: 'CA-pst-6-sk' },
+    ],
+    appliesTo: 'The usual code for taxable supplies in Saskatchewan.',
+  },
+  {
+    country: 'CA',
+    code: 'GST-RST-MB',
+    name: 'GST 5% + RST 7% (MB)',
+    calculationMethod: 'Exclusive',
+    combinedRate: 12,
+    components: [
+      { code: 'GST-5', subType: 'GST', rate: 5, recoverable: true, rateId: 'CA-gst-5' },
+      { code: 'PST-7-MB', subType: 'PST', rate: 7, recoverable: false, rateId: 'CA-pst-7-mb' },
+    ],
+    appliesTo: 'The usual code for taxable supplies in Manitoba.',
+  },
+  {
+    country: 'CA',
+    code: 'GST-QST-QC',
+    name: 'GST 5% + QST 9.975% (QC)',
+    calculationMethod: 'Exclusive',
+    combinedRate: 14.975,
+    components: [
+      { code: 'GST-5', subType: 'GST', rate: 5, recoverable: true, rateId: 'CA-gst-5' },
+      { code: 'QST-9.975', subType: 'QST', rate: 9.975, recoverable: true, rateId: 'CA-qst-9975-qc' },
+    ],
+    appliesTo: 'The usual code for taxable supplies in Québec. QST has been calculated on the GST-exclusive price since 2013-01-01, so the two components simply add up.',
+  },
+];
+
+/** Default tax codes HelloBooks seeds for one country (empty when none are published yet). */
+export function defaultTaxCodesFor(country?: CountryCode): DefaultTaxCode[] {
+  if (!country) return HELLOBOOKS_DEFAULT_TAX_CODES.slice();
+  return HELLOBOOKS_DEFAULT_TAX_CODES.filter((c) => c.country === country);
+}
+
+/** Codes of the default tax codes that implement a statutory TAX_RATES row. */
+export function defaultTaxCodesUsingRate(rateId: string): string[] {
+  return HELLOBOOKS_DEFAULT_TAX_CODES
+    .filter((c) => c.components.some((comp) => comp.rateId === rateId))
+    .map((c) => c.code);
+}
