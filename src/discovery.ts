@@ -44,6 +44,9 @@ const DEVELOPER_DOCS_URL = 'https://developer.hellobooks.ai/docs/overview';
 const GITHUB_REPO_URL = 'https://github.com/Meru-Fin-Tech/HelloBooks-MCP-Public';
 const SERVER_NAME = 'hellobooks-public';
 const CONTACT_EMAIL = 'hello@hellobooks.ai';
+// Tenant-scoped product MCP (live accounting data). JWT-gated; we only advertise
+// its existence for agent discovery — it is never proxied or exposed from here.
+const AUTHENTICATED_MCP_URL = 'https://mcp.hellobooks.ai/mcp';
 
 /** Process start as a deploy-time fallback for Last-Modified. */
 const DEPLOY_TIME = new Date();
@@ -509,6 +512,19 @@ export function generateMcpDiscovery(): Record<string, unknown> {
     tools: TOOL_CATALOG.map((t) => t.name),
     resources: RESOURCE_CATALOG.map((r) => r.uri),
     contact: CONTACT_EMAIL,
+    // Point agents at the authenticated, tenant-scoped product MCP. Discovery
+    // hint only — it requires a HelloBooks JWT and is reached directly, never
+    // through this public server.
+    relatedServers: [
+      {
+        name: 'hellobooks-authenticated',
+        description:
+          'Authenticated, tenant-scoped MCP for live HelloBooks accounting data (invoices, bills, journals, reconciliation, reports, statutory filing). Requires a HelloBooks JWT; connect directly over Streamable HTTP.',
+        endpoint: AUTHENTICATED_MCP_URL,
+        transport: 'streamable-http',
+        auth: 'jwt',
+      },
+    ],
   };
 }
 
