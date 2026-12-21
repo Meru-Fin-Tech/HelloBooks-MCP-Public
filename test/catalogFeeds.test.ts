@@ -16,6 +16,7 @@
 // convention in tools.test.ts / discovery.test.ts). Must run before imports
 // that transitively pull in pricingFeed.
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED = '1';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,6 +39,7 @@ const EXPECTED_SLUGS = [
   'capabilities',
   'payment-methods',
   'articles',
+  'social-posts',
   'videos',
   'services',
   'free-tier-thresholds',
@@ -51,6 +53,15 @@ test('every expected catalog is exposed as a feed', () => {
   }
   // No accidental extras without updating this test.
   assert.deepEqual([...CATALOG_FEED_SLUGS].sort(), [...EXPECTED_SLUGS].sort());
+});
+
+test('social-posts feed builds and carries posts', () => {
+  const feed = generateCatalogFeed('social-posts') as Record<string, unknown>;
+  assert.ok(feed, 'social-posts feed must exist');
+  assert.equal(feed.catalog, 'social-posts');
+  const data = feed.data as { posts?: unknown };
+  assert.ok(Array.isArray(data.posts));
+  assert.ok((feed.count as number) >= 1);
 });
 
 test('each feed builds with a consistent, serializable envelope', () => {

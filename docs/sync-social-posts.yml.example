@@ -1,0 +1,56 @@
+# OPTIONAL scheduled refresh of the BAKED social-posts snapshot.
+#
+# You usually do NOT need this: src/socialFeed.ts already federates
+# hellobooks.ai/api/feed/social.json live at runtime, so new LinkedIn posts
+# appear in list_social_posts within ~1h with no rebuild. This workflow only
+# keeps the baked cold-start fallback (src/data/socialPostsDiscovered.ts) fresh.
+#
+# Install (a human with `workflow` scope must do this — the Claude Code OAuth
+# token cannot write under .github/workflows/):
+#   mkdir -p .github/workflows
+#   git mv docs/sync-social-posts.yml.example \
+#          .github/workflows/sync-social-posts.yml
+#   git commit -m "ci: install scheduled social-posts refresh"
+#   git push
+#
+# NOTE: org-wide GitHub Actions billing must be active for scheduled runs to
+# fire. If it is blocked, the runtime federation still keeps answers fresh;
+# this job is belt-and-suspenders for cold-start coverage only.
+
+name: sync-social-posts
+
+on:
+  schedule:
+    - cron: '23 3 * * 1' # Mondays 03:23 UTC — weekly
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Regenerate baked social-posts snapshot
+        run: npm run sync:social-posts
+      - name: Verify catalog still builds + passes the public-data audit
+        run: |
+          npm run build
+          npm run audit:public-data
+      - name: Open a PR if the snapshot changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: 'chore(social): refresh baked social-posts from feed'
+          title: 'chore(social): weekly social-posts refresh'
+          body: |
+            Automated weekly refresh of `src/data/socialPostsDiscovered.ts` from
+            https://hellobooks.ai/api/feed/social.json. Runtime federation already
+            serves these live; this only updates the baked cold-start fallback.
+          branch: chore/social-posts-refresh
+          delete-branch: true

@@ -51,6 +51,7 @@ import {
 } from './data/capabilities.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from './data/paymentMethods.js';
 import { getArticles } from './articlesFeed.js';
+import { getSocialPosts } from './socialFeed.js';
 import { YOUTUBE_CHANNEL } from './data/videos.js';
 import { getVideos, getVideosMeta } from './youtubeFeed.js';
 import { servicesCatalog } from './tools/listServices.js';
@@ -215,6 +216,20 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
       return {
         count: articles.length,
         data: { articles },
+      };
+    },
+  },
+  {
+    slug: 'social-posts',
+    title: 'LinkedIn social posts',
+    description:
+      'HelloBooks.ai LinkedIn company-page posts, mirrored for AI-agent discovery. Each entry carries the LinkedIn permalink, the matching hellobooks.ai page, and (when promoted) the blog article. Live-federated from the marketing social feed.',
+    marketingUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
+    build: () => {
+      const posts = getSocialPosts();
+      return {
+        count: posts.length,
+        data: { posts },
       };
     },
   },

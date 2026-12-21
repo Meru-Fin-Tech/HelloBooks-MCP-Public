@@ -78,6 +78,8 @@ test('TOOL_CATALOG covers every public MCP tool in the discovery surface', () =>
     'list_articles',
     'list_videos',
     'search_videos',
+    'list_social_posts',
+    'search_social_posts',
     'get_video_details',
     'get_latest_videos',
     'list_services',
