@@ -7,7 +7,14 @@
  */
 
 import { z } from 'zod';
-import { TAX_RATES, TAX_RATE_DISCLAIMER, TAX_RATES_LAST_REVIEWED, type TaxRate } from '../data/taxRates.js';
+import {
+  TAX_RATES,
+  TAX_RATE_DISCLAIMER,
+  TAX_RATES_LAST_REVIEWED,
+  DEFAULT_TAX_CODES_SOURCE,
+  defaultTaxCodesFor,
+  type TaxRate,
+} from '../data/taxRates.js';
 import type { CountryCode } from '../data/plans.js';
 
 export const listTaxRatesSchema = {
@@ -31,9 +38,18 @@ export function listTaxRates(args: ListTaxRatesArgs) {
   if (args.taxType) results = results.filter((r) => r.taxType === args.taxType);
   if (args.scheme) results = results.filter((r) => r.scheme === args.scheme);
 
+  // The default tax codes HelloBooks seeds for the country — what a user
+  // actually picks from in the product, as opposed to the statutory slabs
+  // above. Only filtered by country: taxType / scheme describe statutory
+  // rows, and a combined code (GST + PST) spans more than one of them.
+  const defaultTaxCodes = defaultTaxCodesFor(args.country);
+
   return {
     rates: results,
     count: results.length,
+    defaultTaxCodes,
+    defaultTaxCodesCount: defaultTaxCodes.length,
+    defaultTaxCodesSource: DEFAULT_TAX_CODES_SOURCE,
     lastReviewed: TAX_RATES_LAST_REVIEWED,
     disclaimer: TAX_RATE_DISCLAIMER,
   };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { listTaxRates } from '../src/tools/listTaxRates.js';
 import { lookupTaxRate } from '../src/tools/lookupTaxRate.js';
-import { TAX_RATES } from '../src/data/taxRates.js';
+import { TAX_RATES, HELLOBOOKS_DEFAULT_TAX_CODES, defaultTaxCodesFor } from '../src/data/taxRates.js';
 
 // Pin pricing to the baked catalog so the shared test setup stays
 // deterministic when these tests are mixed into the suite.
@@ -267,4 +267,140 @@ test('every row labelled "superseded" carries an effectiveTo close-out date', ()
       `superseded row ${row.id} must carry an ISO effectiveTo`,
     );
   }
+});
+
+// ── Canada — zero-rated / exempt statutory rows ─────────────────────────
+test('CA-zero-0 and CA-exempt-0 exist so Canada has the zero and exempt categories like IN/GB/SG/NZ/AE', () => {
+  const zero = byId('CA-zero-0');
+  assert.equal(zero.country, 'CA');
+  assert.equal(zero.scheme, 'zero');
+  assert.equal(zero.rate, 0);
+  assert.ok(zero.exampleCategories.includes('exports'));
+  const exempt = byId('CA-exempt-0');
+  assert.equal(exempt.country, 'CA');
+  assert.equal(exempt.scheme, 'exempt');
+  assert.equal(exempt.rate, 0);
+  // Both are current — a close-out date here would hide them from fuzzy lookups.
+  assert.equal(zero.effectiveTo, undefined);
+  assert.equal(exempt.effectiveTo, undefined);
+});
+
+test('lookup_tax_rate CA "exports" resolves to the zero-rated row, not the 5% standard slab', () => {
+  const r = lookupTaxRate({ country: 'CA', category: 'exports' });
+  assert.ok(r.match);
+  assert.equal(r.match!.id, 'CA-zero-0');
+});
+
+// ── HelloBooks default tax codes (Master-V3 taxationsSeed.json, CA) ─────
+// The product seeds 16 rate cards for a Canadian entity: 3 federal, 5 HST,
+// 4 provincial-only, 4 combined. These tests pin that list and tie every
+// component back to the statutory row it implements.
+
+const CA_SEED_CODES = [
+  'GST-FED', 'GST-ZERO', 'GST-EXEMPT',
+  'HST-ON', 'HST-NS', 'HST-NB', 'HST-PE', 'HST-NL',
+  'PST-BC', 'PST-SK', 'RST-MB', 'QST-QC',
+  'GST-PST-BC', 'GST-PST-SK', 'GST-RST-MB', 'GST-QST-QC',
+];
+
+test('HELLOBOOKS_DEFAULT_TAX_CODES publishes exactly the 16 Canada codes the product seeds', () => {
+  const ca = defaultTaxCodesFor('CA');
+  assert.equal(ca.length, 16);
+  assert.deepEqual(ca.map((c) => c.code), CA_SEED_CODES);
+  // Unique per country — the seed has a (CountryRef, TaxCode) unique index.
+  assert.equal(new Set(ca.map((c) => c.code)).size, ca.length);
+});
+
+test('every default tax-code component points at an existing statutory row with the same country and rate', () => {
+  for (const code of HELLOBOOKS_DEFAULT_TAX_CODES) {
+    assert.ok(code.components.length >= 1, `${code.code} needs at least one component`);
+    let sum = 0;
+    for (const comp of code.components) {
+      const row = TAX_RATES.find((r) => r.id === comp.rateId);
+      assert.ok(row, `${code.code}: component ${comp.code} points at missing rate ${comp.rateId}`);
+      assert.equal(row!.country, code.country, `${code.code}: ${comp.rateId} is not a ${code.country} row`);
+      assert.equal(row!.rate, comp.rate, `${code.code}: ${comp.code} rate must equal ${comp.rateId}'s rate`);
+      assert.equal(row!.effectiveTo, undefined, `${code.code}: ${comp.rateId} is a superseded row`);
+      sum += comp.rate;
+    }
+    assert.equal(Math.round(sum * 1000) / 1000, code.combinedRate, `${code.code}: combinedRate must be the sum of its components`);
+  }
+});
+
+test('Canada default codes carry the seed recoverability: GST/HST/QST recoverable, PST/RST and exempt not', () => {
+  const by = Object.fromEntries(defaultTaxCodesFor('CA').map((c) => [c.code, c]));
+  const only = (code: string) => {
+    assert.equal(by[code]!.components.length, 1, `${code} is a single-component card`);
+    return by[code]!.components[0]!;
+  };
+  for (const code of ['GST-FED', 'GST-ZERO', 'HST-ON', 'HST-NS', 'HST-NB', 'HST-PE', 'HST-NL', 'QST-QC']) {
+    assert.equal(only(code).recoverable, true, `${code} posts as recoverable input tax`);
+  }
+  for (const code of ['GST-EXEMPT', 'PST-BC', 'PST-SK', 'RST-MB']) {
+    assert.equal(only(code).recoverable, false, `${code} posts as a cost`);
+  }
+  assert.equal(only('HST-NS').rate, 14, 'Nova Scotia HST is 14% since 2025-04-01');
+  assert.equal(only('QST-QC').rate, 9.975);
+  assert.equal(only('GST-EXEMPT').subType, 'EXEMPT');
+});
+
+test('Canada combined codes split into a federal GST component plus one provincial component', () => {
+  const by = Object.fromEntries(defaultTaxCodesFor('CA').map((c) => [c.code, c]));
+  const expected: Array<[string, number, 'PST' | 'QST', number, boolean]> = [
+    ['GST-PST-BC', 12, 'PST', 7, false],
+    ['GST-PST-SK', 11, 'PST', 6, false],
+    ['GST-RST-MB', 12, 'PST', 7, false],
+    ['GST-QST-QC', 14.975, 'QST', 9.975, true],
+  ];
+  for (const [code, combined, provType, provRate, provRec] of expected) {
+    const card = by[code]!;
+    assert.equal(card.combinedRate, combined);
+    assert.equal(card.components.length, 2);
+    const gst = card.components.find((c) => c.subType === 'GST')!;
+    const prov = card.components.find((c) => c.subType === provType)!;
+    assert.equal(gst.rate, 5);
+    assert.equal(gst.recoverable, true);
+    assert.equal(gst.rateId, 'CA-gst-5');
+    assert.equal(prov.rate, provRate);
+    assert.equal(prov.recoverable, provRec);
+  }
+});
+
+test('default tax-code subTypes stay within the Accounting ComponentType enum (GST/HST/PST/QST/EXEMPT)', () => {
+  const allowed = new Set(['GST', 'HST', 'PST', 'QST', 'EXEMPT']);
+  for (const code of HELLOBOOKS_DEFAULT_TAX_CODES) {
+    for (const comp of code.components) {
+      assert.ok(allowed.has(comp.subType), `${code.code}: ${comp.code} has subType ${comp.subType}`);
+    }
+  }
+});
+
+test('list_tax_rates country=CA returns the 16 default codes next to the statutory rows; other countries get none yet', () => {
+  const ca = listTaxRates({ country: 'CA' });
+  assert.equal(ca.defaultTaxCodesCount, 16);
+  assert.equal(ca.defaultTaxCodes.length, 16);
+  for (const c of ca.defaultTaxCodes) assert.equal(c.country, 'CA');
+  assert.ok(ca.defaultTaxCodesSource.includes('taxationsSeed.json'));
+  const gb = listTaxRates({ country: 'GB' });
+  assert.equal(gb.defaultTaxCodesCount, 0);
+  // Unfiltered: everything published so far.
+  assert.equal(listTaxRates({}).defaultTaxCodesCount, HELLOBOOKS_DEFAULT_TAX_CODES.length);
+});
+
+test('lookup_tax_rate reports which default codes implement the matched statutory rate', () => {
+  const gst = lookupTaxRate({ id: 'CA-gst-5' });
+  assert.deepEqual(
+    [...(gst as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes].sort(),
+    ['GST-FED', 'GST-PST-BC', 'GST-PST-SK', 'GST-QST-QC', 'GST-RST-MB'],
+  );
+  const atlantic = lookupTaxRate({ id: 'CA-hst-15-atlantic' });
+  assert.deepEqual((atlantic as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes, ['HST-NB', 'HST-PE', 'HST-NL']);
+  const ns = lookupTaxRate({ id: 'CA-hst-14-ns' });
+  assert.deepEqual((ns as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes, ['HST-NS']);
+  // A country with no published default codes yet returns an empty list, not undefined.
+  const gb = lookupTaxRate({ id: 'GB-standard-20' });
+  assert.deepEqual((gb as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes, []);
+  // Fuzzy path carries it too.
+  const fuzzy = lookupTaxRate({ country: 'CA', category: 'exports' });
+  assert.deepEqual((fuzzy as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes, ['GST-ZERO']);
 });
