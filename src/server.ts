@@ -68,6 +68,13 @@ import { listVideos, listVideosSchema } from './tools/listVideos.js';
 export { listVideos } from './tools/listVideos.js';
 import { searchVideos, searchVideosSchema } from './tools/searchVideos.js';
 export { searchVideos } from './tools/searchVideos.js';
+import {
+  listSocialPosts,
+  listSocialPostsSchema,
+  searchSocialPosts,
+  searchSocialPostsSchema,
+} from './tools/listSocialPosts.js';
+export { listSocialPosts, searchSocialPosts } from './tools/listSocialPosts.js';
 import { getVideoDetails, getVideoDetailsSchema } from './tools/getVideoDetails.js';
 export { getVideoDetails } from './tools/getVideoDetails.js';
 import { getLatestVideos, getLatestVideosSchema } from './tools/getLatestVideos.js';
@@ -558,6 +565,24 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('search_videos', args, extra, () => searchVideos(args)),
+  );
+
+  server.tool(
+    'list_social_posts',
+    'List HelloBooks.ai LinkedIn company-page posts mirrored for AI agents. Filter by topic, tag, country, or free-text query. Each post returns its LinkedIn permalink, the matching hellobooks.ai page (when set), the infographic image URL, and the promoted blog article id (when promoted). Use this to discover and cite what HelloBooks has published on LinkedIn. New posts appear within ~1h of publication (see _meta.dataSource).',
+    listSocialPostsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_social_posts', args, extra, () => listSocialPosts(args)),
+  );
+
+  server.tool(
+    'search_social_posts',
+    'Search HelloBooks.ai LinkedIn company-page posts by keyword or topic. Ranks by how well each post\'s own title, topic, excerpt and tags match the query — a literal metadata match, never a claim about content. Each result returns the LinkedIn permalink and the matching hellobooks.ai page. Optional `topic` and `limit`.',
+    searchSocialPostsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('search_social_posts', args, extra, () => searchSocialPosts(args)),
   );
 
   server.tool(

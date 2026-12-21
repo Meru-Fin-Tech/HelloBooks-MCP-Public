@@ -1,0 +1,144 @@
+/**
+ * Live social-post federation — mirrors pricingFeed.ts (JSON feed + zod) and
+ * articlesFeed.ts (baked-wins merge). getSocialPosts() is synchronous and never
+ * blocks; refresh runs in the background and swallows every failure, so the
+ * last-good/baked snapshot is always served. No new failure modes.
+ *
+ * Direction of truth:
+ *   - The curated + baked-discovered arrays in src/data/socialPosts.ts are the
+ *     availability guarantee (always present).
+ *   - hellobooks.ai/api/feed/social.json is the freshness overlay: any post id
+ *     not already baked is folded in.
+ *
+ * Env:
+ *   HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED=1  pin to baked data, never fetch
+ *   HELLOBOOKS_MCP_SOCIAL_FEED_URL=<url>  override the feed URL
+ *   HELLOBOOKS_MCP_DEBUG=1                 log refresh failures to stderr
+ */
+import { z } from 'zod';
+import { SOCIAL_POSTS as BAKED_POSTS } from './data/socialPosts.js';
+import type { SocialPost } from './data/socialPosts.js';
+
+const DEFAULT_FEED_URL = 'https://hellobooks.ai/api/feed/social.json';
+const FETCH_TIMEOUT_MS = 4000;
+const TTL_MS = 60 * 60 * 1000;            // serve a good fetch for 1 hour
+const MIN_REFETCH_GAP_MS = 5 * 60 * 1000; // attempt at most every 5 min
+
+function feedDisabled(): boolean {
+  return process.env.HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED === '1';
+}
+function feedUrl(): string {
+  return process.env.HELLOBOOKS_MCP_SOCIAL_FEED_URL ?? DEFAULT_FEED_URL;
+}
+
+const socialPostSchema = z.object({
+  id: z.string().min(5),
+  linkedinUrl: z.string().url(),
+  platform: z.literal('linkedin'),
+  author: z.literal('hellobooksai'),
+  title: z.string().min(1),
+  excerpt: z.string().min(1),
+  topic: z.string().min(1),
+  tags: z.array(z.string()),
+  country: z.string().optional(),
+  hellobooksUrl: z.string().url().optional(),
+  imageUrl: z.string().url().optional(),
+  mediaType: z.enum(['image', 'document', 'text']),
+  articleId: z.string().optional(),
+  publishedAt: z.string().min(4),
+});
+
+const feedSchema = z.object({
+  version: z.union([z.number(), z.string()]).optional(),
+  generatedAt: z.string().optional(),
+  posts: z.array(socialPostSchema),
+}).passthrough();
+
+export type SocialFeed = z.infer<typeof feedSchema>;
+
+/** Validate a raw feed body (exported for tests + the sync script). */
+export function parseSocialFeed(raw: unknown) {
+  return feedSchema.safeParse(raw);
+}
+
+/** Baked wins on id collision; only genuinely new ids are appended. Newest-first. */
+export function mergeFeedPosts(posts: SocialPost[]): SocialPost[] {
+  const known = new Set(BAKED_POSTS.map((p) => p.id));
+  const fresh = posts.filter((p) => !known.has(p.id));
+  return [...BAKED_POSTS, ...fresh].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+interface Snapshot {
+  posts: SocialPost[];
+  source: 'feed' | 'baked';
+  fetchedAt: number;
+  feedUpdatedAt?: string;
+  liveCount: number;
+}
+let current: Snapshot = { posts: BAKED_POSTS, source: 'baked', fetchedAt: 0, liveCount: 0 };
+let refreshing: Promise<void> | null = null;
+let nextAllowedFetch = 0;
+
+/** Current catalog — live feed data once warm, baked data on cold start. */
+export function getSocialPosts(): SocialPost[] {
+  maybeRefresh();
+  return current.posts;
+}
+
+/** Provenance of the data currently being served — surfaced in tool responses. */
+export function getSocialPostsMeta() {
+  return {
+    dataSource: current.source === 'feed' ? ('live-feed' as const) : ('static-fallback' as const),
+    catalogSize: current.posts.length,
+    liveDiscovered: current.liveCount,
+    feedUpdatedAt: current.feedUpdatedAt ?? null,
+    lastFetchedAt: current.fetchedAt ? new Date(current.fetchedAt).toISOString() : null,
+  };
+}
+
+/** Kick off a background refresh if the snapshot is stale and none is in flight. */
+function maybeRefresh(): void {
+  if (feedDisabled() || refreshing) return;
+  const now = Date.now();
+  if (now < nextAllowedFetch) return;
+  if (current.source === 'feed' && now - current.fetchedAt < TTL_MS) return;
+  nextAllowedFetch = now + MIN_REFETCH_GAP_MS;
+  refreshing = refreshSocialFromFeed().finally(() => {
+    refreshing = null;
+  });
+}
+
+/**
+ * Fetch + validate the feed and swap in a fresh snapshot. Never throws — on any
+ * network / HTTP / validation failure the last-good snapshot is kept.
+ */
+export async function refreshSocialFromFeed(): Promise<void> {
+  if (feedDisabled()) return;
+  try {
+    const res = await fetch(feedUrl(), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      headers: { accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`social feed HTTP ${res.status}`);
+    const feed = feedSchema.parse(await res.json());
+    const merged = mergeFeedPosts(feed.posts as SocialPost[]);
+    current = {
+      posts: merged,
+      source: 'feed',
+      fetchedAt: Date.now(),
+      feedUpdatedAt: feed.generatedAt,
+      liveCount: merged.length - BAKED_POSTS.length,
+    };
+  } catch (err) {
+    if (process.env.HELLOBOOKS_MCP_DEBUG === '1') {
+      process.stderr.write(`[socialFeed] refresh failed: ${String(err)}\n`);
+    }
+  }
+}
+
+/** Test-only: reset the snapshot back to baked data. */
+export function __resetSocialCacheForTests(): void {
+  current = { posts: BAKED_POSTS, source: 'baked', fetchedAt: 0, liveCount: 0 };
+  refreshing = null;
+  nextAllowedFetch = 0;
+}

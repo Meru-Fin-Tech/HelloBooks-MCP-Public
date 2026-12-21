@@ -283,6 +283,22 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}`,
   },
   {
+    name: 'list_social_posts',
+    title: 'List LinkedIn social posts',
+    summary:
+      'HelloBooks.ai LinkedIn company-page posts, mirrored for agent discovery — each with its LinkedIn permalink, the matching hellobooks.ai page, and (when promoted) the blog article. Filter by topic, tag, country or free-text query.',
+    category: 'content',
+    marketingUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
+  },
+  {
+    name: 'search_social_posts',
+    title: 'Search LinkedIn social posts',
+    summary:
+      'Search HelloBooks.ai LinkedIn company-page posts by keyword or topic, ranked by title/topic/excerpt/tag match. Returns the LinkedIn permalink and matching hellobooks.ai page for each hit.',
+    category: 'content',
+    marketingUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
+  },
+  {
     name: 'get_video_details',
     title: 'Get one video',
     summary:
