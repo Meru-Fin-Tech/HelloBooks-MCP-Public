@@ -47,6 +47,52 @@ const DEVELOPER_DOCS_URL = 'https://developer.hellobooks.ai/docs/overview';
 const GITHUB_REPO_URL = 'https://github.com/Meru-Fin-Tech/HelloBooks-MCP-Public';
 const SERVER_NAME = 'hellobooks-public';
 const CONTACT_EMAIL = 'hello@hellobooks.ai';
+// Tenant-scoped product MCP (live accounting data). JWT-gated; we only advertise
+// its existence for agent discovery — it is never proxied or exposed from here.
+const AUTHENTICATED_MCP_URL = 'https://mcp.hellobooks.ai/mcp';
+
+// HelloBooks agent ecosystem — DISCOVERY descriptors only.
+//
+// Advertises WHICH AI agents exist so agent directories / LLMs can discover the
+// HelloBooks suite. Each entry is a name + one-line summary + access tier; it
+// carries NO tool schemas, NO per-agent endpoints, and NO counts. The
+// authenticated agents are reached only through the JWT-gated product MCP
+// (AUTHENTICATED_MCP_URL), whose tool catalog stays private. `access:"public"`
+// marks the one agent served from THIS read-only server. Keep this a curated,
+// marketing-safe list — do NOT mirror the internal tool catalog here.
+const AGENT_CATALOG = [
+  // Conversational / assistant
+  { id: 'munimji-chatbot', name: 'Munimji Bookkeeping Assistant', description: 'Conversational bookkeeping assistant across in-app chat, WhatsApp and Slack.', category: 'assistant', access: 'authenticated', auth: 'jwt' },
+  { id: 'cfo-agent', name: 'CFO Agent', description: 'Analytical CFO agent: cashflow, runway, KPIs and financial narrative over the books.', category: 'insight', access: 'authenticated', auth: 'jwt' },
+  { id: 'cfo-voice', name: 'CFO Voice', description: 'Voice interface for spoken questions and answers over the ledger.', category: 'insight', access: 'authenticated', auth: 'jwt' },
+  // Capture / ingestion
+  { id: 'document-extraction', name: 'Document Extraction', description: 'Extracts structured fields from invoices, bills and receipts.', category: 'capture', access: 'authenticated', auth: 'jwt' },
+  { id: 'bank-statement-extraction', name: 'Bank Statement Extraction', description: 'Parses uploaded bank statements into normalized transactions.', category: 'capture', access: 'authenticated', auth: 'jwt' },
+  { id: 'auto-inbox', name: 'Auto Inbox', description: 'Turns forwarded bill/receipt email into draft entries for review.', category: 'capture', access: 'authenticated', auth: 'jwt' },
+  { id: 'document-template-generator', name: 'Document Template Generator', description: 'Generates branded invoices and documents from templates.', category: 'documents', access: 'authenticated', auth: 'jwt' },
+  // Books automation
+  { id: 'transaction-categorization', name: 'Transaction Categorization', description: 'Classifies and codes transactions to the chart of accounts.', category: 'automation', access: 'authenticated', auth: 'jwt' },
+  { id: 'bank-reconciliation', name: 'Bank Reconciliation', description: 'Matches bank feeds to ledger entries and proposes reconciliations.', category: 'automation', access: 'authenticated', auth: 'jwt' },
+  { id: 'journal-posting', name: 'Journal Posting', description: 'Posts reviewed journals to the books (confirm-first).', category: 'automation', access: 'authenticated', auth: 'jwt' },
+  { id: 'depreciation-run', name: 'Depreciation Run', description: 'Computes and posts fixed-asset depreciation schedules.', category: 'automation', access: 'authenticated', auth: 'jwt' },
+  { id: 'intercompany-consolidation', name: 'Intercompany Consolidation', description: 'Consolidates multi-entity books with intercompany elimination.', category: 'automation', access: 'authenticated', auth: 'jwt' },
+  // Close / compliance
+  { id: 'period-close', name: 'Period Close', description: 'Guided month/period close with checklist and lock.', category: 'close', access: 'authenticated', auth: 'jwt' },
+  { id: 'filing-preview', name: 'Filing Preview', description: 'Prepares statutory filings (India GST, US 1099) for review.', category: 'compliance', access: 'authenticated', auth: 'jwt' },
+  { id: 'filing-submit', name: 'Filing Submit', description: 'Submits supported statutory filings (confirm-first).', category: 'compliance', access: 'authenticated', auth: 'jwt' },
+  { id: 'tax-optimization', name: 'Tax Optimization Advisor', description: 'Suggests tax-saving actions; advisory, not filing.', category: 'advisory', access: 'authenticated', auth: 'jwt' },
+  // Insight / audit
+  { id: 'financial-report-generator', name: 'Financial Report Generator', description: 'Builds financial report packs (PDF/CSV) from the ledger.', category: 'insight', access: 'authenticated', auth: 'jwt' },
+  { id: 'insight-qa', name: 'Insight Q&A', description: 'Natural-language questions answered over the ledger.', category: 'insight', access: 'authenticated', auth: 'jwt' },
+  { id: 'entry-explainer', name: 'Entry Explainer', description: 'Explains any journal or entry in plain language.', category: 'insight', access: 'authenticated', auth: 'jwt' },
+  { id: 'auditor-pack-export', name: 'Auditor Pack Export', description: 'Exports an auditor-ready evidence pack.', category: 'audit', access: 'authenticated', auth: 'jwt' },
+  // Platform / onboarding
+  { id: 'migration-import', name: 'Migration Import', description: 'Imports prior-system data (QuickBooks, Xero, Tally) into HelloBooks.', category: 'platform', access: 'authenticated', auth: 'jwt' },
+  { id: 'hellotime-sso', name: 'HelloTime SSO', description: 'HelloTime onboarding and single sign-on agent.', category: 'platform', access: 'authenticated', auth: 'jwt' },
+  { id: 'hellotime-chatbot', name: 'HelloTime Assistant', description: 'In-app assistant for HelloTime.', category: 'assistant', access: 'authenticated', auth: 'jwt' },
+  // Public (served from THIS read-only server)
+  { id: 'public-knowledge', name: 'HelloBooks Public Knowledge', description: 'Public read-only facts: plans, integrations, country support, compliance, deadlines, competitors, articles, videos.', category: 'knowledge', access: 'public', auth: 'none' },
+] as const;
 
 /** Process start as a deploy-time fallback for Last-Modified. */
 const DEPLOY_TIME = new Date();
@@ -679,6 +725,22 @@ export function generateMcpDiscovery(): Record<string, unknown> {
     tools: TOOL_CATALOG.map((t) => t.name),
     resources: RESOURCE_CATALOG.map((r) => r.uri),
     contact: CONTACT_EMAIL,
+    // HelloBooks agent ecosystem — discovery descriptors only (no tool schemas).
+    // Authenticated agents are reached via the JWT-gated product MCP below.
+    agents: AGENT_CATALOG,
+    // Point agents at the authenticated, tenant-scoped product MCP. Discovery
+    // hint only — it requires a HelloBooks JWT and is reached directly, never
+    // through this public server.
+    relatedServers: [
+      {
+        name: 'hellobooks-authenticated',
+        description:
+          'Authenticated, tenant-scoped MCP for live HelloBooks accounting data (invoices, bills, journals, reconciliation, reports, statutory filing). Requires a HelloBooks JWT; connect directly over Streamable HTTP.',
+        endpoint: AUTHENTICATED_MCP_URL,
+        transport: 'streamable-http',
+        auth: 'jwt',
+      },
+    ],
   };
 }
 
