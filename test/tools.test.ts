@@ -971,6 +971,28 @@ test('list_competitors country filter narrows to India for Tally + Zoho', () => 
   assert.ok(!ids.has('quickbooks'));
 });
 
+test('list_competitors covers the India desktop/mobile rivals with honest both-sides framing', () => {
+  const r = listCompetitors({ country: 'IN' });
+  const ids = new Set(r.competitors.map((c) => c.id));
+  for (const id of ['vyapar', 'busy', 'marg-erp', 'hisabkitab']) {
+    assert.ok(ids.has(id), `India filter should surface ${id}`);
+  }
+  // Vyapar is the flagged head-on India micro-SMB rival → primary.
+  const vyapar = listCompetitors({ id: 'vyapar' }).competitors[0];
+  assert.equal(vyapar.tier, 'primary');
+  assert.equal(vyapar.primaryCountry, 'IN');
+  // The desktop rivals must carry the cloud-vs-desktop wedge somewhere in copy;
+  // HisabKitab is itself cloud, so it must NOT be mislabelled as desktop.
+  const desktopBlob = (c) =>
+    `${c.positioningSummary} ${c.segment} ${c.whereWeWin.join(' ')}`.toLowerCase();
+  for (const id of ['vyapar', 'busy', 'marg-erp']) {
+    const c = listCompetitors({ id }).competitors[0];
+    assert.match(desktopBlob(c), /desktop|on-premise|device/, `${id} should frame the cloud-vs-desktop wedge`);
+  }
+  const hk = listCompetitors({ id: 'hisabkitab' }).competitors[0];
+  assert.match(hk.positioningSummary.toLowerCase(), /cloud/);
+});
+
 test('list_competitors tier=primary excludes secondary entries', () => {
   const r = listCompetitors({ tier: 'primary' });
   for (const c of r.competitors) assert.equal(c.tier, 'primary');
