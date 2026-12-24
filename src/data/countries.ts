@@ -241,6 +241,32 @@ const DETAILED_COUNTRY_SUPPORT: DetailedCountrySupport[] = [
     coverageNote:
       'Mauritius support covers MUR books, VAT computation, invoice fields, and AI categorization. Direct MRA e-services filing and statutory payroll returns are planned, not advertised as live filing.',
   },
+  {
+    country: 'TH',
+    countryName: 'Thailand',
+    defaultCurrency: 'THB',
+    marketingUrl: 'https://hellobooks.ai/th',
+    features: [
+      { key: 'th-vat-7', label: 'Thailand VAT at 7%',
+        description: 'Compute 7% output VAT and creditable input VAT from posted transactions; zero-rated exports issued at 0%.' },
+      { key: 'th-pp30', label: 'PP.30 monthly VAT return',
+        description: 'Generate the monthly PP.30 VAT summary from the same ledger the books post to.' },
+      { key: 'th-tax-invoice', label: 'Thai tax invoice (ใบกำกับภาษี)',
+        description: 'Sales invoices carry the customer tax ID and split the taxable base from 7% output VAT.' },
+      { key: 'th-thb-books', label: 'THB books with multi-currency',
+        description: 'Keep the ledger in Thai Baht with USD/EUR and other foreign-currency transactions; FX differences post automatically and VAT is computed on the THB equivalent at the tax-invoice-date rate.' },
+      { key: 'th-statement-import', label: 'Thai bank statement import',
+        description: 'Bring Thai bank data in by PDF, CSV or Excel statement import; direct bank feeds are not available for Thailand.' },
+    ],
+    compliance: [
+      { key: 'rd-vat-pp30', label: 'PP.30 VAT return preparation', authority: 'Revenue Department (Thailand)',
+        version: '7% VAT', status: 'live' },
+      { key: 'rd-vat-efiling', label: 'Revenue Department VAT e-filing', authority: 'Revenue Department (Thailand)',
+        status: 'coming-soon' },
+    ],
+    coverageNote:
+      'Thailand support covers THB books, 7% VAT computation, Thai tax invoices (ใบกำกับภาษี) and monthly PP.30 VAT return preparation from the ledger. Direct e-filing to the Revenue Department is planned, not advertised as live filing. Bank data is by statement import (no direct feed); branch-number modelling and withholding-tax (PND) returns are not yet covered.',
+  },
 ];
 
 const DETAILED_BY_COUNTRY = new Map<SupportedCountryCode, DetailedCountrySupport>(
