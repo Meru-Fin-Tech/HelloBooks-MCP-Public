@@ -315,6 +315,22 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}/features`,
   },
   {
+    name: 'industry_bookkeeping_faq',
+    title: 'Industry bookkeeping guide',
+    summary:
+      'How to keep the books for a specific industry, from the same 103-industry catalog HelloBooks uses to provision a chart of accounts: costing method, inventory mode, revenue recognition, specialized/mandatory accounts, KPIs, and seven FAQ sections (chart of accounts, revenue recognition, costing & inventory, tax & compliance, reports & KPIs, common mistakes, getting started). Match by id, name substring or free-text business description.',
+    category: 'features',
+    marketingUrl: `${MARKETING_BASE_URL}/features`,
+  },
+  {
+    name: 'list_industries',
+    title: 'List supported industries',
+    summary:
+      'The 103 supported industries (the HelloBooks chart-of-accounts catalog), each with id, name, sector and offered-in countries. Filter by sector, country or free-text query; companion to industry_bookkeeping_faq.',
+    category: 'features',
+    marketingUrl: `${MARKETING_BASE_URL}/features`,
+  },
+  {
     name: 'search',
     title: 'Search the public knowledge base',
     summary:

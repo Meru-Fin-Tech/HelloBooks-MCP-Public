@@ -8,6 +8,7 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../data/paymentMethods.js
 import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
+import { INDUSTRY_BOOKKEEPING } from '../data/industryBookkeeping.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -49,7 +50,8 @@ export interface FeatureSearchHit {
     | 'deadline'
     | 'payment-method'
     | 'feature'
-    | 'article';
+    | 'article'
+    | 'industry';
   id: string;
   label: string;
   description: string;
@@ -274,6 +276,26 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+function searchIndustries(terms: string[]): FeatureSearchHit[] {
+  const hits: FeatureSearchHit[] = [];
+  for (const b of INDUSTRY_BOOKKEEPING) {
+    const nameBlob = `${b.name} ${b.id} ${b.id.replaceAll('.', ' ')} ${b.sector}`;
+    const bodyBlob = `${b.specializedAccounts.join(' ')} ${b.kpis.join(' ')} ${b.shortAnswer}`;
+    const s = score(nameBlob, terms) * 2 + score(bodyBlob, terms);
+    if (s <= 0) continue;
+    hits.push({
+      source: 'industry',
+      id: b.id,
+      label: `${b.name} — bookkeeping guide`,
+      description: b.shortAnswer,
+      context: b.sector,
+      url: `https://hellobooks.ai/guides/${b.slug}`,
+      score: s,
+    });
+  }
+  return hits;
+}
+
 export function featureSearch(args: FeatureSearchArgs) {
   const limit = args.limit ?? 20;
   const terms = args.query.trim().split(/\s+/).filter(Boolean);
@@ -287,6 +309,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
+    ...searchIndustries(terms),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {
