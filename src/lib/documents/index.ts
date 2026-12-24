@@ -258,7 +258,7 @@ function deadlineDocuments(): PublicDocument[] {
       d.annualDates && d.annualDates.length > 0
         ? `Due: ${d.annualDates.join(', ')}`
         : d.dueDay
-          ? `Due day ${d.dueDay} of the period`
+          ? `Due day ${d.dueDay} of the month after the period${d.dueDayExceptions ? `, except ${d.dueDayExceptions}` : ''}`
           : d.frequency === 'per-event'
             ? 'Per-event filing'
             : 'See applicability note';

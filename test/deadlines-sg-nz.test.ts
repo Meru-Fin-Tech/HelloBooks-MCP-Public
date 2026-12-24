@@ -14,6 +14,9 @@ process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 
 const { complianceDeadlines } = await import('../src/tools/complianceDeadlines.js');
 const { featureSearch } = await import('../src/tools/featureSearch.js');
+const { nextDeadlines } = await import('../src/tools/nextDeadlines.js');
+const { getDocument } = await import('../src/lib/documents/index.js');
+const { buildVoicePack } = await import('../src/voiceKnowledge.js');
 
 test('compliance_deadlines Singapore returns GST F5 (quarterly) and F8 (final)', () => {
   const r = complianceDeadlines({ country: 'SG' });
@@ -60,4 +63,42 @@ test('feature_search surfaces the SG and NZ GST deadlines', () => {
     nz.results.some((h) => h.source === 'deadline' && /GST101A|NZ/i.test(`${h.label} ${h.context ?? ''}`)),
     'expected a New Zealand GST101A deadline hit',
   );
+});
+
+test('every surface that states the NZ due day also states both exceptions', () => {
+  const hit = featureSearch({ query: 'GST101A', limit: 20 }).results.find((h) => h.id === 'NZ:nz-gst-101a');
+  const surfaces: Record<string, string | undefined> = {
+    voice: buildVoicePack('NZ').compliance?.deadlines.find((l) => l.startsWith('GST101A')),
+    search: hit?.description,
+    // Only the "Due" line: the applicability note repeats the exceptions anyway.
+    document: getDocument('deadline:NZ:nz-gst-101a')?.text.split('\n').find((l) => l.startsWith('Due day')),
+  };
+  for (const [name, text] of Object.entries(surfaces)) {
+    assert.ok(text, `${name} must carry the NZ deadline`);
+    assert.match(text, /28/, name);
+    assert.match(text, /7 May/, name);
+    assert.match(text, /15 January/, name);
+  }
+});
+
+test('next_deadlines dates SG GST F5 but never guesses an NZ two-monthly date', () => {
+  const sg = nextDeadlines({ country: 'SG', asOf: '2026-12-24' });
+  assert.equal(sg.deadlines.find((d) => d.id === 'sg-gst-f5')?.nextDue, '2027-01-31');
+  const nz = nextDeadlines({ country: 'NZ', asOf: '2026-12-24' }).deadlines[0];
+  assert.equal(nz.nextDue, null);
+  assert.equal(nz.scheduleVaries, true);
+});
+
+test('naming a country ranks that country\'s return first', () => {
+  const top = (query: string) => featureSearch({ query, limit: 5 }).results[0]?.id;
+  assert.equal(top('when is my New Zealand GST return due?'), 'NZ:nz-gst-101a');
+  assert.equal(top('when is my Singapore GST return due?'), 'SG:sg-gst-f5');
+  assert.match(top('when is GST return due in India') ?? '', /^IN:/);
+  assert.match(top('Canada GST return due') ?? '', /^CA:/);
+});
+
+test('naming a country does not float deadlines for unrelated queries', () => {
+  for (const query of ['my bank feeds Singapore', 'bank feeds New Zealand']) {
+    assert.notEqual(featureSearch({ query, limit: 5 }).results[0]?.source, 'deadline', query);
+  }
 });

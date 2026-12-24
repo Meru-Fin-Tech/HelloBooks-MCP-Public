@@ -189,7 +189,11 @@ function buildPlans(country: string): VoicePlan[] {
 }
 
 function dueLine(d: (typeof COMPLIANCE_DEADLINES)[number]): string | null {
-  if (d.dueDay) return `${d.form}: due the ${ordinal(d.dueDay)} of the following month${d.frequency === 'quarterly' ? ' after the quarter' : ''}`;
+  if (d.dueDay) {
+    const after = d.frequency === 'quarterly' ? ' after the quarter' : d.frequency === 'two-monthly' ? ' after the two-month period' : '';
+    const except = d.dueDayExceptions ? `, except ${d.dueDayExceptions}` : '';
+    return `${d.form}: due the ${ordinal(d.dueDay)} of the following month${after}${except}`;
+  }
   if (d.annualDates?.length) return `${d.form}: due ${d.annualDates.join(', ')}`;
   return null; // rule-based due dates are too long to read out; the agent offers to email them
 }
