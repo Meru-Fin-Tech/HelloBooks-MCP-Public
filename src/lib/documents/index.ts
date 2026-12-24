@@ -25,6 +25,7 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../../data/paymentMethods
 import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
+import { INDUSTRY_BOOKKEEPING } from '../../data/industryBookkeeping.js';
 
 /**
  * Citation targets. Every document's `url` must be a hellobooks.ai page that
@@ -288,6 +289,45 @@ function deadlineDocuments(): PublicDocument[] {
   });
 }
 
+function industryDocuments(): PublicDocument[] {
+  return INDUSTRY_BOOKKEEPING.map((b) => ({
+    id: `industry:${b.id}`,
+    title: `${b.name} — bookkeeping guide`,
+    // Lines up with the docs-site guide slug so the MCP answer and the published
+    // guide cite the same page. (The guide pages are a parked deliverable; this
+    // URL resolves once that docs PR ships — the data is DRAFT / pre-SME.)
+    url: `${SITE_URL}/guides/${b.slug}`,
+    text: lines(
+      `${b.name} — bookkeeping guide (${b.sector})`,
+      b.shortAnswer,
+      '',
+      'Chart of accounts:',
+      b.sections.chartOfAccounts,
+      '',
+      'Revenue recognition:',
+      b.sections.revenueRecognition,
+      '',
+      'Costing & inventory:',
+      b.sections.costingAndInventory,
+      '',
+      'Tax & compliance:',
+      b.sections.taxAndCompliance,
+      '',
+      'Reports & KPIs:',
+      b.sections.reportsAndKpis,
+      '',
+      'Common mistakes:',
+      b.sections.commonMistakes,
+      '',
+      'Getting started with HelloBooks:',
+      b.sections.gettingStarted,
+      '',
+      'Tax/compliance notes are planning hints — confirm current rules with your accountant and the authority source.',
+    ),
+    metadata: { source: 'industry', sector: b.sector, industryCode: b.id },
+  }));
+}
+
 function paymentMethodDocuments(): PublicDocument[] {
   return PAYMENT_METHODS.filter((m) =>
     m.useCases.some((u) => HELLOBOOKS_USE_CASES.includes(u)),
@@ -368,6 +408,7 @@ function buildFresh(): Map<string, PublicDocument> {
     ...deadlineDocuments(),
     ...paymentMethodDocuments(),
     ...articleDocuments(),
+    ...industryDocuments(),
   ];
   const index = new Map<string, PublicDocument>();
   for (const doc of docs) index.set(doc.id, doc);

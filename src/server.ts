@@ -101,6 +101,10 @@ import { lookupTaxRate, lookupTaxRateSchema } from './tools/lookupTaxRate.js';
 export { lookupTaxRate } from './tools/lookupTaxRate.js';
 import { howMunimjiHelps, howMunimjiHelpsSchema } from './tools/howMunimjiHelps.js';
 export { howMunimjiHelps } from './tools/howMunimjiHelps.js';
+import { industryBookkeeping, industryBookkeepingSchema } from './tools/industryBookkeeping.js';
+export { industryBookkeeping } from './tools/industryBookkeeping.js';
+import { listIndustries, listIndustriesSchema } from './tools/listIndustries.js';
+export { listIndustries } from './tools/listIndustries.js';
 import {
   publicSearch,
   publicFetch,
@@ -695,6 +699,26 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('how_munimji_helps', args, extra, () => howMunimjiHelps(args)),
+  );
+
+  server.tool(
+    'industry_bookkeeping_faq',
+    'How to keep the books for a specific industry — grounded in the same 103-industry catalog HelloBooks uses to provision a company\'s chart of accounts. Pass an industry id (e.g. "RET.JEWEL"), a name substring (e.g. "restaurant", "saas", "cloud kitchen"), or a free-text business description in `query`. Returns the industry\'s costing method, inventory mode, revenue-recognition basis, specialized + mandatory accounts, KPIs, and seven plain-language FAQ sections (chart of accounts, revenue recognition, costing & inventory, tax & compliance, reports & KPIs, common mistakes, getting started), plus up to 5 close alternatives. Optional `country` adds a pointer to the matching statutory deadlines; optional `section` returns just one of the seven. For *which features fit my business* use how_munimji_helps; for *when returns are due* use compliance_deadlines / next_deadlines. Tax/compliance text is a planning hint — every response carries a confirm-with-your-accountant disclaimer.',
+    industryBookkeepingSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('industry_bookkeeping_faq', args, extra, () =>
+        industryBookkeeping(args),
+      ),
+  );
+
+  server.tool(
+    'list_industries',
+    'List the 103 supported industries (the HelloBooks chart-of-accounts catalog) for discovery — each with id, name, sector and the countries it is offered in. Filter by `sector` name substring (e.g. "Retail", "Food", "Healthcare"), `country` (ISO code; ALL-country industries always match), or a free-text `query` over name/sector/id/specialized accounts. Use this to browse, then call industry_bookkeeping_faq with an id for the full bookkeeping guide.',
+    listIndustriesSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_industries', args, extra, () => listIndustries(args)),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────
