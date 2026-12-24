@@ -203,6 +203,22 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}/features`,
   },
   {
+    name: 'search_docs',
+    title: 'Search the help knowledge base',
+    summary:
+      'Free-text search over the HelloBooks support knowledge base — how-to guides and help articles on using the product. Returns ranked passages with the doc title, section heading, a snippet and a citable hellobooks.ai/docs URL.',
+    category: 'search',
+    marketingUrl: `${MARKETING_BASE_URL}/docs/knowledge-base`,
+  },
+  {
+    name: 'search_hsn',
+    title: 'HSN / SAC code & GST rate lookup',
+    summary:
+      'Look up India GST HSN (goods) and SAC (service) codes by code or description, with the GST rate for each. A curated common-codes set, not the full statutory HSN master.',
+    category: 'compliance',
+    marketingUrl: `${MARKETING_BASE_URL}/tools/hsn-code-search`,
+  },
+  {
     name: 'list_competitors',
     title: 'Competitor positioning',
     summary:

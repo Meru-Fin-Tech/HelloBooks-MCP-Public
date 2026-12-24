@@ -88,6 +88,7 @@ test('TOOL_CATALOG covers every public MCP tool in the discovery surface', () =>
     'analyze_journal_variance', 'compare_books_to_hellobooks', 'estimate_migration_effort',
     'analyze_trial_balance', 'analyze_profit_loss', 'analyze_balance_sheet',
     'list_tax_rates', 'lookup_tax_rate', 'list_accountants', 'get_accountant', 'list_api_catalog',
+    'search_hsn', 'search_docs',
   ];
   const actual = TOOL_CATALOG.map((t) => t.name);
   assert.deepEqual(actual.slice().sort(), expected.slice().sort());

@@ -1,0 +1,830 @@
+{
+  "schemaVersion": 1,
+  "revision": "1ef1ae6a62fe5419793871bf1d14604f86773603f883adb2ab270418d7fa0649",
+  "canonicalRoot": "https://hellobooks.ai/docs/knowledge-base",
+  "supportEmail": "hello@hellobooks.ai",
+  "answerPolicy": "Answer only from relevant passages, cite their URLs, and refer uncertain or account-specific questions to hello@hellobooks.ai. Do not invent steps or claim an email ticket was sent.",
+  "articles": [
+    {
+      "slug": "ai-assistants",
+      "title": "Use HelloBooks chat assistants and review their answers",
+      "category": "Workflows",
+      "summary": "Choose the docs guide panel or the in-app assistant, check context, and review any proposed action before relying on it.",
+      "keywords": [
+        "AI chatbots",
+        "chatbot",
+        "assistant",
+        "AI Agent",
+        "Stockie",
+        "chat",
+        "question",
+        "AI"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/ai-assistants"
+    },
+    {
+      "slug": "app-launcher-guide",
+      "title": "Find the right app in the HelloBooks app launcher",
+      "category": "Apps",
+      "summary": "Use the nine-dot launcher to open operations, finance, industry, migration, and companion apps in the correct context.",
+      "keywords": [
+        "nine apps",
+        "nine dot",
+        "app launcher",
+        "all apps",
+        "real estate",
+        "marketplace seller",
+        "hellotime",
+        "hellogrowth",
+        "ai calls",
+        "practice"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/app-launcher-guide"
+    },
+    {
+      "slug": "apply-payment-multiple-invoices",
+      "title": "How to apply one incoming payment to multiple invoices",
+      "category": "Payments",
+      "summary": "Record one new customer receipt and split it across invoices without duplicating the payment.",
+      "keywords": [
+        "incoming payment",
+        "receive money",
+        "one payment multiple invoices",
+        "assign payment",
+        "allocate receipt",
+        "split customer payment"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/apply-payment-multiple-invoices"
+    },
+    {
+      "slug": "australia-bas-and-tax-reports",
+      "title": "Australia: BAS, GST and supporting tax reports",
+      "category": "Country reports",
+      "summary": "Use the Australian BAS workflow, reconcile GST and withholding fields, and verify lodgement evidence.",
+      "keywords": [
+        "Australia reports",
+        "BAS",
+        "GST calculation",
+        "IAS",
+        "TPAR",
+        "FBT",
+        "PAYG",
+        "fuel tax credits",
+        "GST reconciliation",
+        "ATO"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/australia-bas-and-tax-reports"
+    },
+    {
+      "slug": "brands-and-variants",
+      "title": "Set up brands and variant items",
+      "category": "Items & stock",
+      "summary": "Create brands and use item attributes to build distinguishable SKUs without losing existing variant records.",
+      "keywords": [
+        "brands",
+        "variant items",
+        "variants",
+        "attributes",
+        "size",
+        "color",
+        "SKU",
+        "brand creation"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/brands-and-variants"
+    },
+    {
+      "slug": "budget-guide",
+      "title": "Budget: build a plan and review budget versus actual",
+      "category": "Apps",
+      "summary": "Use Budget Manager, Budget Summary, Budget Variance, and Scenario Planning with consistent periods and accounts.",
+      "keywords": [
+        "budget app",
+        "budget manager",
+        "budget variance",
+        "budget vs actual",
+        "forecast",
+        "scenario planning"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/budget-guide"
+    },
+    {
+      "slug": "bulk-bill-payments",
+      "title": "How to record bulk bill payments in HelloBooks",
+      "category": "Payments",
+      "summary": "Record payments against several supplier bills, control each allocation, and check the remaining balances.",
+      "keywords": [
+        "bulk payment",
+        "batch payment",
+        "pay multiple bills",
+        "outgoing payment",
+        "vendor payment"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/bulk-bill-payments"
+    },
+    {
+      "slug": "compliance-guide",
+      "title": "Compliance: obligations, filing evidence, and month-end checks",
+      "category": "Apps",
+      "summary": "Track compliance work and distinguish prepared information from submitted and accepted filings.",
+      "keywords": [
+        "compliance app",
+        "compliance calendar",
+        "filing status",
+        "obligations",
+        "month end close",
+        "tax filing"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/compliance-guide"
+    },
+    {
+      "slug": "consolidation-guide",
+      "title": "Consolidation: select companies, map accounts, and review group reports",
+      "category": "Apps",
+      "summary": "Follow Company Selection, Account Consolidation Mapping, and Consolidated View with clear reconciliation checks.",
+      "keywords": [
+        "consolidation app",
+        "group reporting",
+        "multiple entities",
+        "consolidated profit loss",
+        "account mapping",
+        "intercompany"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/consolidation-guide"
+    },
+    {
+      "slug": "contact-support",
+      "title": "Raise a HelloBooks support ticket when you are unsure",
+      "category": "Support",
+      "summary": "Email hello@hellobooks.ai with the app, record references, exact problem, and intended result so support can help.",
+      "keywords": [
+        "support",
+        "help",
+        "ticket",
+        "contact",
+        "not sure",
+        "email",
+        "error",
+        "human"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/contact-support"
+    },
+    {
+      "slug": "contacts-and-people",
+      "title": "Create customers, vendors, employees and business-owner contacts",
+      "category": "Contacts",
+      "summary": "Choose the right contact type, create a record for the selected entity, review the relevant fields and verify the saved result before using it in transactions.",
+      "keywords": [
+        "contacts",
+        "customer",
+        "add customer",
+        "vendor",
+        "supplier",
+        "add vendor",
+        "employee",
+        "add employee",
+        "business owner",
+        "owner contact",
+        "payee",
+        "payment terms"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/contacts-and-people"
+    },
+    {
+      "slug": "country-industry-awareness",
+      "title": "Use the correct country and industry context",
+      "category": "Settings",
+      "summary": "Check entity country, tax work area and industry-specific terminology before following a workflow.",
+      "keywords": [
+        "country awareness",
+        "industry awareness",
+        "United States",
+        "US",
+        "India",
+        "UK",
+        "United Kingdom",
+        "Australia",
+        "industry profile"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/country-industry-awareness"
+    },
+    {
+      "slug": "credit-notes-guide",
+      "title": "How to create, allocate, and review sales and purchase credit notes",
+      "category": "Payments",
+      "summary": "Keep customer and supplier credits separate, choose the correct credit purpose, allocate only to eligible documents, and distinguish a credit application from a cash refund.",
+      "keywords": [
+        "credit note",
+        "sales credit note",
+        "purchase credit note",
+        "invoice credit note",
+        "bill credit note",
+        "allocate credit",
+        "refund",
+        "return",
+        "adjustment",
+        "customer credit",
+        "supplier credit"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/credit-notes-guide"
+    },
+    {
+      "slug": "delivery-challan-guide",
+      "title": "How to prepare and review a delivery challan",
+      "category": "Sales",
+      "summary": "Prepare customer and delivery details, check the source order and quantities, and keep the saved challan, carrier booking, and delivery evidence separate.",
+      "keywords": [
+        "delivery challan",
+        "delivery chalaan",
+        "delivery note",
+        "dispatch",
+        "goods delivery",
+        "challan quantity",
+        "challan date",
+        "Shiprocket",
+        "e-way bill"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/delivery-challan-guide"
+    },
+    {
+      "slug": "departments-class-tracking",
+      "title": "Create departments and class tracking categories",
+      "category": "Settings",
+      "summary": "Create a department for a company, enable class tracking when appropriate and add a tracking category with named options, with examples and checks for entity scope and availability.",
+      "keywords": [
+        "department",
+        "departments",
+        "class",
+        "classes",
+        "tracking options",
+        "tracking category",
+        "dimensions",
+        "cost center",
+        "cost centre",
+        "enable class tracking",
+        "class options"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/departments-class-tracking"
+    },
+    {
+      "slug": "disconnect-bank-feeds",
+      "title": "Disconnect a bank feed or revoke email and SMS import access",
+      "category": "Banking",
+      "summary": "Identify the feed type, use the correct disconnect or revoke control, read its confirmation and check the result without treating feed disconnection as transaction deletion.",
+      "keywords": [
+        "disconnect bank feed",
+        "disconnect bank",
+        "unlink bank",
+        "stop bank sync",
+        "reconnect bank",
+        "Plaid",
+        "email feed",
+        "trusted forwarders",
+        "SMS bank feed",
+        "revoke device",
+        "bank settings"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/disconnect-bank-feeds"
+    },
+    {
+      "slug": "india-gst-and-tax-reports",
+      "title": "India: GST reports, tax components and reconciliation",
+      "category": "Country reports",
+      "summary": "Review GST reports by registration and period, trace CGST/SGST/UTGST/IGST, and separate preparation from filing.",
+      "keywords": [
+        "India reports",
+        "GST calculation",
+        "GSTR-1",
+        "GSTR-3B",
+        "GSTR-2B",
+        "GSTR-9",
+        "CGST SGST IGST UTGST",
+        "ITC",
+        "TDS TCS"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/india-gst-and-tax-reports"
+    },
+    {
+      "slug": "inventory-end-to-end-workflow",
+      "title": "End-to-end inventory workflow: a worked example",
+      "category": "Workflows",
+      "summary": "Follow one realistic electronics-trading business through the full inventory lifecycle: create items, receive stock against a purchase order, sell, adjust and reconcile — with the accounting impact at each step.",
+      "keywords": [
+        "inventory workflow",
+        "inventory lifecycle",
+        "goods receipt",
+        "purchase order",
+        "stock adjustment",
+        "stock reconciliation",
+        "cost of goods sold"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-end-to-end-workflow"
+    },
+    {
+      "slug": "inventory-guide",
+      "title": "Inventory: items, stock movements, and reconciliation",
+      "category": "Apps",
+      "summary": "Prepare item records, understand stock changes, and investigate quantity or value differences.",
+      "keywords": [
+        "inventory app",
+        "stock",
+        "items",
+        "sku",
+        "stock balance",
+        "inventory valuation"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-guide"
+    },
+    {
+      "slug": "inventory-overview",
+      "title": "Inventory documentation: products, stock, warehouse and more",
+      "category": "Items & stock",
+      "summary": "Your map to HelloBooks inventory — from creating items to receiving stock, warehouse setup, manufacturing and the accounting behind each movement.",
+      "keywords": [
+        "inventory documentation",
+        "inventory overview",
+        "stock management",
+        "products",
+        "warehouse",
+        "manufacturing",
+        "hellobooks inventory"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-overview"
+    },
+    {
+      "slug": "inventory-valuation",
+      "title": "Inventory valuation: FIFO, LIFO and weighted average",
+      "category": "Items & stock",
+      "summary": "Understand how HelloBooks values your stock, how FIFO, LIFO and weighted-average costing differ, and how to check a valuation before you rely on it.",
+      "keywords": [
+        "inventory valuation",
+        "stock valuation",
+        "FIFO",
+        "LIFO",
+        "weighted average cost",
+        "costing method",
+        "cost of goods sold"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-valuation"
+    },
+    {
+      "slug": "items-and-descriptions",
+      "title": "Create items and write useful descriptions",
+      "category": "Items & stock",
+      "summary": "Set up products or services, units, descriptions, prices and opening stock in the correct entity.",
+      "keywords": [
+        "items",
+        "item creation",
+        "create item",
+        "description",
+        "product",
+        "service",
+        "SKU",
+        "unit of measure",
+        "opening stock"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/items-and-descriptions"
+    },
+    {
+      "slug": "manufacturing-guide",
+      "title": "Manufacturing: bills of materials, orders, and production review",
+      "category": "Apps",
+      "summary": "Prepare a bill of materials and follow production through materials, output, quality, and cost checks.",
+      "keywords": [
+        "manufacturing app",
+        "bom",
+        "bill of materials",
+        "manufacturing order",
+        "work order",
+        "production",
+        "mrp"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/manufacturing-guide"
+    },
+    {
+      "slug": "migration-guide",
+      "title": "Migrate to HelloBooks: choose a source, preview, import, and reconcile",
+      "category": "Migration",
+      "summary": "Choose the correct connector or file-import route and verify accounts, balances, documents, and payments before switching systems.",
+      "keywords": [
+        "migration",
+        "migrate",
+        "quickbooks",
+        "xero",
+        "tally",
+        "wave",
+        "zoho",
+        "busy",
+        "marg",
+        "vyapar",
+        "csv",
+        "opening balances",
+        "import"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/migration-guide"
+    },
+    {
+      "slug": "partial-payments-and-adjustments",
+      "title": "Partial payments, bank fees, and payment differences",
+      "category": "Payments",
+      "summary": "Decide whether a difference is an unpaid balance, a real fee, or an excess receipt before recording it.",
+      "keywords": [
+        "partial payment",
+        "part payment",
+        "bank fee",
+        "discount",
+        "round off",
+        "payment mismatch",
+        "overpayment"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/partial-payments-and-adjustments"
+    },
+    {
+      "slug": "payment-troubleshooting",
+      "title": "Payment FAQs: missing invoices, existing receipts, and failed saves",
+      "category": "Payments",
+      "summary": "Find the right payment workflow and resolve common questions without entering the same payment twice.",
+      "keywords": [
+        "payment failed",
+        "invoice missing",
+        "already recorded payment",
+        "unallocated payment",
+        "invoice still unpaid",
+        "payment button missing"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/payment-troubleshooting"
+    },
+    {
+      "slug": "physical-stocktake",
+      "title": "Physical stocktake and count reconciliation",
+      "category": "Items & stock",
+      "summary": "Count your physical stock, compare it to what HelloBooks holds, explain the differences, and post only the adjustments you can defend.",
+      "keywords": [
+        "stocktake",
+        "stock count",
+        "physical count",
+        "inventory count",
+        "stock reconciliation",
+        "count variance"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/physical-stocktake"
+    },
+    {
+      "slug": "pos-guide",
+      "title": "POS: prepare a register, record a sale, and close a shift",
+      "category": "Apps",
+      "summary": "Understand the checks around point-of-sale transactions, customer receipts, and daily settlement.",
+      "keywords": [
+        "pos app",
+        "point of sale",
+        "retail",
+        "cash register",
+        "shift close",
+        "cash sale",
+        "refund"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/pos-guide"
+    },
+    {
+      "slug": "projects-guide",
+      "title": "Projects: organize work, connect documents, and check profitability",
+      "category": "Apps",
+      "summary": "Set up a project context and review budgets, billing, costs, and progress using consistent references.",
+      "keywords": [
+        "projects app",
+        "project management",
+        "project billing",
+        "project costs",
+        "profitability",
+        "boards",
+        "project budget"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/projects-guide"
+    },
+    {
+      "slug": "purchase-bills-guide",
+      "title": "How to prepare purchase orders, goods receipts, and supplier bills",
+      "category": "Purchases",
+      "summary": "Connect the supplier order, goods receipt, and bill; review quantities and descriptions; and check approval before recording payments.",
+      "keywords": [
+        "purchase bill",
+        "supplier bill",
+        "vendor bill",
+        "purchase order",
+        "PO",
+        "goods receipt",
+        "GRN",
+        "bill description",
+        "approve bill",
+        "pay bills",
+        "purchase workflow"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/purchase-bills-guide"
+    },
+    {
+      "slug": "recurring-invoices",
+      "title": "How to create and review recurring invoices",
+      "category": "Sales",
+      "summary": "Prepare a repeating-invoice template, set its frequency and due-date rule, review approval and sending choices, and check the generated invoices and schedule.",
+      "keywords": [
+        "recurring invoices",
+        "repeating invoices",
+        "monthly invoices",
+        "repeat invoice",
+        "invoice schedule",
+        "subscription invoice",
+        "save as draft",
+        "approve for sending",
+        "next invoice date",
+        "stop recurring invoice",
+        "pause recurring invoice"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/recurring-invoices"
+    },
+    {
+      "slug": "reorder-points-and-low-stock",
+      "title": "Reorder points and low-stock alerts",
+      "category": "Items & stock",
+      "summary": "Set a reorder point per item so HelloBooks warns you before you run out, and turn that warning into a purchase order in time.",
+      "keywords": [
+        "reorder point",
+        "reorder level",
+        "low stock alert",
+        "replenishment",
+        "stock out",
+        "minimum stock"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/reorder-points-and-low-stock"
+    },
+    {
+      "slug": "reports-and-summaries",
+      "title": "Use reports, filters, drilldowns, and summaries",
+      "category": "Reports",
+      "summary": "Choose the right report, check its scope, trace balances to transactions, and prepare an explained summary.",
+      "keywords": [
+        "reports",
+        "financial statements",
+        "sales reports",
+        "purchase reports",
+        "summaries",
+        "cash flow",
+        "trial balance",
+        "class tracking",
+        "department reports",
+        "inventory reports"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/reports-and-summaries"
+    },
+    {
+      "slug": "returns-and-restocking",
+      "title": "Returns and restocking (RMA)",
+      "category": "Items & stock",
+      "summary": "Handle a customer return or a return to a vendor so stock goes back where it belongs and the credit or debit note lands correctly.",
+      "keywords": [
+        "returns",
+        "RMA",
+        "sales return",
+        "purchase return",
+        "restocking",
+        "credit note",
+        "refund"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/returns-and-restocking"
+    },
+    {
+      "slug": "sales-invoices-guide",
+      "title": "How to prepare quotes, sales orders, and customer invoices",
+      "category": "Sales",
+      "summary": "Choose the right sales document, prepare clear invoice descriptions, review source documents and totals, and keep saving, approval, delivery, and payment separate.",
+      "keywords": [
+        "sales invoice",
+        "create invoice",
+        "invoice description",
+        "quote",
+        "quotation",
+        "sales order",
+        "convert quote",
+        "approve invoice",
+        "send invoice",
+        "invoice payment"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/sales-invoices-guide"
+    },
+    {
+      "slug": "saved-report-templates",
+      "title": "Save reports, manage layouts, and reuse filters",
+      "category": "Reports",
+      "summary": "Understand Memorize, financial statement layouts and Custom Report Builder saves so a saved report can be reproduced.",
+      "keywords": [
+        "saved templates on reports",
+        "memorized reports",
+        "save report filters",
+        "custom report builder",
+        "report layout",
+        "private company workspace",
+        "report schedules"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/saved-report-templates"
+    },
+    {
+      "slug": "settings-guide",
+      "title": "Find settings and update company details, dates and number formats",
+      "category": "Settings",
+      "summary": "Find the correct company and personal settings, update supported company and contact fields, and save date and number display preferences with checks for the result.",
+      "keywords": [
+        "settings",
+        "company settings",
+        "general settings",
+        "company name",
+        "primary email",
+        "display preferences",
+        "date format",
+        "number format",
+        "invoice settings",
+        "notifications",
+        "roles and permissions"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/settings-guide"
+    },
+    {
+      "slug": "stock-adjustments-and-transfers",
+      "title": "Stock adjustments and transfers",
+      "category": "Items & stock",
+      "summary": "Correct on-hand quantities with a stock adjustment, and move stock between warehouses or locations with a transfer — without double-counting or losing the audit trail.",
+      "keywords": [
+        "stock adjustment",
+        "inventory adjustment",
+        "stock transfer",
+        "move stock",
+        "inventory correction",
+        "negative stock"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/stock-adjustments-and-transfers"
+    },
+    {
+      "slug": "transaction-categorization",
+      "title": "How to categorize and review bank transactions",
+      "category": "Banking",
+      "summary": "Review bank transactions, choose the right account category, accept or correct suggestions, and check single or bulk results without duplicating existing documents.",
+      "keywords": [
+        "categorization",
+        "categorisation",
+        "categorize transactions",
+        "bank transactions",
+        "account category",
+        "auto categorize",
+        "bulk edit",
+        "bank fees",
+        "match transactions",
+        "uncategorized",
+        "uncategorised",
+        "undo categorization"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/transaction-categorization"
+    },
+    {
+      "slug": "uk-vat-and-tax-reports",
+      "title": "United Kingdom: VAT and supporting tax reports",
+      "category": "Country reports",
+      "summary": "Review UK VAT boxes, detail and reconciliation reports, and check the entity scheme before interpreting the amount due.",
+      "keywords": [
+        "UK reports",
+        "United Kingdom VAT",
+        "VAT calculation",
+        "HMRC",
+        "VAT return",
+        "VAT reconciliation",
+        "PAYE",
+        "CIS",
+        "corporation tax",
+        "Northern Ireland"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/uk-vat-and-tax-reports"
+    },
+    {
+      "slug": "upwork-guide",
+      "title": "Upwork: import reports, map projects, and reconcile settlements",
+      "category": "Apps",
+      "summary": "Review an Upwork report through Upload, Projects, Configure, and Review & Create.",
+      "keywords": [
+        "upwork app",
+        "upwork import",
+        "upwork invoice",
+        "grouping rules",
+        "project mapping",
+        "settlement",
+        "freelancer"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/upwork-guide"
+    },
+    {
+      "slug": "us-sales-tax-reports",
+      "title": "United States: sales tax reports and calculation checks",
+      "category": "Country reports",
+      "summary": "Review US sales-tax calculations, jurisdiction liability, returns and payment evidence without confusing recorded status with actual filing.",
+      "keywords": [
+        "US sales tax",
+        "USA reports",
+        "United States tax calculation",
+        "Avalara",
+        "nexus",
+        "sales tax liability",
+        "sales tax returns",
+        "marketplace facilitator"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/us-sales-tax-reports"
+    },
+    {
+      "slug": "warehouse-guide",
+      "title": "Warehouse: receiving, picking, transfers, and stock counts",
+      "category": "Apps",
+      "summary": "Use the Warehouse app to follow goods from receiving through storage, dispatch, and verification.",
+      "keywords": [
+        "warehouse app",
+        "grn",
+        "goods receipt",
+        "put away",
+        "stock transfer",
+        "cycle count",
+        "picking"
+      ],
+      "updatedAt": "2026-09-21",
+      "url": "https://hellobooks.ai/docs/knowledge-base/warehouse-guide"
+    },
+    {
+      "slug": "warehouse-locations",
+      "title": "Create and review warehouse locations",
+      "category": "Items & stock",
+      "summary": "Put stock in the correct warehouse and storage location, and distinguish physical locations from system stock buckets.",
+      "keywords": [
+        "warehouse locations",
+        "storage location",
+        "bin",
+        "capacity",
+        "Main",
+        "stock location"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/warehouse-locations"
+    },
+    {
+      "slug": "workflows-overview",
+      "title": "Follow an accounting workflow from setup to review",
+      "category": "Workflows",
+      "summary": "Choose the right sequence for sales, purchases, banking, inventory and reporting, with checkpoints before repeating an action.",
+      "keywords": [
+        "workflows",
+        "workflow",
+        "sales",
+        "purchase",
+        "summaries",
+        "setup",
+        "descriptions",
+        "business owner"
+      ],
+      "updatedAt": "2026-09-22",
+      "url": "https://hellobooks.ai/docs/knowledge-base/workflows-overview"
+    }
+  ]
+}

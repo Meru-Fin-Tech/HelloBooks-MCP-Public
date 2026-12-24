@@ -99,6 +99,10 @@ import { listTaxRates, listTaxRatesSchema } from './tools/listTaxRates.js';
 export { listTaxRates } from './tools/listTaxRates.js';
 import { lookupTaxRate, lookupTaxRateSchema } from './tools/lookupTaxRate.js';
 export { lookupTaxRate } from './tools/lookupTaxRate.js';
+import { searchHsn, searchHsnSchema } from './tools/searchHsn.js';
+export { searchHsn } from './tools/searchHsn.js';
+import { searchDocs, searchDocsSchema } from './tools/searchDocs.js';
+export { searchDocs } from './tools/searchDocs.js';
 import { howMunimjiHelps, howMunimjiHelpsSchema } from './tools/howMunimjiHelps.js';
 export { howMunimjiHelps } from './tools/howMunimjiHelps.js';
 import {
@@ -678,6 +682,22 @@ export function createServer(): McpServer {
     lookupTaxRateSchema,
     READ_ONLY,
     async (args) => asJsonContent(lookupTaxRate(args)),
+  );
+
+  server.tool(
+    'search_hsn',
+    'Look up India GST HSN (goods) and SAC (service) codes with their GST rate. Search by code (full or leading digits, e.g. "0101", "61", "9983") or by description (e.g. "cotton t-shirt", "legal services", "mobile phone"). Returns matching codes with the GST rate and whether each is goods (HSN) or a service (SAC). This is a curated set of COMMON codes, not the full statutory HSN master — a miss does NOT mean the item is untaxed; point the user to hellobooks.ai/tools/hsn-code-search or the official CBIC HSN/SAC directory, and confirm rates against the latest CBIC notification before relying on them for a filing. Use when a user asks "what is the HSN code for X?", "what GST rate applies to Y?", or "SAC code for <service>?". India only; public reference, no customer data.',
+    searchHsnSchema,
+    READ_ONLY,
+    async (args) => asJsonContent(searchHsn(args)),
+  );
+
+  server.tool(
+    'search_docs',
+    'Search the HelloBooks support knowledge base — how-to guides and help articles on USING the product (recording payments, reconciling bank feeds, setting up GST, imports, invoicing, and so on). Returns ranked passages, each with the doc title, section heading, a snippet and the citable hellobooks.ai/docs URL. Answer only from the returned passages and cite their URLs; refer uncertain or account-specific questions to the support email in the response. Do not invent steps. Use when a user asks "how do I <do something> in HelloBooks?". For pricing use list_plans; for whether a feature exists use list_features / feature_search; for accounting-term definitions use explain_term. Public docs only, no customer data.',
+    searchDocsSchema,
+    READ_ONLY,
+    async (args) => asJsonContent(searchDocs(args)),
   );
 
   server.tool(
