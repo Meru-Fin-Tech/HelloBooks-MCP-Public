@@ -60,7 +60,7 @@ The exposed surface area:
 - **Positioning + comparison**: \`list_competitors\`, \`compare_books_to_hellobooks\`, \`estimate_migration_effort\`.
 - **Content discovery**: \`list_articles\`, \`list_videos\`.
 - **Services**: \`list_services\` (done-for-you bookkeeping, tax, UK compliance, UAE VAT/corporate tax, CPA staffing).
-- **Munimji AI capabilities**: \`how_munimji_helps\`.
+- **AI assistant capabilities**: \`how_ai_assistant_helps\`.
 - **Analyzers** (paste a trial balance / P&L / journal export and get findings): \`analyze_trial_balance\`, \`analyze_balance_sheet\`, \`analyze_profit_loss\`, \`analyze_journal_variance\`, \`analyze_qbo_journal_cleanup\`, \`analyze_qbo_journal_anomalies\`, \`analyze_xero_journal_cleanup\`, \`analyze_xero_journal_anomalies\`.
 - **Resources**: \`hellobooks://about\`, \`hellobooks://changelog\`, \`hellobooks://feature-catalog\`, \`hellobooks://capabilities\`, \`hellobooks://comparison/{competitor-id}\`.
 - **Catalog JSON feeds** at \`https://agents.hellobooks.ai/catalog/<slug>.json\` for plans, features, integrations, competitors, compliance-deadlines, countries, tax-rates, capabilities, payment-methods, articles, videos, free-tier-thresholds, partner-program, and practice-management — for agents that prefer plain HTTP.

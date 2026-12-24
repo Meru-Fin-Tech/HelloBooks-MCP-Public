@@ -2,7 +2,7 @@
  * Per-catalog HTTP JSON feeds — the API-based source-of-truth surface.
  *
  * Background: every catalog this MCP serves (features, integrations, competitors,
- * compliance deadlines, country support, tax rates, Munimji capabilities, local
+ * compliance deadlines, country support, tax rates, the AI assistant capabilities, local
  * payment methods, articles, videos, plans) used to be reachable ONLY over the
  * MCP JSON-RPC transport (tools/resources). The marketing site therefore had no
  * machine-readable way to consume the SAME data and kept (or would have kept)
@@ -46,7 +46,7 @@ import { TAX_RATES, TAX_RATE_DISCLAIMER } from './data/taxRates.js';
 import {
   AUTONOMY_LEGEND,
   BUSINESS_AREAS,
-  MUNIMJI_CAPABILITIES,
+  AI_ASSISTANT_CAPABILITIES,
   CAPABILITY_KB_META,
 } from './data/capabilities.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from './data/paymentMethods.js';
@@ -179,15 +179,15 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
   },
   {
     slug: 'capabilities',
-    title: 'Munimji capability knowledge base',
+    title: 'AI assistant capability knowledge base',
     description:
-      'What the Munimji AI does autonomously vs with one-click approval, mapped to business areas and software features.',
+      'What the AI assistant does autonomously vs with one-click approval, mapped to business areas and software features.',
     marketingUrl: `${MARKETING_BASE_URL}/features`,
     build: () => ({
-      count: MUNIMJI_CAPABILITIES.length,
+      count: AI_ASSISTANT_CAPABILITIES.length,
       data: {
         businessAreas: BUSINESS_AREAS,
-        capabilities: MUNIMJI_CAPABILITIES,
+        capabilities: AI_ASSISTANT_CAPABILITIES,
         autonomyLegend: AUTONOMY_LEGEND,
         meta: CAPABILITY_KB_META,
       },
