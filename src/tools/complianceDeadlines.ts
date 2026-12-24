@@ -5,7 +5,7 @@ import type { Deadline, DeadlineFrequency } from '../data/complianceDeadlines.js
 
 export const complianceDeadlinesSchema = {
   country: z.enum(['IN', 'US', 'CA', 'GB', 'AU', 'AE', 'SG', 'NZ']).optional()
-    .describe('ISO country code. Filters to one country (IN, AU, GB, US, CA, SG, NZ covered today).'),
+    .describe('ISO country code. Filters to one country (IN, AU, GB, US, CA, SG, NZ, AE covered today).'),
   frequency: z.enum(['monthly', 'two-monthly', 'quarterly', 'half-yearly', 'annual', 'per-event']).optional()
     .describe('Filing cadence. Useful for "what are my monthly returns" style queries.'),
   form: z.string().min(2).max(60).optional()
