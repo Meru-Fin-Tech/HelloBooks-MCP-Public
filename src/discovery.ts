@@ -214,7 +214,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'compliance_deadlines',
     title: 'Statutory filing deadlines',
     summary:
-      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST).',
+      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A), AE (VAT 201).',
     category: 'compliance',
     marketingUrl: `${MARKETING_BASE_URL}/global`,
   },

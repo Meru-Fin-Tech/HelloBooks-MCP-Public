@@ -428,25 +428,25 @@ export const COMPLIANCE_DEADLINES: Deadline[] = [
   {
     id: 'ae-vat-201',
     country: 'AE',
-    form: 'VAT 201 (quarterly filer)',
+    form: 'VAT Return (VAT 201, quarterly filer)',
     authority: 'FTA (Federal Tax Authority)',
     frequency: 'quarterly',
     dueDay: 28,
     applicabilityNote:
       'VAT return (5% VAT), filed on form VAT 201 via the FTA EmaraTax portal. Return and payment are both due by the 28th day after the tax period ends (rolling to the next business day if the 28th is a weekend or UAE public holiday). A three-month tax period is the standard for businesses with annual turnover below AED 150 million. The FTA assigns the period on registration, so the quarter-end months are often staggered rather than calendar quarters — confirm the period dates on the registration certificate / in EmaraTax. A nil return is still required.',
-    source: 'https://tax.gov.ae/en/taxes/vat/vat.returns.aspx',
+    source: 'https://tax.gov.ae/en/taxes/Vat/vat.topics/filing.vat.returns.and.making.payments.aspx',
     lastReviewed: '2026-12-24',
   },
   {
     id: 'ae-vat-201-monthly',
     country: 'AE',
-    form: 'VAT 201 (monthly filer)',
+    form: 'VAT Return (VAT 201, monthly filer)',
     authority: 'FTA (Federal Tax Authority)',
     frequency: 'monthly',
     dueDay: 28,
     applicabilityNote:
-      'Monthly VAT 201 filing, assigned by the FTA to businesses with annual turnover of AED 150 million or more. Same 28th-day deadline and EmaraTax process as the quarterly return; a nil return is still required.',
-    source: 'https://tax.gov.ae/en/taxes/vat/vat.returns.aspx',
+      'Monthly VAT 201 filing, assigned by the FTA to businesses with annual turnover of AED 150 million or more. Return and payment are both due by the 28th day after the month ends (rolling to the next business day if the 28th is a weekend or UAE public holiday), filed via the FTA EmaraTax portal. Most businesses file quarterly instead — see the quarterly VAT 201 entry. A nil return is still required.',
+    source: 'https://tax.gov.ae/en/taxes/Vat/vat.topics/filing.vat.returns.and.making.payments.aspx',
     lastReviewed: '2026-12-24',
   },
 ];
