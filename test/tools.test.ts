@@ -43,6 +43,10 @@ process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 // Likewise pin articles to the baked catalog so list_articles counts are
 // deterministic and no test triggers a live sitemap fetch.
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
+// feature_search now also ranks HSN codes and the knowledge base; pin both to
+// their baked snapshots so the suite never fires a live fetch.
+process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
 test('list_plans returns all 9 tiers when unfiltered (incl. Invoicing and add-ons)', () => {
   const r = listPlans({});

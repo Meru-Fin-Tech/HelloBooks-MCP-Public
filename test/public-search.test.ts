@@ -10,8 +10,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// Keep the live pricing feed out of unit tests — same switch as tools.test.ts.
+// Keep every live feed out of unit tests — pricing, HSN and the KB all feed the
+// document index; without these the index build would fire background fetches.
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
 const { publicSearch, publicFetch } = await import('../src/tools/publicSearch.js');
 const { buildDocumentIndex, documentIdForHit } = await import(
@@ -163,7 +166,7 @@ test('a deadline cites the country hub and keeps the statutory source in the bod
 test('document ids are unique across sources', () => {
   const index = buildDocumentIndex();
   const sources = new Set([...index.keys()].map((id) => id.split(':')[0]));
-  // All nine catalog sources contribute (plans collapse per plan, not bullet).
+  // All eleven catalog sources contribute (plans collapse per plan, not bullet).
   for (const source of [
     'plan',
     'integration',
@@ -174,7 +177,30 @@ test('document ids are unique across sources', () => {
     'deadline',
     'payment-method',
     'article',
+    'hsn',
+    'knowledge-base',
   ]) {
     assert.ok(sources.has(source), `expected documents from ${source}`);
   }
+});
+
+test('an HSN code is searchable and fetchable with the GST rate in the body', () => {
+  // A goods-description query must surface an HSN document, and its id resolve.
+  const { results } = publicSearch({ query: 'mobile phone', limit: 20 });
+  const hit = results.find((r) => r.id.startsWith('hsn:'));
+  assert.ok(hit, 'expected an hsn: document for a goods-description query');
+  const doc = publicFetch({ id: hit.id });
+  assert.match(doc.url, /^https:\/\/hellobooks\.ai\/tools\/hsn-code-search/);
+  assert.match(doc.text, /GST rate: \d+%/);
+  assert.equal(doc.metadata.source, 'hsn');
+});
+
+test('a knowledge-base article is searchable and fetchable, cited at hellobooks.ai', () => {
+  const { results } = publicSearch({ query: 'record bulk bill payments' });
+  const hit = results.find((r) => r.id.startsWith('knowledge-base:'));
+  assert.ok(hit, 'expected a knowledge-base: document for a how-to query');
+  const doc = publicFetch({ id: hit.id });
+  // The citation-host guarantee holds even for a feed-supplied article url.
+  assert.match(doc.url, /^https:\/\/hellobooks\.ai\//);
+  assert.equal(doc.metadata.source, 'knowledge-base');
 });
