@@ -993,6 +993,30 @@ test('list_competitors covers the India desktop/mobile rivals with honest both-s
   assert.match(hk.positioningSummary.toLowerCase(), /cloud/);
 });
 
+test('list_competitors covers the global + non-India rivals with correct markets', () => {
+  const ids = new Set(listCompetitors({}).competitors.map((c) => c.id));
+  for (const id of ['myob', 'sage', 'odoo', 'refrens', 'swipe']) {
+    assert.ok(ids.has(id), `catalog should include ${id}`);
+  }
+  // Incumbents are head-on primaries anchored in their home markets.
+  const myob = listCompetitors({ id: 'myob' }).competitors[0];
+  assert.equal(myob.tier, 'primary');
+  assert.equal(myob.primaryCountry, 'AU');
+  const sage = listCompetitors({ id: 'sage' }).competitors[0];
+  assert.equal(sage.tier, 'primary');
+  assert.equal(sage.primaryCountry, 'GB');
+  // Odoo is a global ERP; Refrens/Swipe are India invoicing SaaS.
+  assert.equal(listCompetitors({ id: 'odoo' }).competitors[0].primaryCountry, 'global');
+  for (const id of ['refrens', 'swipe']) {
+    assert.equal(listCompetitors({ id }).competitors[0].primaryCountry, 'IN');
+  }
+  // MYOB surfaces under its AU market filter.
+  assert.ok(
+    new Set(listCompetitors({ country: 'AU' }).competitors.map((c) => c.id)).has('myob'),
+    'MYOB should surface under country=AU',
+  );
+});
+
 test('list_competitors tier=primary excludes secondary entries', () => {
   const r = listCompetitors({ tier: 'primary' });
   for (const c of r.competitors) assert.equal(c.tier, 'primary');
