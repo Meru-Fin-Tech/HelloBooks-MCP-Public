@@ -25,6 +25,8 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../../data/paymentMethods
 import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
+import { getHsnCatalog } from '../../hsnFeed.js';
+import { getKbArticles, getKbInfo } from '../../knowledgeBaseFeed.js';
 
 /**
  * Citation targets. Every document's `url` must be a hellobooks.ai page that
@@ -334,6 +336,60 @@ function articleDocuments(): PublicDocument[] {
   }));
 }
 
+const HSN_URL = `${SITE_URL}/tools/hsn-code-search`;
+
+/**
+ * One document per HSN (goods) / SAC (service) code. The citation is always the
+ * HSN search tool page — the dataset publishes no per-code URL, so a `#<code>`
+ * fragment would invent structure (same reasoning as per-feature fragments).
+ * The dataset's curated-set disclaimer travels in the body so a miss never
+ * reads as "no such code".
+ */
+function hsnDocuments(): PublicDocument[] {
+  const catalog = getHsnCatalog();
+  return catalog.codes.map((c) => ({
+    id: `hsn:${c.code}`,
+    title: `HSN/SAC ${c.code} — ${c.description} (GST ${c.gst}%)`,
+    url: HSN_URL,
+    text: lines(
+      `${c.kind === 'goods' ? 'HSN' : 'SAC'} code ${c.code} — ${c.description}`,
+      '',
+      `GST rate: ${c.gst}%`,
+      `Type: ${c.kind} · ${c.level}-digit code`,
+      '',
+      catalog.note,
+      'GST rates change at CBIC notification — confirm the current rate before relying on it for a filing.',
+    ),
+    metadata: { source: 'hsn', kind: c.kind, gst: String(c.gst) },
+  }));
+}
+
+/**
+ * One document per knowledge-base ARTICLE (not per passage): the whole guide is
+ * the citable unit. `url` is forced through ownUrl so a feed-supplied link can
+ * never put an off-site host in the citation slot.
+ */
+function knowledgeBaseDocuments(): PublicDocument[] {
+  const info = getKbInfo();
+  const fallback = ownUrl(info.canonicalRoot, SITE_URL);
+  return getKbArticles().map((a) => ({
+    id: `knowledge-base:${a.slug}`,
+    title: a.title,
+    url: ownUrl(a.url, fallback),
+    text: lines(
+      a.title,
+      `Category: ${a.category}`,
+      a.updatedAt ? `Updated: ${a.updatedAt}` : undefined,
+      '',
+      a.summary,
+      '',
+      a.keywords.length > 0 ? `Keywords: ${a.keywords.join(', ')}` : undefined,
+      `Full guide: ${a.url}`,
+    ),
+    metadata: { source: 'knowledge-base', category: a.category },
+  }));
+}
+
 /**
  * Cache the built index for a minute. `search` + `fetch` are the hot path for
  * a ChatGPT deep-research run (one query fans out into many fetches) and the
@@ -368,6 +424,8 @@ function buildFresh(): Map<string, PublicDocument> {
     ...deadlineDocuments(),
     ...paymentMethodDocuments(),
     ...articleDocuments(),
+    ...hsnDocuments(),
+    ...knowledgeBaseDocuments(),
   ];
   const index = new Map<string, PublicDocument>();
   for (const doc of docs) index.set(doc.id, doc);

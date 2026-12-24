@@ -8,6 +8,9 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../data/paymentMethods.js
 import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
+import { getHsnCatalog } from '../hsnFeed.js';
+import { getKbArticles, getKbPassages } from '../knowledgeBaseFeed.js';
+import type { HsnCode } from '../data/hsnCodes.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -49,7 +52,9 @@ export interface FeatureSearchHit {
     | 'deadline'
     | 'payment-method'
     | 'feature'
-    | 'article';
+    | 'article'
+    | 'hsn'
+    | 'knowledge-base';
   id: string;
   label: string;
   description: string;
@@ -274,8 +279,78 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+// HSN/SAC code scoring mirrors the dedicated search_hsn tool: a code match
+// (exact/prefix/substring) outranks a description match, so an exact code query
+// lands top. `q` is the whole lowercased query; `terms` are its words.
+function scoreHsn(row: HsnCode, q: string, terms: string[]): number {
+  let s = 0;
+  const code = row.code.toLowerCase();
+  if (code === q) s += 100;
+  else if (code.startsWith(q)) s += 40;
+  else if (code.includes(q)) s += 10;
+
+  const desc = row.description.toLowerCase();
+  let descHits = 0;
+  for (const t of terms) {
+    if (t && desc.includes(t.toLowerCase())) descHits += 1;
+  }
+  if (terms.length > 0 && descHits === terms.length) s += 15 + descHits * 3;
+  else if (descHits > 0) s += descHits * 2;
+  return s;
+}
+
+function searchHsnCodes(q: string, terms: string[]): FeatureSearchHit[] {
+  const hits: FeatureSearchHit[] = [];
+  for (const row of getHsnCatalog().codes) {
+    const s = scoreHsn(row, q, terms);
+    if (s <= 0) continue;
+    hits.push({
+      source: 'hsn',
+      id: row.code,
+      label: `HSN/SAC ${row.code} — ${row.description}`,
+      description: `GST ${row.gst}% · ${row.kind}`,
+      context: row.kind === 'goods' ? 'HSN (goods)' : 'SAC (service)',
+      url: 'https://hellobooks.ai/tools/hsn-code-search',
+      score: s,
+    });
+  }
+  return hits;
+}
+
+// Knowledge-base ranking runs at ARTICLE granularity (one hit per article, so
+// `search`/`fetch` cite the whole guide), but folds in the best passage score
+// for that article when the live feed has supplied passages — article summaries
+// alone (the baked snapshot) keep recall sane when offline.
+function searchKnowledgeBase(terms: string[]): FeatureSearchHit[] {
+  const bestPassage = new Map<string, number>();
+  for (const p of getKbPassages()) {
+    const s = score(`${p.title} ${p.heading}`, terms) * 3 + score(p.text, terms);
+    if (s <= 0) continue;
+    if (s > (bestPassage.get(p.slug) ?? 0)) bestPassage.set(p.slug, s);
+  }
+  const hits: FeatureSearchHit[] = [];
+  for (const a of getKbArticles()) {
+    const base =
+      score(a.title, terms) * 3 +
+      score(`${a.summary} ${a.keywords.join(' ')} ${a.category}`, terms);
+    const s = base + (bestPassage.get(a.slug) ?? 0);
+    if (s <= 0) continue;
+    hits.push({
+      source: 'knowledge-base',
+      id: a.slug,
+      label: a.title,
+      description: a.summary,
+      context: a.category,
+      url: a.url,
+      score: s,
+    });
+  }
+  return hits;
+}
+
 export function featureSearch(args: FeatureSearchArgs) {
   const limit = args.limit ?? 20;
+  const q = args.query.trim().toLowerCase();
   const terms = args.query.trim().split(/\s+/).filter(Boolean);
   const hits: FeatureSearchHit[] = [
     ...searchPlans(terms),
@@ -287,6 +362,8 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
+    ...searchHsnCodes(q, terms),
+    ...searchKnowledgeBase(terms),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {
