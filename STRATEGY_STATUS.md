@@ -2,7 +2,7 @@
 
 Audit of all 115 strategies in `HelloBooks-MCP-Strategy.xlsx`, refreshed 2026-11-18 (after merging the 1.6.0 wave, SDK 1.32.2, and the quality/To-do batches to `main`).
 
-> **"Shipped" = merged to `main` and tested, not yet deployed.** The live server at agents.hellobooks.ai is still 1.5.0 until the 1.6.0 Jenkins deploy runs.
+> **Live status (verified 2026-12-24):** `https://agents.hellobooks.ai/catalog.json` reports **`1.10.0`** (matching `main`). Remaining items below are either in open PRs, in-repo backlog, or external ops/account blockers.
 
 | Status | Count | Meaning |
 |---|---|---|

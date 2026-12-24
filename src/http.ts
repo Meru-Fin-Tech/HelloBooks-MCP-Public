@@ -43,6 +43,7 @@ import {
   generateLlmsTxt,
   generateLlmsFullTxt,
   generateMcpDiscovery,
+  generateMcpServerCard,
   generateSecurityTxt,
   generateOpenApi,
   generateRobotsTxt,
@@ -285,6 +286,7 @@ app.get('/info', (_req, res) => {
       agent_card: '/.well-known/agent.json',
       ai_plugin: '/.well-known/ai-plugin.json',
       mcp: '/.well-known/mcp.json',
+      mcp_server_card: '/.well-known/mcp/server-card.json',
       security_txt: '/.well-known/security.txt',
       openapi: '/openapi.json',
       llms_txt: '/llms.txt',
@@ -337,6 +339,7 @@ app.get('/changelog.json', (_req, res) => sendJson(res, generateChangelogJson())
 app.get('/.well-known/agent.json', (_req, res) => sendJson(res, generateAgentCard()));
 app.get('/.well-known/ai-plugin.json', (_req, res) => sendJson(res, generateAiPluginManifest()));
 app.get('/.well-known/mcp.json', (_req, res) => sendJson(res, generateMcpDiscovery()));
+app.get('/.well-known/mcp/server-card.json', (_req, res) => sendJson(res, generateMcpServerCard()));
 app.get('/.well-known/security.txt', (_req, res) => sendText(res, generateSecurityTxt(), 'text/plain; charset=utf-8'));
 app.get('/security.txt', (_req, res) => sendText(res, generateSecurityTxt(), 'text/plain; charset=utf-8'));
 

@@ -683,6 +683,53 @@ export function generateMcpDiscovery(): Record<string, unknown> {
 }
 
 /**
+ * MCP Server Card (SEP-1649) at /.well-known/mcp/server-card.json.
+ * Derived from SERVER_VERSION and TOOL_CATALOG so it cannot drift out of sync
+ * with the live /mcp surface (unlike a hand-maintained marketing mirror).
+ */
+export function generateMcpServerCard(): Record<string, unknown> {
+  const baseUrl = getBaseUrl();
+  return {
+    $schema:
+      'https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/schema/draft/server-card.json',
+    serverInfo: {
+      name: SERVER_NAME,
+      title: 'HelloBooks Public MCP',
+      version: SERVER_VERSION,
+    },
+    description:
+      'Public read-only Model Context Protocol server for HelloBooks (AI-native accounting & bookkeeping SaaS). Exposes plan pricing, integrations, country support, compliance frameworks, statutory deadlines, local payment methods, competitor positioning, feature catalog, published articles, product videos, and forensic ledger analyzers. No authentication required.',
+    endpoint: `${baseUrl}/mcp`,
+    transport: {
+      type: 'streamable-http',
+      endpoint: `${baseUrl}/mcp`,
+    },
+    protocolVersion: '2025-06-18',
+    capabilities: {
+      tools: { listChanged: false },
+      resources: {},
+      prompts: {},
+    },
+    tools: TOOL_CATALOG.map((t) => ({ name: t.name, description: t.summary })),
+    authentication: { required: false },
+    documentationUrl: `${MARKETING_BASE_URL}/mcp`,
+    provider: {
+      name: 'HelloBooks',
+      url: MARKETING_BASE_URL,
+      email: CONTACT_EMAIL,
+    },
+    relatedResources: [
+      `${baseUrl}/.well-known/agent.json`,
+      `${baseUrl}/.well-known/mcp.json`,
+      `${baseUrl}/catalog.json`,
+      `${baseUrl}/llms.txt`,
+      `${MARKETING_BASE_URL}/.well-known/agent.json`,
+      `${MARKETING_BASE_URL}/llms.txt`,
+    ],
+  };
+}
+
+/**
  * Minimal OpenAPI 3.1 — describes /mcp as a single POST endpoint accepting
  * MCP JSON-RPC envelopes. Bots that consume OpenAPI for capability discovery
  * (ChatGPT plugin store, several agent directories) get a valid spec; the
@@ -1071,6 +1118,7 @@ export function generateSitemap(feeds: readonly Pick<CatalogFeedDescriptor, 'slu
     { loc: `${baseUrl}/.well-known/agent.json`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/.well-known/ai-plugin.json`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/.well-known/mcp.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/.well-known/mcp/server-card.json`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/openapi.json`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/changelog.json`, changefreq: 'weekly', priority: '0.6' },
     { loc: `${baseUrl}/feed.xml`, changefreq: 'daily', priority: '0.6' },

@@ -28,6 +28,7 @@ import {
   generateLlmsFullTxt,
   generateSecurityTxt,
   generateMcpDiscovery,
+  generateMcpServerCard,
   generateOpenApi,
   generateRobotsTxt,
   generateRssFeed,
@@ -258,7 +259,8 @@ test('sitemap and llms.txt link every registered feed exactly once on each host'
       const xml = generateSitemap(CATALOG_FEEDS);
       const text = generateLlmsTxt(CATALOG_FEEDS);
       const locations = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
-      assert.equal(locations.length, 16 + CATALOG_FEEDS.length);
+      assert.equal(locations.length, 17 + CATALOG_FEEDS.length);
+      assert.ok(locations.includes(`${baseUrl}/.well-known/mcp/server-card.json`));
       for (const path of ['/apis', '/accountants', '/api/catalog.json', '/api/accountants.json', '/api/developer-reference.json']) {
         assert.ok(locations.includes(`${baseUrl}${path}`));
         assert.ok(text.includes(`${baseUrl}${path}`));
@@ -299,6 +301,22 @@ test('generateRssFeed is valid RSS 2.0 with at least one <item>', () => {
   assert.match(xml, /agents\.hellobooks\.ai\/feed\.xml/);
 });
 
+test('generateMcpServerCard returns a SEP-1649 card aligned with TOOL_CATALOG and SERVER_VERSION', () => {
+  const card = generateMcpServerCard();
+  const info = card.serverInfo as { name: string; version: string };
+  assert.equal(info.name, 'hellobooks-public');
+  assert.ok(info.version, 'serverInfo.version required');
+  assert.match(String(card.endpoint), /\/mcp$/);
+  const transport = card.transport as { type: string; endpoint: string };
+  assert.equal(transport.type, 'streamable-http');
+  assert.equal(transport.endpoint, card.endpoint);
+  const auth = card.authentication as { required: boolean };
+  assert.equal(auth.required, false);
+  const tools = card.tools as { name: string; description: string }[];
+  assert.equal(tools.length, TOOL_CATALOG.length);
+  assert.deepEqual(tools.map((t) => t.name), TOOL_CATALOG.map((t) => t.name));
+});
+
 test('every generator honors HELLOBOOKS_MCP_BASE_URL env override', () => {
   process.env.HELLOBOOKS_MCP_BASE_URL = 'https://staging.example.com';
   try {
@@ -311,6 +329,7 @@ test('every generator honors HELLOBOOKS_MCP_BASE_URL env override', () => {
     assert.match(String((generateAgentCard() as { url: string }).url), /staging\.example\.com\/mcp/);
     assert.match(String(((generateAiPluginManifest() as { api: { url: string } }).api).url), /staging\.example\.com/);
     assert.match(String((generateMcpDiscovery() as { endpoint: string }).endpoint), /staging\.example\.com\/mcp/);
+    assert.match(String((generateMcpServerCard() as { endpoint: string }).endpoint), /staging\.example\.com\/mcp/);
     assert.match(String(((generateOpenApi() as { servers: { url: string }[] }).servers)[0].url), /staging\.example\.com/);
   } finally {
     delete process.env.HELLOBOOKS_MCP_BASE_URL;
