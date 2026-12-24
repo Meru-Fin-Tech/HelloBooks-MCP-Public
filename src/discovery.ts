@@ -89,6 +89,15 @@ export interface ToolMeta {
   marketingUrl: string;
 }
 
+/**
+ * Deprecated tool aliases: still registered on the server so existing
+ * integrations keep working, but intentionally omitted from every public
+ * discovery surface (TOOL_CATALOG, catalog.json, llms.txt, /api/catalog.json)
+ * so new callers use the current name.
+ *   how_munimji_helps -> how_ai_assistant_helps  ("Munimji" brand retired)
+ */
+export const DEPRECATED_TOOL_ALIASES: ReadonlySet<string> = new Set(['how_munimji_helps']);
+
 export const TOOL_CATALOG: readonly ToolMeta[] = [
   {
     name: 'list_plans',
@@ -307,10 +316,10 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}/bookkeeping-services`,
   },
   {
-    name: 'how_munimji_helps',
-    title: 'How HelloBooks & Munimji help your business',
+    name: 'how_ai_assistant_helps',
+    title: 'How HelloBooks & its AI assistant help your business',
     summary:
-      'Describe your business in your own words and get a mapped capability answer — which HelloBooks software features fit, and what the Munimji AI does on its own (autonomous) vs with your one-click approval (e.g. AI categorization, document OCR, find-and-match, invoicing by chat). Spans setup, sales, purchases, banking, tax, reports, inventory, payroll, and multi-entity.',
+      'Describe your business in your own words and get a mapped capability answer — which HelloBooks software features fit, and what the AI assistant does on its own (autonomous) vs with your one-click approval (e.g. AI categorization, document OCR, find-and-match, invoicing by chat). Spans setup, sales, purchases, banking, tax, reports, inventory, payroll, and multi-entity.',
     category: 'features',
     marketingUrl: `${MARKETING_BASE_URL}/features`,
   },
@@ -356,7 +365,7 @@ const RESOURCE_CATALOG = [
   { uri: 'hellobooks://about', name: 'About HelloBooks', mimeType: 'text/markdown' },
   { uri: 'hellobooks://changelog', name: 'HelloBooks Changelog', mimeType: 'application/json' },
   { uri: 'hellobooks://feature-catalog', name: 'HelloBooks Feature Catalog', mimeType: 'application/json' },
-  { uri: 'hellobooks://capabilities', name: 'HelloBooks Munimji Capability Knowledge Base', mimeType: 'application/json' },
+  { uri: 'hellobooks://capabilities', name: 'HelloBooks AI Assistant Capability Knowledge Base', mimeType: 'application/json' },
   { uri: 'hellobooks://comparison/quickbooks', name: 'HelloBooks vs QuickBooks', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/xero', name: 'HelloBooks vs Xero', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/zoho-books', name: 'HelloBooks vs Zoho Books', mimeType: 'text/markdown' },

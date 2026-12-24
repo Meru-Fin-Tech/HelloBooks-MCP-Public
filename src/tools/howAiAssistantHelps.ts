@@ -4,19 +4,19 @@ import type { Feature } from '../data/features.js';
 import {
   AUTONOMY_LEGEND,
   BUSINESS_AREAS,
-  MUNIMJI_CAPABILITIES,
+  AI_ASSISTANT_CAPABILITIES,
   CAPABILITY_KB_META,
 } from '../data/capabilities.js';
 import type {
   AutonomyLevel,
   BusinessAreaKey,
-  MunimjiCapability,
+  AiAssistantCapability,
 } from '../data/capabilities.js';
 
 const AREA_KEYS: BusinessAreaKey[] = BUSINESS_AREAS.map((a) => a.key);
 const AUTONOMY_LEVELS: AutonomyLevel[] = ['autonomous', 'approval', 'assist', 'manual'];
 
-export const howMunimjiHelpsSchema = {
+export const howAiAssistantHelpsSchema = {
   businessDescription: z.string().min(3).max(2000).optional()
     .describe(
       'Optional. The user describes their business and operations in their ' +
@@ -29,14 +29,14 @@ export const howMunimjiHelpsSchema = {
     .describe('Optional. Narrow to one business-operation area.'),
   autonomy: z.enum(AUTONOMY_LEVELS as [AutonomyLevel, ...AutonomyLevel[]]).optional()
     .describe(
-      'Optional. Filter Munimji capabilities by who does the work: ' +
-      '`autonomous` (Munimji does it alone), `approval` (Munimji prepares, ' +
+      'Optional. Filter the AI assistant capabilities by who does the work: ' +
+      '`autonomous` (the AI assistant does it alone), `approval` (the AI assistant prepares, ' +
       'you approve before it posts), `assist` (co-pilot), `manual` ' +
       '(software feature you run yourself).',
     ),
 };
 
-export interface HowMunimjiHelpsArgs {
+export interface HowAiAssistantHelpsArgs {
   businessDescription?: string;
   area?: BusinessAreaKey;
   autonomy?: AutonomyLevel;
@@ -70,7 +70,7 @@ function linkFeatures(keys: string[]): LinkedFeature[] {
   return linked;
 }
 
-function enrich(c: MunimjiCapability) {
+function enrich(c: AiAssistantCapability) {
   return {
     key: c.key,
     title: c.title,
@@ -85,18 +85,18 @@ function enrich(c: MunimjiCapability) {
 }
 
 const GUIDANCE =
-  'You are answering "how can HelloBooks and Munimji (the in-app AI) help my ' +
+  'You are answering "how can HelloBooks and its in-app AI assistant help my ' +
   'business?". Read `businessDescription`, identify the operations it implies, ' +
   'then walk the user through the matching `areas` and `capabilities`. For each ' +
   'relevant capability, tell them plainly: what the HelloBooks software does, ' +
-  'and what Munimji does — on its own (`autonomous`), with their one-click ' +
+  'and what the AI assistant does — on its own (`autonomous`), with their one-click ' +
   'approval (`approval`), or as a co-pilot (`assist`). Emphasise that the AI ' +
   'never posts to their ledger without approval. For the full software feature ' +
   'list beyond the AI layer, call `list_features`; for pricing/tiers, ' +
   '`list_plans`. Do not invent capabilities not present in this response.';
 
-export function howMunimjiHelps(args: HowMunimjiHelpsArgs) {
-  let capabilities = MUNIMJI_CAPABILITIES;
+export function howAiAssistantHelps(args: HowAiAssistantHelpsArgs) {
+  let capabilities = AI_ASSISTANT_CAPABILITIES;
   if (args.area)     capabilities = capabilities.filter((c) => c.area === args.area);
   if (args.autonomy) capabilities = capabilities.filter((c) => c.autonomy === args.autonomy);
 

@@ -9,7 +9,7 @@ import {
 import {
   AUTONOMY_LEGEND,
   BUSINESS_AREAS,
-  MUNIMJI_CAPABILITIES,
+  AI_ASSISTANT_CAPABILITIES,
   CAPABILITY_KB_META,
 } from '../data/capabilities.js';
 
@@ -54,8 +54,8 @@ export const RESOURCES: ResourceDescriptor[] = [
   },
   {
     uri: 'hellobooks://capabilities',
-    name: 'HelloBooks Munimji Capability Knowledge Base',
-    description: 'The live "what can HelloBooks + the Munimji AI do for my business?" knowledge base: 10 business-operation areas, the AI-autonomy layer (autonomous / approval / assist / manual — what Munimji does on its own vs with your one-click approval), and links into the feature catalog. Same data the how_munimji_helps tool returns. The AI never posts to the ledger without approval.',
+    name: 'HelloBooks AI Assistant Capability Knowledge Base',
+    description: 'The live "what can HelloBooks + the AI assistant do for my business?" knowledge base: 10 business-operation areas, the AI-autonomy layer (autonomous / approval / assist / manual — what the AI assistant does on its own vs with your one-click approval), and links into the feature catalog. Same data the how_ai_assistant_helps tool returns. The AI never posts to the ledger without approval.',
     mimeType: 'application/json',
   },
   ...COMPARISON_RESOURCES,
@@ -148,8 +148,8 @@ export function readResource(uri: string): { contents: { uri: string; mimeType: 
               ...CAPABILITY_KB_META,
               autonomyLegend: AUTONOMY_LEGEND,
               areas: BUSINESS_AREAS,
-              capabilities: MUNIMJI_CAPABILITIES,
-              capabilityCount: MUNIMJI_CAPABILITIES.length,
+              capabilities: AI_ASSISTANT_CAPABILITIES,
+              capabilityCount: AI_ASSISTANT_CAPABILITIES.length,
               areaCount: BUSINESS_AREAS.length,
             },
             null,

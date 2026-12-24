@@ -99,8 +99,8 @@ import { listTaxRates, listTaxRatesSchema } from './tools/listTaxRates.js';
 export { listTaxRates } from './tools/listTaxRates.js';
 import { lookupTaxRate, lookupTaxRateSchema } from './tools/lookupTaxRate.js';
 export { lookupTaxRate } from './tools/lookupTaxRate.js';
-import { howMunimjiHelps, howMunimjiHelpsSchema } from './tools/howMunimjiHelps.js';
-export { howMunimjiHelps } from './tools/howMunimjiHelps.js';
+import { howAiAssistantHelps, howAiAssistantHelpsSchema } from './tools/howAiAssistantHelps.js';
+export { howAiAssistantHelps } from './tools/howAiAssistantHelps.js';
 import {
   publicSearch,
   publicFetch,
@@ -689,12 +689,26 @@ export function createServer(): McpServer {
   );
 
   server.tool(
-    'how_munimji_helps',
-    'Explain how HelloBooks and Munimji (the in-app AI assistant) help a specific business — given a free-text description of the user\'s own operations. Returns a curated capability knowledge base: business-operation areas (sales, purchases, banking, tax, reports, inventory, payroll, multi-entity, setup), and for each AI capability WHO does the work — `autonomous` (Munimji does it on its own, e.g. OCR extraction, running reports), `approval` (Munimji prepares the entry and you one-click approve before it posts to the ledger, e.g. AI categorization, find-and-match, creating invoices/bills by chat), `assist` (co-pilot, e.g. guided onboarding, voice), or `manual` (a software feature you run yourself). Each capability links to the backing software features. Use this when a user describes their business and asks "how can HelloBooks help me?", "what can the AI do for my shop/practice/agency?", or "what can Munimji do on its own vs what do I approve?". Pass their description in `businessDescription`; optionally filter by `area` or `autonomy`. The AI never posts to a ledger without approval. For the full software catalog call list_features; for pricing call list_plans.',
-    howMunimjiHelpsSchema,
+    'how_ai_assistant_helps',
+    'Explain how HelloBooks and its in-app AI assistant help a specific business — given a free-text description of the user\'s own operations. Returns a curated capability knowledge base: business-operation areas (sales, purchases, banking, tax, reports, inventory, payroll, multi-entity, setup), and for each AI capability WHO does the work — `autonomous` (the AI assistant does it on its own, e.g. OCR extraction, running reports), `approval` (the AI assistant prepares the entry and you one-click approve before it posts to the ledger, e.g. AI categorization, find-and-match, creating invoices/bills by chat), `assist` (co-pilot, e.g. guided onboarding, voice), or `manual` (a software feature you run yourself). Each capability links to the backing software features. Use this when a user describes their business and asks "how can HelloBooks help me?", "what can the AI do for my shop/practice/agency?", or "what can the AI assistant do on its own vs what do I approve?". Pass their description in `businessDescription`; optionally filter by `area` or `autonomy`. The AI never posts to a ledger without approval. For the full software catalog call list_features; for pricing call list_plans.',
+    howAiAssistantHelpsSchema,
     READ_ONLY,
     async (args, extra) =>
-      runTool('how_munimji_helps', args, extra, () => howMunimjiHelps(args)),
+      runTool('how_ai_assistant_helps', args, extra, () => howAiAssistantHelps(args)),
+  );
+
+  // Backward-compatible alias. `how_munimji_helps` was the original name of the
+  // tool above; agents may still call it. It is intentionally NOT advertised in
+  // the discovery catalog (TOOL_CATALOG) — new callers should use
+  // `how_ai_assistant_helps` — but it stays registered so existing integrations
+  // do not break. Same schema, same handler.
+  server.tool(
+    'how_munimji_helps',
+    'Deprecated alias of `how_ai_assistant_helps` — kept so existing integrations keep working. Prefer `how_ai_assistant_helps`. Explains how HelloBooks and its in-app AI assistant help a specific business, with per-capability autonomy (`autonomous` / `approval` / `assist` / `manual`) mapped to the backing software features.',
+    howAiAssistantHelpsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('how_munimji_helps', args, extra, () => howAiAssistantHelps(args)),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────
