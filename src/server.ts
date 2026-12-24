@@ -475,7 +475,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_competitors',
-    'Return competitor positioning entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally) with where HelloBooks wins, where the competitor wins, and pricing notes. Optional country, tier (primary / secondary), and id filters.',
+    'Return competitor positioning entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally, India desktop/mobile rivals Vyapar / BUSY / Marg / HisabKitab, and managed-service / AI-native rivals) with where HelloBooks wins, where the competitor wins, and pricing notes. Optional country, tier (primary / secondary), and id filters.',
     listCompetitorsSchema,
     READ_ONLY,
     async (args, extra) =>
