@@ -1,5 +1,7 @@
 # HelloBooks Public MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-meru-fin-tech-hellobooks-mcp-public-e8629f1b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-meru-fin-tech-hellobooks-mcp-public-e8629f1b)
+
 A public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server
 that lets AI agents answer questions about HelloBooks accurately — pricing, integrations,
 country support, compliance frameworks — instead of relying on stale web snippets.
