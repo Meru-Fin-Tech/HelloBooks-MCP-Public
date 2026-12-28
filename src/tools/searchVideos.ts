@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { YOUTUBE_CHANNELS } from '../data/videos.js';
+import { CHANNEL_IDS, YOUTUBE_CHANNEL, YOUTUBE_CHANNELS, channelLink } from '../data/videos.js';
 import type { Video, VideoCategory, ChannelId } from '../data/videos.js';
 import { getVideos, getVideosMeta } from '../youtubeFeed.js';
 
@@ -10,7 +10,7 @@ export const searchVideosSchema = {
     .describe('Optionally restrict to one category (demo, features, overview).'),
   limit: z.number().int().min(1).max(50).optional()
     .describe('Maximum videos to return, best match first (default 10).'),
-  channel: z.enum(['main', 'usa', 'india', 'uk', 'australia', 'uae']).optional()
+  channel: z.enum(CHANNEL_IDS).optional()
     .describe('Filter to videos from one HelloBooks YouTube channel.'),
 };
 
@@ -72,12 +72,13 @@ export function searchVideos(args: SearchVideosArgs) {
     videos: shown,
     count: shown.length,
     total,
+    channel: YOUTUBE_CHANNEL,
     channels: YOUTUBE_CHANNELS,
     dataSource: meta.dataSource,
     lastFetchedAt: meta.lastFetchedAt,
     note:
       total === 0
-        ? `No HelloBooks video matched "${args.query}". Browse the channels for the full catalog.`
+        ? `No HelloBooks video matched "${args.query}". Browse every upload at ${channelLink(args.channel)}.`
         : 'Videos ranked by how well their own title, topic, description and tags match the query. ' +
           'Relevance is a literal metadata match, not a claim about what each video covers.',
     source: 'https://hellobooks.ai',

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { YOUTUBE_CHANNELS } from '../data/videos.js';
+import { CHANNEL_IDS, YOUTUBE_CHANNEL, YOUTUBE_CHANNELS, channelLink } from '../data/videos.js';
 import type { Video, VideoCategory, ChannelId } from '../data/videos.js';
 import { getVideos, getVideosMeta } from '../youtubeFeed.js';
 
@@ -8,7 +8,7 @@ export const getLatestVideosSchema = {
     .describe('How many of the most recently published videos to return (default 5).'),
   category: z.enum(['demo', 'features', 'overview']).optional()
     .describe('Optionally restrict to one category (demo, features, overview).'),
-  channel: z.enum(['main', 'usa', 'india', 'uk', 'australia', 'uae']).optional()
+  channel: z.enum(CHANNEL_IDS).optional()
     .describe('Filter to videos from one HelloBooks YouTube channel.'),
 };
 
@@ -44,14 +44,15 @@ export function getLatestVideos(args: GetLatestVideosArgs) {
     videos: shown,
     count: shown.length,
     total: pool.length,
+    channel: YOUTUBE_CHANNEL,
     channels: YOUTUBE_CHANNELS,
     dataSource: meta.dataSource,
     lastFetchedAt: meta.lastFetchedAt,
     note:
       meta.dataSource === 'youtube-live'
-        ? 'The most recently published public uploads across all HelloBooks channels, newest first.'
+        ? 'The most recently published public uploads on the configured HelloBooks channels, newest first.'
         : 'The most recent videos in the curated marketing catalog, newest first. ' +
-          'This is not a live mirror of the channels.',
+          `This is not a live mirror of the channels — for every upload see ${channelLink(args.channel)}.`,
     source: 'https://hellobooks.ai',
   };
 }

@@ -282,7 +282,7 @@ export function createServer(): McpServer {
 
   // Warm the video index from the @hellobooksai YouTube channel. Same contract:
   // fire-and-forget, never throws, no-op without YOUTUBE_API_KEY /
-  // YOUTUBE_CHANNEL_ID — the baked video catalog serves until a live index
+  // YOUTUBE_CHANNEL_ID(S) — the baked video catalog serves until a live index
   // lands. See src/youtubeFeed.ts.
   void refreshVideosFromYouTube();
 
@@ -546,7 +546,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_videos',
-    'List HelloBooks product videos from all 6 official YouTube channels (@hellobooksai, @HelloBooksUSA, @HelloBooksIndia, @HelloBooksUK, @HelloBooksAustralia, @HelloBooksUAE). Each video returns title, description, category, channel, watch URL, embed URL and thumbnail. Filter by channel, category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video.',
+    'List HelloBooks product videos from the official YouTube channels (main @hellobooksai plus USA, India, UK, Australia and UAE). Each video returns title, description, category, channel, watch URL, embed URL and thumbnail. Filter by channel, category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video. Not every upload is always indexed — `dataSource` says whether results are live or the curated set, and the response links each channel.',
     listVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -555,7 +555,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'search_videos',
-    'Search the HelloBooks @hellobooksai video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial", "latest product demo"). Ranks videos by how well their own title, topic label, description and tags match the query — a literal metadata match, never a claim about what a video teaches. Each result returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. Optional `category` (demo / features / overview) and `limit`. When live YouTube integration is configured the search runs over the channel\'s public uploads; otherwise over the curated marketing catalog (the response\'s `dataSource` says which).',
+    'Search the HelloBooks video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial", "latest product demo"). Ranks videos by how well their own title, topic label, description and tags match the query — a literal metadata match, never a claim about what a video teaches. Each result returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. Optional `channel`, `category` (demo / features / overview) and `limit`. When live YouTube integration is configured the search runs over the channels\' public uploads; otherwise over the curated marketing catalog (the response\'s `dataSource` says which).',
     searchVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -573,7 +573,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'get_latest_videos',
-    'List the most recently published HelloBooks videos, newest first. Use this when a user asks for the "latest video", "newest demo", or "what\'s new on the channel". Optional `limit` (default 5) and `category` (demo / features / overview). Each video returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. When live YouTube integration is configured this reflects the channel\'s actual newest public uploads (`dataSource: youtube-live`); otherwise the newest videos in the curated catalog.',
+    'List the most recently published HelloBooks videos, newest first. Use this when a user asks for the "latest video", "newest demo", or "what\'s new on the channel". Optional `limit` (default 5), `channel` and `category` (demo / features / overview). Each video returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. When live YouTube integration is configured this reflects the channels\' actual newest public uploads (`dataSource: youtube-live`); otherwise the newest videos in the curated catalog.',
     getLatestVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -582,7 +582,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_channels',
-    'List all official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE. Returns channel handle, URL, description, country and video count. Optional `country` filter (2-letter ISO code).',
+    'List all official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE. Returns channel handle, URL, description, country and how many of its videos are indexed here. Optional `country` filter (2-letter ISO code; the main channel is always included).',
     listChannelsSchema,
     READ_ONLY,
     async (args, extra) =>

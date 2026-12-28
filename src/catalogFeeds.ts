@@ -51,7 +51,7 @@ import {
 } from './data/capabilities.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from './data/paymentMethods.js';
 import { getArticles } from './articlesFeed.js';
-import { YOUTUBE_CHANNELS } from './data/videos.js';
+import { YOUTUBE_CHANNEL, YOUTUBE_CHANNELS } from './data/videos.js';
 import { getVideos, getVideosMeta } from './youtubeFeed.js';
 import { servicesCatalog } from './tools/listServices.js';
 
@@ -222,14 +222,14 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
     slug: 'videos',
     title: 'Product videos',
     description:
-      'HelloBooks product videos and the official @hellobooksai YouTube channel link.',
+      'HelloBooks product videos and links to the official HelloBooks YouTube channels.',
     marketingUrl: `${MARKETING_BASE_URL}`,
     build: () => {
       const videos = getVideos();
       const meta = getVideosMeta();
       return {
         count: videos.length,
-        data: { videos, channels: YOUTUBE_CHANNELS, dataSource: meta.dataSource },
+        data: { videos, channel: YOUTUBE_CHANNEL, channels: YOUTUBE_CHANNELS, dataSource: meta.dataSource },
       };
     },
   },
