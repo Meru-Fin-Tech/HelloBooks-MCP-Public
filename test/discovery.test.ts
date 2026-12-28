@@ -15,7 +15,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG_FEEDS } from '../src/catalogFeeds.js';
-import { CHANGELOG } from '../src/data/about.js';
+import { ABOUT_MARKDOWN, CHANGELOG } from '../src/data/about.js';
 
 import {
   TOOL_CATALOG,
@@ -316,4 +316,15 @@ test('every generator honors HELLOBOOKS_MCP_BASE_URL env override', () => {
   } finally {
     delete process.env.HELLOBOOKS_MCP_BASE_URL;
   }
+});
+
+test('landing page and pricing copy make only claims hellobooks.ai also makes', () => {
+  const copy = [generateLandingHtml(), generateLlmsTxt(), ABOUT_MARKDOWN].join('\n');
+  // The published lock is 12 months; SOC 2 is an attestation, not a certificate.
+  assert.doesNotMatch(copy, /2-year price lock|for 2 years/i);
+  assert.match(ABOUT_MARKDOWN, /12-month price lock/);
+  assert.doesNotMatch(copy, /SOC 2 Type II(<\/strong>)? certified/i);
+  // Telling people to run an unpublished package name invites someone else to claim it.
+  // Drop this once @hellobooks/mcp is on npm.
+  assert.doesNotMatch(copy, /npx @hellobooks\/mcp/);
 });

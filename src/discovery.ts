@@ -95,7 +95,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. A subscribed rate is locked for 12 months. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -111,7 +111,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'estimate_annual_cost',
     title: 'Estimate first-year cost',
     summary:
-      'Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. An estimate, not a quote.',
+      "Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. An estimate, not a quote.",
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -529,6 +529,13 @@ ${jsonLd}
     td code { font-size: .85em; }
     .pills a { display: inline-block; padding: .3rem .7rem; margin: .15rem .3rem .15rem 0; background: #f4f4f5; border-radius: 999px; text-decoration: none; color: #1a1a1a; font-size: .85rem; }
     .pills a:hover { background: #e4e4e7; }
+    .hero-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+    .hero-step { text-align: center; padding: 1.25rem 1rem; border-radius: 10px; background: #fafafa; border: 1px solid #e5e5e5; }
+    .hero-step .step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #1d4bc4; color: #fff; font-weight: 700; font-size: .85rem; margin-bottom: .5rem; }
+    .hero-step h3 { margin: 0 0 .35rem; font-size: 1rem; }
+    .hero-step p { margin: 0; color: #555; font-size: .85rem; line-height: 1.4; }
+    .social-proof { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 0; margin: 1rem 0; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5; }
+    @media (max-width: 600px) { .hero-steps { grid-template-columns: 1fr; } .social-proof { flex-direction: column; gap: .75rem; } }
     footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e5e5e5; color: #777; font-size: .85rem; }
   </style>
 </head>
@@ -545,7 +552,32 @@ ${jsonLd}
   </header>
   <main>
   <h1>HelloBooks Public MCP</h1>
+  <p class="lead" style="font-size:1.35rem;font-weight:600;color:#1d4bc4;margin-bottom:.25rem;">Talk to your books. Get your accounting done.</p>
   <p class="lead">Read-only Model Context Protocol server for AI agents. Exposes <strong>${TOOL_CATALOG.length} tools</strong> and <strong>${RESOURCE_CATALOG.length} resources</strong> so Claude, ChatGPT, Cursor, Perplexity and other agents can ground HelloBooks answers in authoritative product data instead of stale web snippets.</p>
+
+  <div class="hero-steps">
+    <div class="hero-step">
+      <span class="step-num">1</span>
+      <h3>Connect</h3>
+      <p>Link any of 11,000+ US banks through Plaid, or import bank statements.</p>
+    </div>
+    <div class="hero-step">
+      <span class="step-num">2</span>
+      <h3>Categorize</h3>
+      <p>AI auto-categorizes bank transactions with 95%+ accuracy and proposes matches to invoices &amp; bills.</p>
+    </div>
+    <div class="hero-step">
+      <span class="step-num">3</span>
+      <h3>Close</h3>
+      <p>Reconcile the period and close the month from entries the AI prepared and you approved.</p>
+    </div>
+  </div>
+
+  <div class="social-proof">
+    <span><strong>11,000+</strong> US banks through Plaid</span>
+    <span><strong>SOC 2 Type II</strong> attested</span>
+    <span><strong>187</strong> country hubs</span>
+  </div>
 
   <section class="developer-portal" aria-labelledby="developer-portal-title">
     <h2 id="developer-portal-title">Build with HelloBooks</h2>
@@ -566,7 +598,7 @@ ${jsonLd}
   <h2 id="quick-start">Quick start</h2>
   <p>Add the server to any MCP-compatible client over Streamable HTTP:</p>
   <pre><code>claude mcp add --transport http hellobooks ${baseUrl}/mcp</code></pre>
-  <p>Or for Cursor / Windsurf / Cline, point your MCP config at <code>${baseUrl}/mcp</code>.</p>
+  <p>For Cursor / Windsurf / Cline, point your MCP config at <code>${baseUrl}/mcp</code>.</p>
 
   <h2 id="tools-title">Tools</h2>
   <div class="tools-table" role="region" aria-labelledby="tools-title" tabindex="0">
@@ -592,6 +624,15 @@ ${toolRows}
     <a href="${baseUrl}/robots.txt">robots.txt</a>
   </div>
 
+  <h2>Trust &amp; security</h2>
+  <p><strong>SOC 2 Type II attested</strong> by an independent auditor each year. Data is encrypted with TLS 1.2+ in transit and 256-bit AES at rest. See the <a href="${MARKETING_BASE_URL}/trust-center">trust center</a>.</p>
+  <p>This public MCP endpoint is <strong>read-only</strong> and exposes no customer data. The authenticated MCP at <code>mcp.hellobooks.ai</code> is scoped by OAuth and requires explicit consent for every data category.</p>
+
+  <h2>Pricing &amp; access</h2>
+  <p><strong>Public MCP</strong> (this server) &mdash; free, no authentication required. Product info, plans, features, videos.</p>
+  <p><strong>Authenticated MCP and REST API</strong> &mdash; for a company&rsquo;s own books, with OAuth consent. API access is included from the Business plan. See the <a href="${DEVELOPER_DOCS_URL}">API docs</a>.</p>
+  <p>Plan prices, current offers and AI credit packs (paid plans only) are on the <a href="${MARKETING_BASE_URL}/pricing">pricing page</a>, and agents can call <code>list_plans</code> for live figures.</p>
+
   <h2>Source</h2>
   <p>Open source on GitHub: <a href="${GITHUB_REPO_URL}">${GITHUB_REPO_URL}</a></p>
   <p>Marketing site: <a href="${MARKETING_BASE_URL}/mcp">${MARKETING_BASE_URL}/mcp</a></p>
@@ -599,7 +640,7 @@ ${toolRows}
   </main>
 
   <footer>
-    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)}</p>
+    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)} &middot; SOC 2 Type II attested</p>
   </footer>
 </body>
 </html>
