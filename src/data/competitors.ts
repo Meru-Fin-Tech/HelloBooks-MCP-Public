@@ -12,8 +12,10 @@
  *   - marketing/strategy/45-Tally-Migration-Tool-Spec.md
  *
  * The India desktop/mobile rivals (Vyapar, BUSY, Marg, HisabKitab) are grounded
- * in each vendor's own public pricing/product pages, read 2026-12-24; figures
- * are date-stamped in `pricingNote` because India SMB pricing moves often.
+ * in each vendor's own public pricing/product pages, read 2026-12-24. MYOB,
+ * Odoo, Refrens and Swipe were read the same way on 2026-12-28. Sage's site
+ * could not be read, so its entry quotes no prices and its
+ * `pricingNote` says why. Figures are date-stamped because this pricing moves often.
  *
  * `whereTheyWin` is intentionally honest — agents that surface this data have
  * to be trustable. Hand-waving away real competitor strengths is what makes a
@@ -377,6 +379,161 @@ export const COMPETITORS: Competitor[] = [
     ],
     pricingNote: 'Read 2026-12-28 on hisabkitab.co, excluding 18% GST: free plan (1 company, 1 user, up to 50 invoices, 50 quotations and 50 purchase orders a year); Launch ₹2,999/yr (1 company, 2 users), Boost ₹4,999/yr (2 companies, 4 users), Advance ₹6,999/yr (4 companies, 5 users); CA plan ₹9,999/yr. For HelloBooks India prices call list_plans with country=IN; do not assume either product is cheaper.',
     publicUrl: 'https://hisabkitab.co',
+  },
+  {
+    id: 'myob',
+    name: 'MYOB',
+    primaryCountry: 'AU',
+    alsoIn: ['NZ'],
+    tier: 'primary',
+    segment: 'Australia / New Zealand accounting incumbent (cloud + desktop)',
+    positioningSummary:
+      'MYOB is a long-standing Australia and New Zealand accounting incumbent with a ' +
+      'cloud range (Solo / Business Lite / Pro) and the desktop-rooted AccountRight line, ' +
+      'strong on ANZ payroll (Single Touch Payroll), BAS and local compliance. It has been ' +
+      'adding AI across its plans, so AI alone is not the difference. HelloBooks competes on ' +
+      'multi-currency and multi-entity books without buying the top AccountRight plan, and on ' +
+      'a wider international + India statutory footprint, while MYOB wins on entrenched ANZ ' +
+      'payroll depth and accountant-channel familiarity.',
+    whereWeWin: [
+      'Multi-currency from the Pro plan and multi-entity on Business; MYOB offers both only on AccountRight Premier, its top plan',
+      'India statutory depth (GST, e-invoice, e-way bill, TDS/TCS), plus 6 priced markets beyond Australia and New Zealand',
+      'Consolidated P&L and balance sheet across entities with intercompany elimination, on the Business and Scale plans',
+      'No Windows software on any plan, with iOS and Android apps; MYOB says AccountRight Plus and Premier need a Windows download, though both can also be opened in a browser',
+      'Guided one-time migration from QuickBooks and Xero',
+    ],
+    whereTheyWin: [
+      'Deep ANZ payroll and compliance (STP Phase 2, superannuation, AU/NZ tax) battle-tested at scale',
+      'AI is built into its plans too — category suggestions, an assistant and invoice reminders, with AI reconciliation and AI BAS in beta',
+      'AccountRight handles the complex inventory and job costing MYOB buyers rely on',
+      'Large ANZ accountant / bookkeeper channel already trained on MYOB',
+      'Decades of local brand trust with AU/NZ businesses and advisors',
+    ],
+    pricingNote: 'AU regular prices after introductory offers (read 2026-12-28): Solo A$99/yr, Business Lite A$315/yr, Business Pro A$70/mo, AccountRight Plus A$165/mo, AccountRight Premier A$210/mo. Payroll is an add-on of A$5 per employee per month on Lite (up to 2 employees) and Pro (unlimited); AccountRight Plus and Premier include payroll.',
+    publicUrl: 'https://www.myob.com',
+  },
+  {
+    id: 'sage',
+    name: 'Sage',
+    primaryCountry: 'GB',
+    alsoIn: ['US', 'CA'],
+    tier: 'primary',
+    segment: 'UK accounting incumbent + global mid-market (Accounting / 50 / Intacct)',
+    positioningSummary:
+      'Sage is a UK accounting incumbent with a deep accountant network in Britain, ' +
+      'spanning cloud Sage Accounting, the desktop Sage 50 line and Sage Intacct for ' +
+      'mid-market finance, with its Sage Copilot AI assistant. HelloBooks competes on one ' +
+      'cloud product from first invoice to multi-entity consolidation instead of separate ' +
+      'product lines, and on India + multi-country statutory coverage in that same product, ' +
+      'while Sage wins on UK compliance heritage and advisor familiarity.',
+    whereWeWin: [
+      'One cloud product from first invoice to multi-entity consolidation; Sage spans separate products (Sage Accounting, desktop Sage 50, Intacct)',
+      'India GST returns, e-invoice, e-way bill and TDS/TCS in the core product; Sage sells India e-invoicing as an add-on to its ERP range',
+      'AI categorisation, document extraction and an AI chatbot in the same product as the ledger',
+      'Multi-entity, multi-currency and 8 priced markets on one platform',
+      'Guided one-time migration from QuickBooks and Xero, plus Tally import',
+    ],
+    whereTheyWin: [
+      'Deep UK accountant and bookkeeper network, with Sage skills widely held in Britain',
+      'Long UK compliance heritage (MTD for VAT, CIS, UK payroll) proven over decades',
+      'Sage 50 desktop depth for complex inventory and long-standing SME workflows',
+      'Sage Intacct is a credible mid-market / multi-entity finance platform above SMB',
+      'Established brand trust with UK finance teams and enterprise buyers',
+    ],
+    pricingNote: 'No prices given: they were not confirmed on sage.com, which could not be read (checked 2026-12-28), and third-party figures disagree. Send buyers to sage.com for current UK prices.',
+    publicUrl: 'https://www.sage.com',
+  },
+  {
+    id: 'odoo',
+    name: 'Odoo',
+    primaryCountry: 'global',
+    alsoIn: [],
+    tier: 'secondary',
+    segment: 'Open-source modular ERP — accounting is one app of many',
+    positioningSummary:
+      'Odoo is a modular open-source ERP where accounting is one app alongside CRM, ' +
+      'manufacturing, inventory, ecommerce and HR, sold at one per-user price for all apps ' +
+      '(with a free single-app tier and a self-hostable Community edition). Its accounting app ' +
+      'has AI invoice capture and matching, and an India localisation. HelloBooks is a ' +
+      'purpose-built accounting product, not an ERP: we win when the buyer wants accounting ' +
+      'ready to use without an ERP project, while Odoo wins when the real need is ' +
+      'cross-department breadth.',
+    whereWeWin: [
+      'Purpose-built accounting with nothing to assemble; Odoo is an ERP configured app by app',
+      'India GST returns, e-invoice and e-way bill in the core product; Odoo installs them as separate modules that connect through a GST Suvidha Provider',
+      'Unlimited users from the Starter plan up; Odoo charges per user on every plan beyond One App Free',
+      'Multi-entity on a standard published plan; Odoo needs its Custom plan for multi-company',
+      'Guided one-time migration from QuickBooks and Xero, plus Tally import',
+    ],
+    whereTheyWin: [
+      'Full ERP breadth — manufacturing, CRM, ecommerce, HR, projects — under one roof and one per-user price',
+      'Open-source Community edition is self-hostable with no licence fee',
+      'AI invoice capture and automatic bank matching are built into the accounting app',
+      'Deep customisation via Odoo Studio and a very large third-party app ecosystem',
+      'Scales from SMB to complex multi-department operations a pure ledger cannot',
+    ],
+    pricingNote: 'Per user, all apps, billed yearly; the first figure is a 12-month new-customer discount (checked 2026-12-28). India, from odoo.com: Standard ₹580 then ₹725/user/mo, Custom ₹1,080 then ₹1,350/user/mo. US, as reported by third parties: Standard $24.90 then $31.10, Custom $49 then $61. One App Free is $0 for a single app with unlimited users. Custom adds Studio, multi-company, external API and on-premise. AI scanning credits and implementation cost extra.',
+    publicUrl: 'https://www.odoo.com',
+  },
+  {
+    id: 'refrens',
+    name: 'Refrens',
+    primaryCountry: 'IN',
+    alsoIn: [],
+    tier: 'secondary',
+    segment: 'India invoicing + accounting for service businesses and agencies (cloud)',
+    positioningSummary:
+      'Refrens is an India cloud platform for service businesses, freelancers and agencies: ' +
+      'quotations, invoicing and lead management, with double-entry accounting, e-invoicing ' +
+      'and GST reports from its Growth plan and an AI accounting agent. HelloBooks competes ' +
+      'when the buyer needs GST returns filed from the product, several legal entities or ' +
+      'markets outside India, while Refrens wins on its quote-to-invoice and sales workflow.',
+    whereWeWin: [
+      'GSTR-1 and GSTR-3B are filed from inside HelloBooks, on the Free plan too; Refrens lists GSTR-1, 2B and 3B reports on Growth and above',
+      'Double-entry books from the Free plan; Refrens adds journals, trial balance and bank reconciliation from Growth',
+      'Multi-entity and consolidated reports on the Business and Scale plans; Refrens charges extra for multi-business management',
+      '8 priced markets with local tax coverage; Refrens is built around India',
+      'Guided one-time migration from QuickBooks and Xero, plus Tally import',
+    ],
+    whereTheyWin: [
+      'Strong quotation-to-invoice document workflow for freelancers and agencies',
+      'Lead management and CRM in the same product as billing',
+      'AI accounting agent and AI bill capture included from the entry paid plan',
+      'Client-facing touches such as document acceptance and automated payment reminders',
+      'Focused UX for service businesses that mainly need billing and payments',
+    ],
+    pricingNote: 'Cloud SaaS (read 2026-12-28, 1-year plans, +18% GST): 15 documents free in total, then Essential ₹5,900/yr, Growth ₹16,900/yr (adds accounting, e-invoicing, GSTR reports) and Suite ₹30,900/yr. 3-year plans are discounted further; extra users and multi-business management cost more.',
+    publicUrl: 'https://www.refrens.com',
+  },
+  {
+    id: 'swipe',
+    name: 'Swipe',
+    primaryCountry: 'IN',
+    alsoIn: [],
+    tier: 'secondary',
+    segment: 'India GST billing app for high-volume SMB invoicing (cloud)',
+    positioningSummary:
+      'Swipe is an India cloud GST billing app aimed at high-volume small-business invoicing, ' +
+      'with a free plan (unlimited invoices), inventory, payment collection and AI document ' +
+      'scans. HelloBooks competes when the buyer needs a full accounting ledger, GST returns ' +
+      'filed from the product or several entities, while Swipe wins on a free, fast billing ' +
+      'workflow and a large India user base.',
+    whereWeWin: [
+      'Full double-entry accounting from the Free plan; Swipe is billing-first, with journals and bank reconciliation only on its custom-priced Advanced plan',
+      'GSTR-1 and GSTR-3B filing on the Free plan too; Swipe lists GST filing on Advanced only',
+      'Multi-entity with consolidation on a published plan; Swipe covers one business until Advanced',
+      'Multi-currency from the Pro plan and 8 priced markets; Swipe keeps multi-currency for Advanced',
+      'Guided one-time migration from QuickBooks and Xero, plus Tally import',
+    ],
+    whereTheyWin: [
+      'Free plan with unlimited invoices, purchases and quotations',
+      'Fast, high-volume GST billing with stock tracking, on web, Android and iOS',
+      'Low published price — Pro is ₹2,799/yr',
+      'Large India user base (Swipe states 25 lakh+ businesses) and simple onboarding',
+      'Retail extras on its JET plan: POS billing, batch/expiry and serial-number tracking',
+    ],
+    pricingNote: 'Cloud SaaS, freemium (read 2026-12-28, 1-year plans): Free (1 business, 1 user, unlimited invoices/purchases/quotations, stock tracking); Pro ₹2,799/yr (adds GST reports, 2 users); JET ₹3,799/yr (adds e-way bills, POS); a separate e-invoicing plan above JET; Advanced is custom-priced (GST filing, bank reconciliation, multi-currency, multiple businesses).',
+    publicUrl: 'https://getswipe.in',
   },
   {
     id: 'bench',
