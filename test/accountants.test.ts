@@ -56,6 +56,7 @@ test('profile and list rendering escape HTML, reject executable URLs and preserv
   const f = accountantSchema.parse({ ...firm(1), firm_name: '<script>alert(1)</script>',
     bio_long: '<img src=x onerror=alert(1)>', website: 'javascript:alert(1)', photo_url_absolute: 'javascript:alert(1)' });
   const html = renderAccountant(f);
+  assert.ok(html.includes(`<link rel="canonical" href="https://hellobooks.ai/find-an-accountant/firms/${f.slug}">`));
   assert.ok(!html.includes('<script>alert'));
   assert.ok(!html.includes('href="javascript:'));
   assert.ok(!html.includes('src="javascript:'));
