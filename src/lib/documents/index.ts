@@ -25,8 +25,8 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../../data/paymentMethods
 import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
-import { getHsnCatalog } from '../../hsnFeed.js';
-import { getKbArticles, getKbInfo } from '../../knowledgeBaseFeed.js';
+import { getHsnCatalog, getHsnMeta } from '../../hsnFeed.js';
+import { getKbArticles, getKbInfo, getKbMeta, getKbPassages } from '../../knowledgeBaseFeed.js';
 
 /**
  * Citation targets. Every document's `url` must be a hellobooks.ai page that
@@ -366,12 +366,19 @@ function hsnDocuments(): PublicDocument[] {
 
 /**
  * One document per knowledge-base ARTICLE (not per passage): the whole guide is
- * the citable unit. `url` is forced through ownUrl so a feed-supplied link can
+ * the citable unit, with its passages in the body so `fetch` returns the steps
+ * (the baked snapshot has none and falls back to the summary). `url` is forced through ownUrl so a feed-supplied link can
  * never put an off-site host in the citation slot.
  */
 function knowledgeBaseDocuments(): PublicDocument[] {
   const info = getKbInfo();
   const fallback = ownUrl(info.canonicalRoot, SITE_URL);
+  const passages = new Map<string, string[]>();
+  for (const p of getKbPassages()) {
+    const parts = passages.get(p.slug) ?? [];
+    parts.push(lines(p.heading, p.text));
+    passages.set(p.slug, parts);
+  }
   return getKbArticles().map((a) => ({
     id: `knowledge-base:${a.slug}`,
     title: a.title,
@@ -383,8 +390,10 @@ function knowledgeBaseDocuments(): PublicDocument[] {
       '',
       a.summary,
       '',
+      ...(passages.get(a.slug) ?? []),
+      '',
       a.keywords.length > 0 ? `Keywords: ${a.keywords.join(', ')}` : undefined,
-      `Full guide: ${a.url}`,
+      `Full guide: ${ownUrl(a.url, fallback)}`,
     ),
     metadata: { source: 'knowledge-base', category: a.category },
   }));
@@ -398,14 +407,23 @@ function knowledgeBaseDocuments(): PublicDocument[] {
  * never be more than a minute later here than in the typed tools.
  */
 const INDEX_TTL_MS = 60 * 1000;
-let cached: { index: Map<string, PublicDocument>; builtAt: number } | null = null;
+let cached: { index: Map<string, PublicDocument>; builtAt: number; feeds: string } | null = null;
+
+/**
+ * Changes when the HSN or KB feed swaps in new data. Search ranks the live feed
+ * directly, so an index built before the swap would drop its new articles.
+ */
+function feedVersion(): string {
+  return `${getHsnMeta().lastFetchedAt}|${getKbMeta().lastFetchedAt}`;
+}
 
 /** Build the full document index, keyed by document id. */
 export function buildDocumentIndex(): Map<string, PublicDocument> {
   const now = Date.now();
-  if (cached && now - cached.builtAt < INDEX_TTL_MS) return cached.index;
+  const feeds = feedVersion();
+  if (cached && cached.feeds === feeds && now - cached.builtAt < INDEX_TTL_MS) return cached.index;
   const index = buildFresh();
-  cached = { index, builtAt: now };
+  cached = { index, builtAt: now, feeds };
   return index;
 }
 

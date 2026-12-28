@@ -204,3 +204,72 @@ test('a knowledge-base article is searchable and fetchable, cited at hellobooks.
   assert.match(doc.url, /^https:\/\/hellobooks\.ai\//);
   assert.equal(doc.metadata.source, 'knowledge-base');
 });
+
+/** Run `fn` with the KB feed "live": the baked snapshot has no passages, which hides ranking bugs. */
+async function withLiveKb(body: unknown, fn: () => void): Promise<void> {
+  const kb = await import('../src/knowledgeBaseFeed.js');
+  const realFetch = globalThis.fetch;
+  delete process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED;
+  globalThis.fetch = (async () => new Response(JSON.stringify(body))) as typeof fetch;
+  try {
+    await kb.refreshKbFromFeed();
+    fn();
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
+    kb.__resetKbCacheForTests();
+  }
+}
+
+const KB_URL = 'https://hellobooks.ai/docs/knowledge-base';
+const LIVE_KB = {
+  articles: [
+    { slug: 'contact-support', title: 'What to include when you contact support', category: 'Help', summary: 'This is how to send the details when there is an issue.', keywords: ['is there', 'the'], updatedAt: '2026-09-01', url: `${KB_URL}/contact-support` },
+    { slug: 'reconcile-bank', title: 'Reconcile a bank account', category: 'Banking', summary: 'Match bank lines.', keywords: ['bank feeds'], updatedAt: '2026-09-01', url: `${KB_URL}/reconcile-bank` },
+    { slug: 'no-keywords', title: 'Row without keywords', url: 'https://example.com/elsewhere' },
+    { title: 'Row without a slug' },
+  ],
+  passages: [
+    { slug: 'contact-support', id: 'c:1', title: 'What to include', heading: 'When is this due', text: 'This is what the plan is when there is a price due in India for the GST return.', url: KB_URL },
+    { slug: 'reconcile-bank', id: 'r:1', title: 'Reconcile', heading: 'Match the lines', text: 'Open Banking and choose Reconcile.', url: KB_URL },
+    { slug: 'reconcile-bank', id: 'r:2' },
+  ],
+};
+
+test('live help passages do not displace catalog answers', async () => {
+  await withLiveKb(LIVE_KB, () => {
+    const top = (query: string) => publicSearch({ query }).results[0]?.id;
+    assert.equal(top('when is GSTR-3B due'), 'deadline:IN:gstr-3b');
+    assert.equal(top('bank feeds'), 'feature:bank-feeds-plaid');
+    assert.equal(top('vs Xero'), 'competitor:xero');
+    for (const query of ['is there a free plan', 'what is the price of the pro plan', 'when is the GST return due in India']) {
+      assert.doesNotMatch(top(query) ?? '', /^knowledge-base:/, query);
+    }
+  });
+});
+
+test('a how-to question leads with the guide, and fetch returns its steps', async () => {
+  await withLiveKb(LIVE_KB, () => {
+    const { results } = publicSearch({ query: 'how do I reconcile a bank account' });
+    assert.equal(results[0]?.id, 'knowledge-base:reconcile-bank');
+    assert.match(publicFetch({ id: results[0].id }).text, /Open Banking and choose Reconcile/);
+  });
+});
+
+test('a malformed help row neither breaks search nor leaks an off-site link', async () => {
+  await withLiveKb(LIVE_KB, () => {
+    const doc = publicFetch({ id: 'knowledge-base:no-keywords' });
+    assert.match(doc.url, /^https:\/\/hellobooks\.ai\//);
+    assert.doesNotMatch(doc.text, /example\.com/);
+  });
+});
+
+test('HSN lookups lead for code and rate questions only', () => {
+  const ids = (query: string) => publicSearch({ query }).results.map((r) => r.id);
+  assert.equal(ids('851712')[0], 'hsn:851712');
+  assert.match(ids('HSN code for rice')[0], /^hsn:1006/);
+  assert.match(ids('GST rate on laptops')[0], /^hsn:8471/);
+  for (const query of ['a', '1099 article', 'accounting services', 'when is GSTR-3B due', 'mobile app']) {
+    assert.doesNotMatch(ids(query)[0] ?? '', /^hsn:/, query);
+  }
+});

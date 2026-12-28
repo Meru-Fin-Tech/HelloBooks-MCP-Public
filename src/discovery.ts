@@ -198,7 +198,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'feature_search',
     title: 'Free-text feature search',
     summary:
-      'Free-text search across plans, integrations, country features, compliance frameworks, competitor positioning, deadlines, payment methods, and published articles.',
+      'Free-text search across plans, integrations, country features, compliance frameworks, competitor positioning, deadlines, payment methods, published articles, India HSN/SAC codes, and help-centre guides.',
     category: 'search',
     marketingUrl: `${MARKETING_BASE_URL}/features`,
   },

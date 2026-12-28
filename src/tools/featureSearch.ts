@@ -10,7 +10,6 @@ import { ARTICLES } from '../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
 import { getHsnCatalog } from '../hsnFeed.js';
 import { getKbArticles, getKbPassages } from '../knowledgeBaseFeed.js';
-import type { HsnCode } from '../data/hsnCodes.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -279,30 +278,68 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
-// HSN/SAC code scoring mirrors the dedicated search_hsn tool: a code match
-// (exact/prefix/substring) outranks a description match, so an exact code query
-// lands top. `q` is the whole lowercased query; `terms` are its words.
-function scoreHsn(row: HsnCode, q: string, terms: string[]): number {
-  let s = 0;
-  const code = row.code.toLowerCase();
-  if (code === q) s += 100;
-  else if (code.startsWith(q)) s += 40;
-  else if (code.includes(q)) s += 10;
+// The HSN set and the help centre are reference text, not a curated catalog:
+// hundreds of rows of ordinary prose. Scored like the catalogs above (any
+// substring, every word), "is" hits "this" and long guides outrank the deadline
+// or plan the caller asked for. So they match whole words, ignore filler, and
+// only take the top spot when the query is really for them.
+const REFERENCE_STOP_TERMS = new Set([
+  'a', 'an', 'and', 'are', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from', 'hellobooks',
+  'how', 'i', 'in', 'is', 'it', 'many', 'me', 'much', 'my', 'of', 'on', 'or', 'our', 'should',
+  'that', 'the', 'there', 'this', 'to', 'use', 'using', 'vs', 'we', 'what', 'when', 'where',
+  'which', 'with', 'you', 'your',
+]);
 
-  const desc = row.description.toLowerCase();
-  let descHits = 0;
-  for (const t of terms) {
-    if (t && desc.includes(t.toLowerCase())) descHits += 1;
-  }
-  if (terms.length > 0 && descHits === terms.length) s += 15 + descHits * 3;
-  else if (descHits > 0) s += descHits * 2;
-  return s;
+// Words that say "I want an HSN lookup" rather than naming the goods.
+const HSN_INTENT_TERMS = new Set([
+  'hsn', 'sac', 'gst', 'tax', 'code', 'codes', 'rate', 'rates', 'number', 'percent', 'india',
+]);
+
+/** Distinct lower-case words of the query, minus filler. "GSTR-3B" stays whole. */
+function referenceTerms(query: string): string[] {
+  const words = query.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
+  return [...new Set(words)].filter((w) => !REFERENCE_STOP_TERMS.has(w));
 }
 
-function searchHsnCodes(q: string, terms: string[]): FeatureSearchHit[] {
+/** Whole-word matcher that also accepts the other of singular / plural. */
+function wordPattern(term: string): RegExp {
+  let stem = term;
+  if (/[^s]s$/.test(term) && term.length > 3) {
+    stem = term.endsWith('ies') ? term.slice(0, -3) : term.slice(0, -1);
+  } else if (/[^aeiou]y$/.test(term)) {
+    stem = term.slice(0, -1);
+  }
+  return new RegExp(String.raw`\b${stem}(?:s|es|y|ies)?\b`, 'i');
+}
+
+function searchHsnCodes(query: string): FeatureSearchHit[] {
+  const words = referenceTerms(query);
+  const namesHsn = words.includes('hsn') || words.includes('sac');
+  const wantsRate = namesHsn
+    || ((words.includes('gst') || words.includes('tax')) && (words.includes('rate') || words.includes('rates')));
+  const subject = words.filter((w) => !HSN_INTENT_TERMS.has(w));
+  // A bare number is a code; inside a sentence it needs "HSN"/"SAC" beside it,
+  // or "1099 article" and "2026" would be read as codes.
+  const code = subject.length === 1 && /^\d{2,8}$/.test(subject[0]) && (namesHsn || words.length === 1)
+    ? subject[0]
+    : null;
+  const patterns = code ? [] : subject.map(wordPattern);
+
   const hits: FeatureSearchHit[] = [];
   for (const row of getHsnCatalog().codes) {
-    const s = scoreHsn(row, q, terms);
+    let s = 0;
+    if (code) {
+      if (row.code === code) s = 100;
+      else if (row.code.startsWith(code)) s = 40;
+    } else if (patterns.length > 0) {
+      const matched = patterns.filter((re) => re.test(row.description)).length;
+      const all = matched === patterns.length;
+      // Without lookup intent a service description ("accounting services") is
+      // indistinguishable from a product question, so only goods rank high.
+      if (all && wantsRate) s = 60;
+      else if (all) s = row.kind === 'goods' ? 15 + matched * 3 : matched * 2;
+      else if (wantsRate) s = matched * 2;
+    }
     if (s <= 0) continue;
     hits.push({
       source: 'hsn',
@@ -317,23 +354,43 @@ function searchHsnCodes(q: string, terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+// "How do I …", or a query that opens with the task itself.
+const HOW_TO_QUERY =
+  /^\s*(?:add|apply|connect|create|disconnect|export|import|invite|reconcile|record|set\s?up)\b|\bhow\s+(?:do|to|can|should)\b/i;
+const HOW_TO_BOOST = 4;
+
 // Knowledge-base ranking runs at ARTICLE granularity (one hit per article, so
-// `search`/`fetch` cite the whole guide), but folds in the best passage score
-// for that article when the live feed has supplied passages — article summaries
-// alone (the baked snapshot) keep recall sane when offline.
-function searchKnowledgeBase(terms: string[]): FeatureSearchHit[] {
-  const bestPassage = new Map<string, number>();
+// `search`/`fetch` cite the whole guide), counting the article's single best
+// passage when the live feed has supplied passages. The score scales with how
+// much of the query the guide covers, and is boosted only for how-to questions:
+// "bank feeds" should lead with the feature, "how do I reconcile" with the guide.
+function searchKnowledgeBase(query: string): FeatureSearchHit[] {
+  const terms = referenceTerms(query);
+  if (terms.length === 0) return [];
+  // Prefix match on longer words, so "reconcile" / "payment" reach their forms.
+  const patterns = terms.map((t) => (t.length >= 4 ? new RegExp(String.raw`\b${t.replace(/(?:e|s)$/, '')}`, 'i') : wordPattern(t)));
+  const matchedIn = (text: string) => patterns.map((re) => re.test(text));
+  const count = (flags: boolean[]) => flags.filter(Boolean).length;
+  const boost = HOW_TO_QUERY.test(query) ? HOW_TO_BOOST : 1;
+
+  const bestPassage = new Map<string, { score: number; any: boolean[] }>();
   for (const p of getKbPassages()) {
-    const s = score(`${p.title} ${p.heading}`, terms) * 3 + score(p.text, terms);
-    if (s <= 0) continue;
-    if (s > (bestPassage.get(p.slug) ?? 0)) bestPassage.set(p.slug, s);
+    const head = matchedIn(p.heading);
+    const body = matchedIn(p.text);
+    const s = (count(head) + count(body)) * 0.5;
+    if (s > (bestPassage.get(p.slug)?.score ?? 0)) {
+      bestPassage.set(p.slug, { score: s, any: head.map((h, i) => h || body[i]) });
+    }
   }
+
   const hits: FeatureSearchHit[] = [];
   for (const a of getKbArticles()) {
-    const base =
-      score(a.title, terms) * 3 +
-      score(`${a.summary} ${a.keywords.join(' ')} ${a.category}`, terms);
-    const s = base + (bestPassage.get(a.slug) ?? 0);
+    const title = matchedIn(a.title);
+    const meta = matchedIn(`${a.summary} ${a.keywords.join(' ')} ${a.category}`);
+    const passage = bestPassage.get(a.slug);
+    const coverage = count(title.map((t, i) => t || meta[i] || (passage?.any[i] ?? false))) / terms.length;
+    if (coverage < 0.5) continue;
+    const s = (count(title) * 2 + count(meta) * 0.5 + (passage?.score ?? 0)) * coverage * boost;
     if (s <= 0) continue;
     hits.push({
       source: 'knowledge-base',
@@ -350,7 +407,6 @@ function searchKnowledgeBase(terms: string[]): FeatureSearchHit[] {
 
 export function featureSearch(args: FeatureSearchArgs) {
   const limit = args.limit ?? 20;
-  const q = args.query.trim().toLowerCase();
   const terms = args.query.trim().split(/\s+/).filter(Boolean);
   const hits: FeatureSearchHit[] = [
     ...searchPlans(terms),
@@ -362,8 +418,8 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
-    ...searchHsnCodes(q, terms),
-    ...searchKnowledgeBase(terms),
+    ...searchHsnCodes(args.query),
+    ...searchKnowledgeBase(args.query),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {

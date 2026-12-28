@@ -470,7 +470,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'feature_search',
-    'Free-text search across the marketing feature catalog, plan features, integrations, country features, compliance frameworks, competitor positioning, statutory deadlines, local payment methods, and published articles on hellobooks.ai. Queries like "vs Xero", "QuickBooks alternative", "GSTR-3B due", "UPI invoice", "1099 article", or "agentic accounting" surface the matching entry near the top.',
+    'Free-text search across the marketing feature catalog, plan features, integrations, country features, compliance frameworks, competitor positioning, statutory deadlines, local payment methods, published articles, India HSN/SAC codes, and help-centre guides on hellobooks.ai. Queries like "vs Xero", "QuickBooks alternative", "GSTR-3B due", "UPI invoice", "1099 article", or "agentic accounting" surface the matching entry near the top.',
     featureSearchSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -729,7 +729,7 @@ export function createServer(): McpServer {
     {
       title: 'Search HelloBooks public knowledge',
       description:
-        'Search the HelloBooks public knowledge base and return citable document ids. Covers pricing plans, AI credit allowances, integrations, per-country features and compliance frameworks, statutory filing deadlines, local payment methods, competitor positioning, the marketing feature catalog, and published articles on hellobooks.ai. Returns `{ results: [{ id, title, url }] }`; pass an `id` to `fetch` for the full document. No customer or account data is reachable through this server.',
+        'Search the HelloBooks public knowledge base and return citable document ids. Covers pricing plans, AI credit allowances, integrations, per-country features and compliance frameworks, statutory filing deadlines, local payment methods, competitor positioning, the marketing feature catalog, published articles, India HSN/SAC codes with GST rates, and help-centre how-to guides on hellobooks.ai. Returns `{ results: [{ id, title, url }] }`; pass an `id` to `fetch` for the full document. No customer or account data is reachable through this server.',
       inputSchema: publicSearchSchema,
       outputSchema: SEARCH_OUTPUT_SCHEMA,
       annotations: READ_ONLY,

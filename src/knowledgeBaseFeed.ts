@@ -100,6 +100,30 @@ interface KbFeedShape {
   passages?: KbPassage[];
 }
 
+const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/**
+ * Keep only usable rows. `search` and `fetch` index every article, so a single
+ * row missing its keywords must not be able to take both tools down.
+ */
+function cleanArticles(rows: KbArticle[]): KbArticle[] {
+  return rows
+    .filter((a) => a && isText(a.slug) && isText(a.title) && isText(a.url))
+    .map((a) => ({
+      ...a,
+      summary: a.summary ?? '',
+      category: a.category ?? '',
+      keywords: Array.isArray(a.keywords) ? a.keywords : [],
+    }));
+}
+
+function cleanPassages(rows: unknown): KbPassage[] {
+  if (!Array.isArray(rows)) return [];
+  return (rows as KbPassage[])
+    .filter((p) => p && isText(p.slug) && isText(p.text))
+    .map((p) => ({ ...p, title: p.title ?? '', heading: p.heading ?? '' }));
+}
+
 /** Fetch the KB feed and swap in a fresh snapshot. Never throws. */
 export async function refreshKbFromFeed(): Promise<void> {
   if (feedDisabled()) return;
@@ -113,9 +137,11 @@ export async function refreshKbFromFeed(): Promise<void> {
     if (!res.ok) return;
     const body = (await res.json()) as KbFeedShape;
     if (!Array.isArray(body.articles)) return; // malformed — keep last-good
+    const articles = cleanArticles(body.articles);
+    if (articles.length === 0) return; // nothing usable — keep last-good
     current = {
-      articles: body.articles,
-      passages: Array.isArray(body.passages) ? body.passages : [],
+      articles,
+      passages: cleanPassages(body.passages),
       info: {
         revision: String(body.revision ?? BAKED_INFO.revision),
         canonicalRoot: body.canonicalRoot ?? BAKED_INFO.canonicalRoot,

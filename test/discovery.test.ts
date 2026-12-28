@@ -38,6 +38,8 @@ import {
 // Same pricing-feed disable used by tools.test.ts — discovery doesn't touch
 // the feed, but importing src/server.js (which we don't here) would trigger it.
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
 test('getBaseUrl defaults to agents.hellobooks.ai', () => {
   delete process.env.HELLOBOOKS_MCP_BASE_URL;
