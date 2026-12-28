@@ -9,7 +9,7 @@ import { searchHsn } from '../src/tools/searchHsn.js';
 import { searchDocs } from '../src/tools/searchDocs.js';
 import { HSN_CATALOG, hsnToCatalog } from '../src/data/hsnCodes.js';
 import BAKED_HSN from '../src/data/hsnCodes.json' with { type: 'json' };
-import { HSN_RATE_NOTES } from '../src/data/hsnRateNotes.js';
+import { EXTRA_SERVICES, HSN_RATE_NOTES } from '../src/data/hsnRateNotes.js';
 import { getHsnCatalog, refreshHsnFromFeed, __resetHsnCacheForTests } from '../src/hsnFeed.js';
 import { getKbMeta, getKbPassages, refreshKbFromFeed, __resetKbCacheForTests } from '../src/knowledgeBaseFeed.js';
 
@@ -100,6 +100,34 @@ test('GST 2.0 rates follow the 56th Council annexure, not the stale feed values'
   for (const [code, rate] of Object.entries(expected)) assert.equal(byCode(code).gstRate, rate, code);
 });
 
+test('rates the feed gets wrong are corrected to the notified schedules', () => {
+  const expected: Record<string, number> = { '0101': 5, '0712': 0, '9998': 18, '9999': 18, '9968': 18 };
+  for (const [code, rate] of Object.entries(expected)) assert.equal(byCode(code).gstRate, rate, code);
+});
+
+test('courier is answered as courier, not as 5% goods transport', () => {
+  for (const query of ['courier', 'courier services', 'GST rate on courier']) {
+    const r = searchHsn({ query }).results;
+    assert.deepEqual([r[0]?.code, r[0]?.gstRate], ['9968', 18], query);
+    assert.ok(!r.some((x) => x.code === '9965'), query);
+  }
+});
+
+test('an extra service gives way to the feed once the feed carries it', () => {
+  const rows = hsnToCatalog({
+    version: 'x', note: 'n', items: [], sac: [{ code: '9968', level: 4, description: 'Courier', gst: 5 }],
+  }).codes.filter((r) => r.code === '9968');
+  assert.deepEqual(rows.map((r) => [r.description, r.gst]), [['Courier', 5]]);
+});
+
+test('a nil rate that depends on a condition says so', () => {
+  for (const code of ['0202', '0303', '0409', '0713', '1001', '1006', '100630', '1101', '1102', '0207']) {
+    assert.match(byCode(code).rateNote ?? '', /5% when pre-packaged and labelled/, code);
+  }
+  assert.match(byCode('4901').rateNote ?? '', /leaflets.*5%/);
+  for (const code of ['9986', '9992', '9993']) assert.match(byCode(code).rateNote ?? '', /18%/, code);
+});
+
 test('alcohol for drinking is outside GST, not 40%', () => {
   for (const code of ['2203', '2208']) {
     const row = byCode(code);
@@ -125,7 +153,7 @@ test('a correction retires itself once the feed rate changes', () => {
 });
 
 test('every correction and note targets a code in the baked feed', () => {
-  const rates = new Map([...BAKED_HSN.items, ...BAKED_HSN.sac].map((r) => [r.code, r.gst]));
+  const rates = new Map([...BAKED_HSN.items, ...BAKED_HSN.sac, ...EXTRA_SERVICES].map((r) => [r.code, r.gst]));
   for (const [code, n] of Object.entries(HSN_RATE_NOTES)) {
     assert.ok(rates.has(code), `${code} is not in the feed`);
     if (n.correct) assert.equal(rates.get(code), n.correct.from, `${code}: correction no longer needed`);
