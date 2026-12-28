@@ -17,6 +17,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 import { createServer } from '../src/server.js';
 import { TOOL_CATALOG, DEPRECATED_TOOL_ALIASES } from '../src/discovery.js';
+import { CHANGELOG } from '../src/data/about.js';
 
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
@@ -68,15 +69,26 @@ test('every registered MCP tool is in TOOL_CATALOG and vice versa', async () => 
   }
 });
 
-test('how_munimji_helps alias returns the same result as how_ai_assistant_helps', async () => {
+test('how_munimji_helps alias returns the primary answer plus a deprecation notice', async () => {
   const server = createServer();
   const [ct, st] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'alias-probe', version: '1.0.0' }, { capabilities: {} });
   await Promise.all([server.connect(st), client.connect(ct)]);
   try {
-    const primary = await client.callTool({ name: 'how_ai_assistant_helps', arguments: {} });
-    const alias = await client.callTool({ name: 'how_munimji_helps', arguments: {} });
-    assert.deepEqual(alias.content, primary.content, 'alias output must match the primary tool');
+    const args = { businessDescription: 'I run a retail shop', area: 'banking-cash', autonomy: 'approval' };
+    const call = async (name: string) =>
+      (await client.callTool({ name, arguments: args })).structuredContent as Record<string, unknown>;
+    const primary = await call('how_ai_assistant_helps');
+    const { deprecated, deprecationNote, ...answer } = await call('how_munimji_helps');
+    assert.deepEqual(answer, primary, 'alias answer must match the primary tool');
+    // docs/DEPRECATION_POLICY.md: flag + note in the response, plus a changelog entry.
+    assert.equal(deprecated, true);
+    assert.match(String(deprecationNote), /how_ai_assistant_helps/);
+    assert.equal(primary.deprecated, undefined, 'the current tool must not be flagged');
+    assert.ok(
+      CHANGELOG.some((e) => JSON.stringify(e).includes('how_munimji_helps')),
+      'the deprecation needs a changelog entry',
+    );
   } finally {
     await client.close();
     await server.close();

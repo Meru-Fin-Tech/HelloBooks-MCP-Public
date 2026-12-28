@@ -29,7 +29,7 @@ export const howAiAssistantHelpsSchema = {
     .describe('Optional. Narrow to one business-operation area.'),
   autonomy: z.enum(AUTONOMY_LEVELS as [AutonomyLevel, ...AutonomyLevel[]]).optional()
     .describe(
-      'Optional. Filter the AI assistant capabilities by who does the work: ' +
+      'Optional. Filter AI assistant capabilities by who does the work: ' +
       '`autonomous` (the AI assistant does it alone), `approval` (the AI assistant prepares, ' +
       'you approve before it posts), `assist` (co-pilot), `manual` ' +
       '(software feature you run yourself).',

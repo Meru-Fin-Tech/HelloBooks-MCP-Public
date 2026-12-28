@@ -2,7 +2,7 @@
  * Per-catalog HTTP JSON feeds — the API-based source-of-truth surface.
  *
  * Background: every catalog this MCP serves (features, integrations, competitors,
- * compliance deadlines, country support, tax rates, the AI assistant capabilities, local
+ * compliance deadlines, country support, tax rates, AI assistant capabilities, local
  * payment methods, articles, videos, plans) used to be reachable ONLY over the
  * MCP JSON-RPC transport (tools/resources). The marketing site therefore had no
  * machine-readable way to consume the SAME data and kept (or would have kept)

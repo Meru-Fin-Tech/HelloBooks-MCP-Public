@@ -701,14 +701,20 @@ export function createServer(): McpServer {
   // tool above; agents may still call it. It is intentionally NOT advertised in
   // the discovery catalog (TOOL_CATALOG) — new callers should use
   // `how_ai_assistant_helps` — but it stays registered so existing integrations
-  // do not break. Same schema, same handler.
+  // do not break. Same schema, same handler; the response also carries the
+  // `deprecated` flag and note required by docs/DEPRECATION_POLICY.md.
   server.tool(
     'how_munimji_helps',
     'Deprecated alias of `how_ai_assistant_helps` — kept so existing integrations keep working. Prefer `how_ai_assistant_helps`. Explains how HelloBooks and its in-app AI assistant help a specific business, with per-capability autonomy (`autonomous` / `approval` / `assist` / `manual`) mapped to the backing software features.',
     howAiAssistantHelpsSchema,
     READ_ONLY,
     async (args, extra) =>
-      runTool('how_munimji_helps', args, extra, () => howAiAssistantHelps(args)),
+      runTool('how_munimji_helps', args, extra, () => ({
+        deprecated: true,
+        deprecationNote:
+          '`how_munimji_helps` has been renamed. Call `how_ai_assistant_helps` instead: same arguments, same answer.',
+        ...howAiAssistantHelps(args),
+      })),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────
