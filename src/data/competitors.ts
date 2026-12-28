@@ -398,7 +398,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Multi-currency from the Pro plan and multi-entity on Business; MYOB offers both only on AccountRight Premier, its top plan',
       'India statutory depth (GST, e-invoice, e-way bill, TDS/TCS), plus 6 priced markets beyond Australia and New Zealand',
-      'Consolidated P&L and balance sheet across entities with intercompany elimination, on the Scale plan',
+      'Consolidated P&L and balance sheet across entities with intercompany elimination, on the Business and Scale plans',
       'No Windows software on any plan, with iOS and Android apps; MYOB says AccountRight Plus and Premier need a Windows download, though both can also be opened in a browser',
       'Guided one-time migration from QuickBooks and Xero',
     ],
@@ -491,7 +491,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'GSTR-1 and GSTR-3B are filed from inside HelloBooks, on the Free plan too; Refrens lists GSTR-1, 2B and 3B reports on Growth and above',
       'Double-entry books from the Free plan; Refrens adds journals, trial balance and bank reconciliation from Growth',
-      'Multi-entity on the Business plan and consolidation on Scale; Refrens charges extra for multi-business management',
+      'Multi-entity and consolidated reports on the Business and Scale plans; Refrens charges extra for multi-business management',
       '8 priced markets with local tax coverage; Refrens is built around India',
       'Guided one-time migration from QuickBooks and Xero, plus Tally import',
     ],
