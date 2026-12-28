@@ -18,7 +18,8 @@ accept `query`, `country`, `city`, `specialty`, and `acceptingClients`. Omit
 availability to include all published firms. API entries accept `query`, `kind`
 (`public`, `mcp`, `accounting`), and `id`; `id` returns the complete contract.
 
-MCP tools: `list_accountants`, `get_accountant`, and `list_api_catalog`. Connect
+MCP tools: `list_accountants`, `get_accountant`, `list_api_catalog`, and
+`authenticated_surface`. Connect
 the client to `https://agents.hellobooks.ai/mcp` before calling them.
 
 ## Sources and freshness
@@ -35,6 +36,11 @@ OpenAPI, including operations outside the portal sidebar. The catalog reports
 the source commit and import timestamp. No credentials or customer records are
 included. Undefined field contracts remain marked unpublished; the reference is
 not a claim that every operation has been exercised in a deployed environment.
+
+`authenticated_surface` and `/catalog/authenticated-surface.json` derive their REST
+half from the same snapshot. Their MCP half is a hand-kept list of tool names in
+`src/data/authenticatedSurface.ts`; compare it with the authenticated server's
+`tools/list` when that server changes.
 
 Refresh from the canonical generated specification and the published portal
 catalog, after verifying both belong to the same source revision:

@@ -296,7 +296,7 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
     slug: 'authenticated-surface',
     title: 'Authenticated MCP & REST API surface',
     description:
-      'Complete catalog of the OAuth-protected HelloBooks surfaces: ~206 MCP tools across 34 domains (the AI chatbot backend powering Munimji) and 491 REST API operations across 109 resources with 23 OAuth scopes.',
+      'What sits behind HelloBooks sign-in: authenticated MCP tool names by domain, and every REST API resource with its operations and OAuth scopes.',
     marketingUrl: 'https://developer.hellobooks.ai',
     build: () => ({
       count: MCP_TOOL_TOTAL + API_RESOURCE_COUNT,

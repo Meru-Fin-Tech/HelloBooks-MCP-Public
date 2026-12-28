@@ -701,7 +701,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'authenticated_surface',
-    'Describe the authenticated HelloBooks surfaces — the AI chatbot MCP (~206 tools across 34 domains at mcp.hellobooks.ai) and the REST API (491 operations across 109 resources). Returns tool domains with tool names and patterns, API resources with operations and OAuth scopes, and integration guidance. Use this when a developer asks "what can I build with the HelloBooks API?", "what MCP tools does HelloBooks have?", "what OAuth scopes do I need?", or "how does the authenticated MCP differ from this public one?". Filter by surface ("mcp", "api", or "both"), domain, category, or free-text query. This tool describes the surface; for auth setup and sandbox access, point developers to the Developer Portal at developer.hellobooks.ai.',
+    'Overview of what sits behind HelloBooks sign-in: the authenticated MCP tools by domain, and the REST API resources with their operations and OAuth scopes. Use it when a developer asks "what can I build with the HelloBooks API?", "what can the authenticated MCP do?" or "which OAuth scopes do I need for invoices?". With no arguments it returns a short overview; pass query, domain or category for tool names, operations and scopes. For the full contract of one API operation use list_api_catalog, and for sandbox and connection steps use get_sandbox_info. Descriptive only: it cannot read or change company data.',
     authenticatedSurfaceSchema,
     READ_ONLY,
     async (args, extra) =>
