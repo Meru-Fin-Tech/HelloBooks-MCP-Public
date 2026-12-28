@@ -12,6 +12,7 @@ import {
   availableInCountry,
   SECTION_KEYS,
 } from '../src/tools/industryBookkeeping.js';
+import { COMPLIANCE_DEADLINES } from '../src/data/complianceDeadlines.js';
 import { featureSearch } from '../src/tools/featureSearch.js';
 import { buildDocumentIndex } from '../src/lib/documents/index.js';
 import { applyProseFixes } from '../scripts/lib/industryProseFixes.js';
@@ -194,9 +195,12 @@ test('country says whether the template is offered there', () => {
 });
 
 test('country pointer never sends the caller to an empty deadlines list', () => {
-  const r = industryBookkeeping({ industry: 'RET.GEN', country: 'SG' });
-  assert.ok('countryPointer' in r && r.countryPointer);
-  assert.match(r.countryPointer, /not in the compliance_deadlines catalog/);
+  for (const country of ['IN', 'US', 'CA', 'GB', 'AU', 'AE', 'SG', 'NZ'] as const) {
+    const r = industryBookkeeping({ industry: 'RET.GEN', country });
+    assert.ok('countryPointer' in r && r.countryPointer, country);
+    const covered = COMPLIANCE_DEADLINES.some((d) => d.country === country);
+    assert.match(r.countryPointer, covered ? /call compliance_deadlines/ : /not in the compliance_deadlines catalog/, country);
+  }
 });
 
 test('product questions in unified search are not answered with industry guides', () => {
