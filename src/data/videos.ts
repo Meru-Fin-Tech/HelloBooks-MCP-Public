@@ -17,13 +17,75 @@
  * this module to fetch + cache from that endpoint and drop the static copy.
  */
 
-export const YOUTUBE_CHANNEL = {
-  handle: '@hellobooksai',
-  url: 'https://www.youtube.com/@hellobooksai',
-  description:
-    'Official HelloBooks YouTube channel — product demos, feature walkthroughs ' +
-    'and accounting how-to content.',
-};
+export const CHANNEL_IDS = ['main', 'usa', 'india', 'uk', 'australia', 'uae'] as const;
+export type ChannelId = (typeof CHANNEL_IDS)[number];
+
+export interface YouTubeChannel {
+  id: ChannelId;
+  handle: string;
+  url: string;
+  description: string;
+  /** ISO 3166-1 alpha-2 code; absent on the main (global) channel. */
+  country?: string;
+}
+
+export const YOUTUBE_CHANNELS: readonly YouTubeChannel[] = [
+  {
+    id: 'main',
+    handle: '@hellobooksai',
+    url: 'https://www.youtube.com/@hellobooksai',
+    description:
+      'Official HelloBooks YouTube channel — product demos, feature walkthroughs ' +
+      'and accounting how-to content.',
+  },
+  {
+    id: 'usa',
+    handle: '@HelloBooksUSA',
+    url: 'https://www.youtube.com/@HelloBooksUSA',
+    description: 'HelloBooks USA — US-focused accounting content.',
+    country: 'US',
+  },
+  {
+    id: 'india',
+    handle: '@HelloBooksIndia',
+    url: 'https://www.youtube.com/@HelloBooksIndia',
+    description: 'HelloBooks India — India-focused accounting and GST content.',
+    country: 'IN',
+  },
+  {
+    id: 'uk',
+    handle: '@HelloBooksUK',
+    url: 'https://www.youtube.com/@HelloBooksUK',
+    description: 'HelloBooks UK — UK-focused accounting, VAT and MTD content.',
+    country: 'GB',
+  },
+  {
+    id: 'australia',
+    handle: '@HelloBooksAustralia',
+    url: 'https://www.youtube.com/@HelloBooksAustralia',
+    description: 'HelloBooks Australia — AU-focused accounting, BAS and STP content.',
+    country: 'AU',
+  },
+  {
+    id: 'uae',
+    handle: '@HelloBooksUAE',
+    url: 'https://www.youtube.com/@HelloBooksUAE',
+    description: 'HelloBooks UAE — UAE-focused accounting and VAT content.',
+    country: 'AE',
+  },
+];
+
+export const YOUTUBE_CHANNELS_BY_ID: ReadonlyMap<ChannelId, YouTubeChannel> = new Map(
+  YOUTUBE_CHANNELS.map((c) => [c.id, c] as const),
+);
+
+/** The channel(s) a response should point at: the requested one, else main. */
+export function channelLink(id?: ChannelId): string {
+  return (YOUTUBE_CHANNELS_BY_ID.get(id ?? 'main') ?? YOUTUBE_CHANNELS[0]).url;
+}
+
+/** Backward-compatible single-channel reference (the main channel). */
+export const YOUTUBE_CHANNEL = YOUTUBE_CHANNELS[0];
 
 import REGISTRY from './videoRegistry.json' with { type: 'json' };
 
@@ -50,6 +112,8 @@ export interface Video {
   featuredOn?: string[];
   /** YouTube keyword tags, when sourced live from the Data API (never invented). */
   tags?: string[];
+  /** Which HelloBooks YouTube channel this video was uploaded to. */
+  channel?: ChannelId;
 }
 
 interface VideoSeed {
@@ -106,6 +170,20 @@ interface RegistryEntry {
 const MARKETING_ORIGIN = 'https://hellobooks.ai';
 
 /**
+ * Registry videos that were NOT uploaded to the main channel. The marketing
+ * registry does not record the channel, so this comes from YouTube's oEmbed
+ * `author_url` (checked for all baked videos on 2026-12-28). When
+ * videoRegistry.json is regenerated, add any new country-channel video here —
+ * anything missing is labelled 'main'. The live feed does not rely on this.
+ */
+const BAKED_CHANNEL_BY_VIDEO_ID: ReadonlyMap<string, ChannelId> = new Map<string, ChannelId>([
+  ...['e-JuBTQOXWo', 'tAxGVJ0Su9o', 'Ow5wO-S4Ayo', 'JBMkO1mIqtc', 'pZgTCsSON8k', 'K8M9Nh9Nqcw',
+    'sYXikCLgyV0', '6V97G_eQw2Y', 'uyyU5J9IXjs', 'p7RiudW1v-c', 'w_cpqsVrvxE'].map((id) => [id, 'usa'] as const),
+  ...['Da1mWvJvhpo', 'fQyyt_AuAtA'].map((id) => [id, 'india'] as const),
+  ['RSnGkw2iwO4', 'uk'],
+]);
+
+/**
  * Build a full Video from a YouTube video id plus its catalog fields. The
  * watch / embed / thumbnail URLs are deterministic functions of the id — valid
  * for any public upload — so the live YouTube feed reuses this exact builder
@@ -118,6 +196,7 @@ export function buildVideo(
   return {
     id,
     ...fields,
+    channel: fields.channel ?? BAKED_CHANNEL_BY_VIDEO_ID.get(id) ?? 'main',
     watchUrl: `https://www.youtube.com/watch?v=${id}`,
     embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1&controls=1`,
     thumbnailUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,

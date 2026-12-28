@@ -22,6 +22,7 @@ import { listVideos } from '../src/tools/listVideos.js';
 import { searchVideos } from '../src/tools/searchVideos.js';
 import { getVideoDetails } from '../src/tools/getVideoDetails.js';
 import { getLatestVideos } from '../src/tools/getLatestVideos.js';
+import { listChannels } from '../src/tools/listChannels.js';
 
 const FAKE_KEY = 'fake-test-key-should-never-appear';
 const realFetch = globalThis.fetch;
@@ -36,6 +37,7 @@ function setCreds(): void {
 function clearCreds(): void {
   delete process.env.YOUTUBE_API_KEY;
   delete process.env.YOUTUBE_CHANNEL_ID;
+  delete process.env.YOUTUBE_CHANNEL_IDS;
   delete process.env.HELLOBOOKS_MCP_YOUTUBE_API_BASE;
   delete process.env.HELLOBOOKS_MCP_DISABLE_YOUTUBE_FEED;
 }
@@ -200,7 +202,8 @@ test('list_videos reflects the live snapshot and reports dataSource', async () =
   const r = listVideos({});
   assert.equal(r.dataSource, 'youtube-live');
   assert.equal(r.total, 2);
-  assert.equal(r.channel.url, 'https://www.youtube.com/@hellobooksai');
+  assert.ok(r.channels.length >= 6);
+  assert.equal(r.channels[0].url, 'https://www.youtube.com/@hellobooksai');
 });
 
 test('search_videos ranks a title match above a description-only match', async () => {
@@ -250,4 +253,103 @@ test('get_latest_videos returns newest first and respects limit', () => {
   const dates = r.videos.map((v) => v.uploadDate).filter(Boolean) as string[];
   const sorted = [...dates].sort((a, b) => b.localeCompare(a));
   assert.deepEqual(dates, sorted, 'videos must be newest-first');
+});
+
+/** Channel ids map to N public videos each; a channel in `down` returns 500, one with 0 returns 404. */
+function installMultiFetch(counts: Record<string, number>, down: Set<string>): void {
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input instanceof Request ? input.url : input));
+    const p = url.searchParams;
+    if (url.pathname.endsWith('/channels')) {
+      if (down.has(p.get('id')!)) return new Response('down', { status: 500 });
+      return json({ items: [{ contentDetails: { relatedPlaylists: { uploads: p.get('id') } } }] });
+    }
+    if (url.pathname.endsWith('/playlistItems')) {
+      const id = p.get('playlistId')!;
+      if (!counts[id]) return new Response('playlistNotFound', { status: 404 });
+      return json({ items: Array.from({ length: counts[id] }, (_, i) => ({ contentDetails: { videoId: `${id}-${i}` } })) });
+    }
+    return json({
+      items: p.get('id')!.split(',').map((id) => ({
+        id,
+        snippet: { title: id, description: '', publishedAt: '2026-01-01T00:00:00Z' },
+        contentDetails: { duration: 'PT1M' },
+        status: { privacyStatus: 'public' },
+      })),
+    });
+  }) as typeof fetch;
+}
+
+const countOf = (channel: string) => getVideos().filter((v) => v.channel === channel).length;
+
+test('multi-channel: videos carry their channel and the channel filter works', async () => {
+  setCreds();
+  process.env.YOUTUBE_CHANNEL_IDS = 'UCmain:main, UCusa:usa, UCuae:uae';
+  installMultiFetch({ UCmain: 5, UCusa: 2 }, new Set());
+  await refreshVideosFromYouTube();
+  assert.equal(getVideosMeta().liveCount, 7);
+  assert.equal(listVideos({ channel: 'usa' }).total, 2);
+  assert.equal(searchVideos({ query: 'UC', channel: 'usa' }).total, 2);
+  assert.equal(getLatestVideos({ channel: 'main', limit: 20 }).count, 5);
+  assert.equal(listVideos({ channel: 'uae' }).total, 0, 'a channel with no uploads is simply empty');
+  assert.match(listVideos({ channel: 'uae' }).note, /@HelloBooksUAE/);
+  assert.equal(listChannels({ country: 'US' }).channels.find((c) => c.id === 'usa')!.indexedVideos, 2);
+});
+
+test('multi-channel: a failing channel keeps its last-good videos and recovers', async () => {
+  setCreds();
+  process.env.YOUTUBE_CHANNEL_IDS = 'UCmain:main,UCusa:usa';
+  const down = new Set<string>();
+  installMultiFetch({ UCmain: 5, UCusa: 2 }, down);
+  await refreshVideosFromYouTube();
+  down.add('UCmain');
+  installMultiFetch({ UCmain: 5, UCusa: 3 }, down);
+  await refreshVideosFromYouTube();
+  assert.equal(countOf('main'), 5, 'main keeps its previous live videos');
+  assert.equal(countOf('usa'), 3, 'the healthy channel still updates');
+  down.clear();
+  installMultiFetch({ UCmain: 6, UCusa: 3 }, down);
+  await refreshVideosFromYouTube();
+  assert.equal(countOf('main'), 6);
+});
+
+test('multi-channel: a channel failing on cold start serves its baked videos', async () => {
+  setCreds();
+  process.env.YOUTUBE_CHANNEL_IDS = 'UCmain:main,UCusa:usa';
+  const bakedMain = countOf('main');
+  assert.ok(bakedMain > 150);
+  __resetVideosCacheForTests();
+  installMultiFetch({ UCmain: 5, UCusa: 2 }, new Set(['UCmain']));
+  await refreshVideosFromYouTube();
+  assert.equal(countOf('main'), bakedMain);
+  assert.equal(countOf('usa'), 2);
+});
+
+test('YOUTUBE_CHANNEL_IDS: invalid pairs are skipped with a warning, not served', async () => {
+  setCreds();
+  process.env.YOUTUBE_CHANNEL_IDS = 'UCmain:main,UCx:typo,UCnolabel,UCdup:main';
+  installMultiFetch({ UCmain: 5, UCx: 4, UCnolabel: 4, UCdup: 4 }, new Set());
+  const realWrite = process.stderr.write;
+  let log = '';
+  process.stderr.write = ((chunk: string) => { log += chunk; return true; }) as typeof process.stderr.write;
+  try { await refreshVideosFromYouTube(); } finally { process.stderr.write = realWrite; }
+  assert.equal(getVideos().length, 5);
+  assert.match(log, /UCx:typo, UCnolabel, UCdup:main/);
+  assert.ok(!log.includes(FAKE_KEY));
+});
+
+test('baked videos are attributed to the channel they were uploaded to', () => {
+  clearCreds();
+  assert.equal(getVideoDetails({ id: 'e-JuBTQOXWo' }).videoChannel?.handle, '@HelloBooksUSA');
+  assert.equal(listVideos({ channel: 'usa' }).total, 11);
+  assert.equal(listVideos({ channel: 'india' }).total, 2);
+  assert.equal(listVideos({ channel: 'uk' }).total, 1);
+});
+
+test('list_channels filters by country, always including main', () => {
+  clearCreds();
+  assert.equal(listChannels({}).count, 6);
+  assert.deepEqual(listChannels({ country: 'in' }).channels.map((c) => c.id), ['main', 'india']);
+  assert.deepEqual(listChannels({ country: 'UK' }).channels.map((c) => c.id), ['main', 'uk']);
+  assert.deepEqual(listChannels({ country: 'FR' }).channels.map((c) => c.id), ['main']);
 });
