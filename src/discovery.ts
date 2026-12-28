@@ -196,7 +196,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'country_support',
     title: 'Country support matrix',
     summary:
-      'Features available per supported country (AU, IN, UK, US, CA, AE, SG, NZ).',
+      'Features available per supported country across 187 country hubs, with detailed rows for AU, IN, UK, US, CA, AE, SG, NZ, MU and TH.',
     category: 'compliance',
     marketingUrl: `${MARKETING_BASE_URL}/global`,
   },

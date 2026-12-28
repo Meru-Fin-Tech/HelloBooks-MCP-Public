@@ -448,7 +448,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'country_support',
-    'Return features + compliance frameworks available per supported country (187 country hubs, with detailed rows for AU, IN, GB, US, CA, AE, SG, NZ). Pass a `country` for one country’s full detail. The full unfiltered matrix is large, so for "which countries are supported?" pass `summary: true` to get a compact per-country index (feature/compliance counts) and then drill into a specific country.',
+    'Return features + compliance frameworks available per supported country (187 country hubs, with detailed rows for AU, IN, GB, US, CA, AE, SG, NZ, MU, TH). Pass a `country` for one country’s full detail. The full unfiltered matrix is large, so for "which countries are supported?" pass `summary: true` to get a compact per-country index (feature/compliance counts) and then drill into a specific country.',
     countrySupportSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -457,7 +457,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'compliance_capabilities',
-    'Return supported compliance frameworks for a country (BAS, STP, GST, MTD, 1099, etc.) with version and certification info.',
+    'Return supported compliance frameworks for a country (BAS, STP, GST, MTD, 1099, etc.) with version and certification info. Covers the priced markets only; for Thailand (PP.30 VAT), Mauritius and other countries use country_support.',
     complianceCapabilitiesSchema,
     READ_ONLY,
     async (args, extra) =>
