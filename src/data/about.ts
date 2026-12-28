@@ -31,9 +31,9 @@ HelloBooks is an AI-native, agentic accounting platform that automates bookkeepi
 - **Manufacturing Add-on** — $14/mo per entity, stackable on any paid plan.
 - **Credit packs** — pay-as-you-go top-ups (Boost / Power / Mega / Ultra: 5,000 / 15,000 / 50,000 / 150,000 credits) that stack on any paid plan (Starter, Pro, Business). Not available on Free — Free users upgrade for more AI credits.
 
-### Price lock-in
+### Price lock
 
-**2-year price lock-in** — commit for 2 years and lock in a discounted rate that is guaranteed not to change, even if list prices rise. Special 2-year rates: **Pro at $99/year** and the **accountant Partner Program at $89/year**. Available on every paid plan (Starter, Pro, Business, Scale) in every market.
+**12-month price lock** — once a business subscribes, its rate is guaranteed for 12 months; any change after that is notified in advance (published on hellobooks.ai/pricing).
 
 ### The yearly offer and extra companies
 

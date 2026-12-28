@@ -1,7 +1,7 @@
 {
   "name": "@hellobooks/mcp",
   "version": "1.0.0",
-  "description": "Talk to your books. One-line MCP connector for HelloBooks — connects AI agents (Claude, ChatGPT, Cursor, Windsurf, Cline) to the HelloBooks accounting knowledge base at agents.hellobooks.ai.",
+  "description": "MCP connector for HelloBooks product information — connects AI agents (Claude, ChatGPT, Cursor, Windsurf, Cline) to the HelloBooks accounting knowledge base at agents.hellobooks.ai.",
   "license": "MIT",
   "author": "HelloBooks <hello@hellobooks.ai>",
   "homepage": "https://agents.hellobooks.ai",

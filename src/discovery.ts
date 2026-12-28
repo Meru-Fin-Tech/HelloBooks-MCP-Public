@@ -94,7 +94,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. 2-year price lock-in: subscribe yearly and your rate is guaranteed for 2 years. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. A subscribed rate is locked for 12 months. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -110,7 +110,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'estimate_annual_cost',
     title: 'Estimate first-year cost',
     summary:
-      "Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. 2-year price lock-in available: Pro at $99/yr and the accountant Partner Program at $89/yr when committing for 2 years. An estimate, not a quote.",
+      "Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. An estimate, not a quote.",
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -519,20 +519,12 @@ ${jsonLd}
     td code { font-size: .85em; }
     .pills a { display: inline-block; padding: .3rem .7rem; margin: .15rem .3rem .15rem 0; background: #f4f4f5; border-radius: 999px; text-decoration: none; color: #1a1a1a; font-size: .85rem; }
     .pills a:hover { background: #e4e4e7; }
-    .trust-badges { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
-    .trust-badge { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: 999px; font-size: .8rem; font-weight: 600; border: 1px solid; }
-    .badge-soc2 { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
-    .badge-users { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
-    .badge-banks { background: #fefce8; color: #854d0e; border-color: #fde68a; }
     .hero-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
     .hero-step { text-align: center; padding: 1.25rem 1rem; border-radius: 10px; background: #fafafa; border: 1px solid #e5e5e5; }
     .hero-step .step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #1d4bc4; color: #fff; font-weight: 700; font-size: .85rem; margin-bottom: .5rem; }
     .hero-step h3 { margin: 0 0 .35rem; font-size: 1rem; }
     .hero-step p { margin: 0; color: #555; font-size: .85rem; line-height: 1.4; }
     .social-proof { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 0; margin: 1rem 0; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5; }
-    .proof-stat { text-align: center; flex: 1; min-width: 120px; }
-    .proof-stat .num { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; }
-    .proof-stat .label { font-size: .8rem; color: #777; margin-top: .15rem; }
     @media (max-width: 600px) { .hero-steps { grid-template-columns: 1fr; } .social-proof { flex-direction: column; gap: .75rem; } }
     footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e5e5e5; color: #777; font-size: .85rem; }
   </style>
@@ -557,25 +549,24 @@ ${jsonLd}
     <div class="hero-step">
       <span class="step-num">1</span>
       <h3>Connect</h3>
-      <p>11,000+ bank accounts connected via Plaid &amp; Open Banking. Import transactions automatically, every day.</p>
+      <p>Link any of 11,000+ US banks through Plaid, or import bank statements.</p>
     </div>
     <div class="hero-step">
       <span class="step-num">2</span>
       <h3>Categorize</h3>
-      <p>AI auto-categorizes transactions and matches them to invoices &amp; bills with 95%+ accuracy.</p>
+      <p>AI auto-categorizes bank transactions with 95%+ accuracy and proposes matches to invoices &amp; bills.</p>
     </div>
     <div class="hero-step">
       <span class="step-num">3</span>
       <h3>Close</h3>
-      <p>Period reconciliation leads to month-end close on autopilot. Books ready, every month.</p>
+      <p>Reconcile the period and close the month from entries the AI prepared and you approved.</p>
     </div>
   </div>
 
   <div class="social-proof">
-    <span><strong>2,000+</strong> businesses since Aug 2026</span>
-    <span><strong>11,000+</strong> bank connections</span>
-    <span><strong>SOC 2 Type II</strong> certified</span>
-    <span><strong>187</strong> countries supported</span>
+    <span><strong>11,000+</strong> US banks through Plaid</span>
+    <span><strong>SOC 2 Type II</strong> attested</span>
+    <span><strong>187</strong> country hubs</span>
   </div>
 
   <section class="developer-portal" aria-labelledby="developer-portal-title">
@@ -595,12 +586,9 @@ ${jsonLd}
   </section>
 
   <h2 id="quick-start">Quick start</h2>
-  <p><strong>One line, zero dependencies:</strong></p>
-  <pre><code>npx @hellobooks/mcp</code></pre>
-  <p>Or add the server directly to Claude Desktop / any MCP client over Streamable HTTP:</p>
+  <p>Add the server to any MCP-compatible client over Streamable HTTP:</p>
   <pre><code>claude mcp add --transport http hellobooks ${baseUrl}/mcp</code></pre>
   <p>For Cursor / Windsurf / Cline, point your MCP config at <code>${baseUrl}/mcp</code>.</p>
-  <p>Run <code>npx @hellobooks/mcp --setup</code> to print ready-made config for all supported clients.</p>
 
   <h2 id="tools-title">Tools</h2>
   <div class="tools-table" role="region" aria-labelledby="tools-title" tabindex="0">
@@ -627,24 +615,22 @@ ${toolRows}
   </div>
 
   <h2>Trust &amp; security</h2>
-  <p><strong>SOC 2 Type II certified.</strong> HelloBooks undergoes annual SOC 2 Type II audits covering security, availability and confidentiality. Bank connections use 256-bit AES encryption with read-only access &mdash; HelloBooks never stores bank credentials.</p>
+  <p><strong>SOC 2 Type II attested</strong> by an independent auditor each year. Data is encrypted with TLS 1.2+ in transit and 256-bit AES at rest. See the <a href="${MARKETING_BASE_URL}/trust-center">trust center</a>.</p>
   <p>This public MCP endpoint is <strong>read-only</strong> and exposes no customer data. The authenticated MCP at <code>mcp.hellobooks.ai</code> is scoped by OAuth and requires explicit consent for every data category.</p>
 
   <h2>Pricing &amp; access</h2>
   <p><strong>Public MCP</strong> (this server) &mdash; free, no authentication required. Product info, plans, features, videos.</p>
-  <p><strong>Authenticated MCP</strong> &mdash; requires a HelloBooks subscription (Pro and above). 206 tools across 34 domains: invoicing, bills, banking, reconciliation, reporting and more.</p>
-  <p><strong>REST API</strong> &mdash; 491 operations, 109 resources, 23 OAuth scopes. Available on Business tier and above.</p>
-  <p>All tiers include AI credit packs (Boost $4.99 &ndash; Ultra $69.99). Save 50% with yearly billing &mdash; limited time offer.</p>
+  <p><strong>Authenticated MCP and REST API</strong> &mdash; for a company&rsquo;s own books, with OAuth consent. API access is included from the Business plan. See the <a href="${DEVELOPER_DOCS_URL}">API docs</a>.</p>
+  <p>Plan prices, current offers and AI credit packs (paid plans only) are on the <a href="${MARKETING_BASE_URL}/pricing">pricing page</a>, and agents can call <code>list_plans</code> for live figures.</p>
 
   <h2>Source</h2>
   <p>Open source on GitHub: <a href="${GITHUB_REPO_URL}">${GITHUB_REPO_URL}</a></p>
   <p>Marketing site: <a href="${MARKETING_BASE_URL}/mcp">${MARKETING_BASE_URL}/mcp</a></p>
-  <p>npm: <code>npx @hellobooks/mcp</code> &middot; <a href="https://www.npmjs.com/package/@hellobooks/mcp">@hellobooks/mcp on npm</a></p>
   <p>For tenant-scoped data (a specific customer&rsquo;s books, transactions, invoices), this public server is the wrong endpoint &mdash; use the authenticated HelloBooks MCP at <code>mcp.hellobooks.ai</code> instead.</p>
   </main>
 
   <footer>
-    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)} &middot; SOC 2 Type II certified</p>
+    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)} &middot; SOC 2 Type II attested</p>
   </footer>
 </body>
 </html>

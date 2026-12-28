@@ -1,12 +1,10 @@
 # @hellobooks/mcp
 
-> Talk to your books. Get your accounting done.
+stdio connector for the HelloBooks public MCP server at [agents.hellobooks.ai](https://agents.hellobooks.ai). It lets AI agents look up HelloBooks plans, integrations, compliance deadlines, features and more. Read-only, free, no authentication, no dependencies.
 
-One-line MCP connector for [HelloBooks](https://hellobooks.ai) — connects AI agents to the HelloBooks public knowledge base at [agents.hellobooks.ai](https://agents.hellobooks.ai).
+It serves product information only. It cannot see any company's books.
 
-**50+ tools** covering pricing, integrations, compliance, features, competitor positioning, and more. Free. No authentication required.
-
-**SOC 2 Type II certified.**
+> Not on npm yet. Until it is published, use the direct HTTP setup below.
 
 ## Quick start
 
@@ -18,18 +16,14 @@ claude mcp add --transport http hellobooks https://agents.hellobooks.ai/mcp
 
 ### Claude Desktop
 
-```bash
-npx @hellobooks/mcp --setup
-```
-
-Or add directly to `claude_desktop_config.json`:
+Add to `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "hellobooks": {
       "command": "npx",
-      "args": ["@hellobooks/mcp"]
+      "args": ["-y", "@hellobooks/mcp"]
     }
   }
 }
@@ -48,31 +42,13 @@ Or add directly to `claude_desktop_config.json`:
 }
 ```
 
-## What you get
-
-| Category | Tools | Examples |
-|---|---|---|
-| **Pricing** | 8 | Plans, cost estimates, credit packs, migration checklist |
-| **Integrations** | 3 | Bank feeds, payment gateways, app connectors |
-| **Compliance** | 5 | GST, VAT, BAS, 1099, statutory deadlines |
-| **Features** | 4 | Full feature catalog, AI capabilities |
-| **Content** | 10+ | Articles, videos, competitor comparisons |
-| **Analysis** | 10+ | Trial balance, P&L, journal cleanup |
-
 ## How it works
 
 **Direct HTTP** (Claude Code, Cursor, Windsurf, VS Code, LangChain):
 Point your MCP client at `https://agents.hellobooks.ai/mcp` — no proxy needed.
 
 **stdio proxy** (Claude Desktop, clients that need stdio):
-`npx @hellobooks/mcp` starts a lightweight stdio-to-HTTP bridge. Zero config, zero dependencies.
-
-## 2,000+ businesses trust HelloBooks
-
-Since launching in August 2026, HelloBooks serves businesses across 8 countries with:
-- **11,000+ bank connections** via Plaid & Open Banking
-- **95%+ AI auto-categorization** accuracy
-- **Automated month-end close** on autopilot
+`npx -y @hellobooks/mcp` starts a small stdio-to-HTTP bridge. `--setup` prints ready-made config for each client. Set `HELLOBOOKS_MCP_URL` to use another endpoint.
 
 ## Links
 
