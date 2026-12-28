@@ -267,7 +267,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Runs in the browser as a full cloud ledger, with no desktop install to maintain',
       'AI beyond bill scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
-      'Several legal entities under one organisation with consolidated P&L and Balance Sheet (Scale plan)',
+      'Several legal entities under one organisation with consolidated P&L and Balance Sheet (Business and Scale plans)',
       'GSTR-2B reconciliation and section-wise TDS reporting alongside e-invoice and e-way bill',
       '8 priced markets with local tax packs, for businesses that also trade outside India',
     ],
@@ -300,7 +300,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Cloud access is the product, not an add-on; BUSY charges separately for BUSY Online',
       'AI beyond voucher scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business and Scale plans)',
       'Unlimited users on every paid plan from Starter up, with no per-user cloud fee',
       'Guided QuickBooks / Xero migration and 8 priced markets with local tax packs',
     ],
@@ -334,7 +334,7 @@ export const COMPETITORS: Competitor[] = [
       'One cloud-native product; Marg splits desktop editions, Marg Cloud and MargBooks',
       'AI bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
       'Self-serve sign-up with a free plan, so you can try it without a dealer demo',
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business and Scale plans)',
       'Unlimited users on every paid plan from Starter up; Marg charges per extra user below its Gold edition',
     ],
     whereTheyWin: [
@@ -364,7 +364,7 @@ export const COMPETITORS: Competitor[] = [
       'consolidated multi-entity reporting, HelloTime attendance and payroll, and 8 priced ' +
       'markets, while HisabKitab competes on a focused India feature set.',
     whereWeWin: [
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business and Scale plans)',
       'HelloTime attendance and payroll posts into the ledger, including PF / ESI / PT',
       '8 priced markets with local tax packs; HisabKitab is built for Indian businesses',
       'Unlimited users on every paid plan from Starter up; HisabKitab sets user limits per plan',
