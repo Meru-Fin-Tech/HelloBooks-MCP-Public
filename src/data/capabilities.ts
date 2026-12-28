@@ -1,12 +1,12 @@
 /**
- * Munimji capability knowledge base — the "what can HelloBooks do for *my*
+ * AI assistant capability knowledge base — the "what can HelloBooks do for *my*
  * business, and what does the AI do on its own?" layer.
  *
  * Why this exists separately from features.ts:
  *   features.ts answers "what does the product have?" (a flat feature catalog).
  *   This file answers two questions features.ts cannot:
- *     1. For each capability, WHO does the work — Munimji on its own, Munimji
- *        with your one-click approval, Munimji as a co-pilot, or you in the UI.
+ *     1. For each capability, WHO does the work — the AI assistant on its own, the AI assistant
+ *        with your one-click approval, the AI assistant as a co-pilot, or you in the UI.
  *     2. Which business-operation area it belongs to, so a user who describes
  *        their operations in their own words ("I run a retail shop, lots of
  *        supplier bills, GST every month") can be mapped to the right help.
@@ -25,14 +25,14 @@ import type { FeatureCategoryKey } from './features.js';
 
 /**
  * Who performs the work. Ordered from most to least AI-driven.
- *  - autonomous: Munimji does it end-to-end, no approval. Safe because it never
+ *  - autonomous: the AI assistant does it end-to-end, no approval. Safe because it never
  *    changes your ledger — it reads, extracts, drafts, answers, or reports.
- *  - approval:   Munimji does the work and prepares the entry, then waits for
+ *  - approval:   the AI assistant does the work and prepares the entry, then waits for
  *    your one-click approval before anything posts to your books. This is the
  *    agentic-accounting safety model — AI never silently writes to the GL.
- *  - assist:     Munimji co-pilots — guides, suggests, and answers — but you
+ *  - assist:     the AI assistant co-pilots — guides, suggests, and answers — but you
  *    stay in the driver's seat.
- *  - manual:     A software feature you operate yourself; Munimji can help you
+ *  - manual:     A software feature you operate yourself; the AI assistant can help you
  *    find and use it, but does not run it for you.
  */
 export type AutonomyLevel = 'autonomous' | 'approval' | 'assist' | 'manual';
@@ -58,12 +58,12 @@ export interface BusinessArea {
   featureCategories: FeatureCategoryKey[];
 }
 
-export interface MunimjiCapability {
+export interface AiAssistantCapability {
   key: string;
   title: string;
   area: BusinessAreaKey;
   autonomy: AutonomyLevel;
-  /** What Munimji does vs what you do — the heart of the answer. */
+  /** What the AI assistant does vs what you do — the heart of the answer. */
   whoDoesWhat: string;
   /** Real keys from features.ts; resolved to labels by the tool. */
   softwareFeatureKeys: string[];
@@ -75,19 +75,19 @@ export interface MunimjiCapability {
 
 export const AUTONOMY_LEGEND: Record<AutonomyLevel, string> = {
   autonomous:
-    'Munimji does this on its own, end-to-end — no approval needed. Safe ' +
+    'The AI assistant does this on its own, end-to-end — no approval needed. Safe ' +
     'because it never changes your ledger (it reads, extracts, drafts, ' +
     'answers, or reports).',
   approval:
-    'Munimji does the work and prepares the entry, then waits for your ' +
+    'The AI assistant does the work and prepares the entry, then waits for your ' +
     'one-click approval before anything posts to your books. This is ' +
     "HelloBooks' agentic-accounting safety model — the AI never silently " +
     'writes to your general ledger.',
   assist:
-    'Munimji co-pilots — it guides, suggests, and answers your questions, ' +
+    'The AI assistant co-pilots — it guides, suggests, and answers your questions, ' +
     'but you stay in the driver\'s seat.',
   manual:
-    'A software feature you operate yourself in HelloBooks. Munimji can help ' +
+    'A software feature you operate yourself in HelloBooks. The AI assistant can help ' +
     'you find it and walk you through it, but does not run it for you.',
 };
 
@@ -175,12 +175,12 @@ export const BUSINESS_AREAS: BusinessArea[] = [
 ];
 
 /**
- * What Munimji (the AI) can do, and at what autonomy level. This is the answer
+ * What the AI assistant can do, and at what autonomy level. This is the answer
  * to "what can the AI do on its own?". Manual-only software features are NOT
  * listed here one-by-one — they live in features.ts and are reachable via the
  * `list_features` tool; this catalog is the AI-autonomy layer on top.
  */
-export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
+export const AI_ASSISTANT_CAPABILITIES: AiAssistantCapability[] = [
   // ── Getting Started ──────────────────────────────────────────────────────
   {
     key: 'guided-onboarding',
@@ -188,9 +188,9 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'getting-started',
     autonomy: 'assist',
     whoDoesWhat:
-      'Munimji walks you through creating your entity, picking the right ' +
+      'The AI assistant walks you through creating your entity, picking the right ' +
       'chart of accounts for your industry and country, and importing opening ' +
-      'data — conversationally. You confirm the choices; Munimji does the ' +
+      'data — conversationally. You confirm the choices; the AI assistant does the ' +
       'lookups and fills the forms.',
     softwareFeatureKeys: ['ai-onboarding-assistant', 'conversion-balance'],
     status: 'live',
@@ -204,7 +204,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'sales-receivables',
     autonomy: 'approval',
     whoDoesWhat:
-      'Tell Munimji "invoice Acme 50,000 for web design" and it drafts the ' +
+      'Tell the AI assistant "invoice Acme 50,000 for web design" and it drafts the ' +
       'invoice — customer, line items, tax — ready for your review. It posts ' +
       'to your books only after you approve.',
     softwareFeatureKeys: ['ai-chatbot', 'agentic-accounting', 'invoicing', 'quotes-estimates', 'credit-notes'],
@@ -217,7 +217,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'sales-receivables',
     autonomy: 'autonomous',
     whoDoesWhat:
-      'Describe the look you want and Munimji generates a branded invoice or ' +
+      'Describe the look you want and the AI assistant generates a branded invoice or ' +
       'document template for you to apply. No ledger impact, so no approval ' +
       'step.',
     softwareFeatureKeys: ['ai-document-generation', 'branding-themes'],
@@ -230,7 +230,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'sales-receivables',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji can place outbound voice calls to chase overdue invoices and ' +
+      'The AI assistant can place outbound voice calls to chase overdue invoices and ' +
       'send reminders. You approve the call list and script before it dials. ' +
       '(Beta.)',
     softwareFeatureKeys: ['ai-calls', 'invoice-reminders'],
@@ -245,7 +245,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'purchases-payables',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji drafts vendor bills and expense entries from your instruction ' +
+      'The AI assistant drafts vendor bills and expense entries from your instruction ' +
       'or an attached document, then waits for your approval before posting.',
     softwareFeatureKeys: ['ai-chatbot', 'agentic-accounting', 'bills', 'expense-claims'],
     status: 'live',
@@ -257,7 +257,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'purchases-payables',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji recognises the merchant or customer behind a transaction and ' +
+      'The AI assistant recognises the merchant or customer behind a transaction and ' +
       'proposes creating the contact record, which you confirm.',
     softwareFeatureKeys: ['ai-payee-detection'],
     status: 'live',
@@ -271,7 +271,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'banking-cash',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji categorizes your bank feed with industry/turnover-aware ' +
+      'The AI assistant categorizes your bank feed with industry/turnover-aware ' +
       'accuracy and materiality bands, proposing the account for each line. ' +
       'You bulk-approve; the AI never posts to the ledger on its own.',
     softwareFeatureKeys: ['ai-categorization', 'ai-materiality', 'bank-rules'],
@@ -284,7 +284,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'banking-cash',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji scores and proposes matches between bank lines and your open ' +
+      'The AI assistant scores and proposes matches between bank lines and your open ' +
       'invoices/bills/credit notes — including batch payments and partial ' +
       'allocations — for you to confirm.',
     softwareFeatureKeys: ['find-and-match', 'bank-reconciliation'],
@@ -297,7 +297,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'banking-cash',
     autonomy: 'approval',
     whoDoesWhat:
-      'Munimji detects payment-processor payouts and routes them through an ' +
+      'The AI assistant detects payment-processor payouts and routes them through an ' +
       'Undeposited Funds clearing account (per GAAP/IFRS) instead of booking ' +
       'them straight to revenue — proposed for your approval.',
     softwareFeatureKeys: ['undeposited-funds', 'multi-jurisdiction-tax-ai'],
@@ -312,7 +312,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'documents-data-entry',
     autonomy: 'autonomous',
     whoDoesWhat:
-      'Drop in a PDF or photo and Munimji extracts vendor, amount, line ' +
+      'Drop in a PDF or photo and the AI assistant extracts vendor, amount, line ' +
       'items, and tax on its own. Extraction is read-only, so it runs without ' +
       'approval; creating the resulting bill/invoice is the approval step.',
     softwareFeatureKeys: ['document-extraction', 'ai-form-filling'],
@@ -327,7 +327,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'tax-compliance',
     autonomy: 'approval',
     whoDoesWhat:
-      'When Munimji categorizes a transaction it also applies the right tax ' +
+      'When the AI assistant categorizes a transaction it also applies the right tax ' +
       'treatment for your jurisdiction — India (TDS sections, GST, RCM, TCS), ' +
       'UK (VAT + CIS + DRC), Australia (GST + no-ABN PAYG), UAE (VAT + free-' +
       'zone) — proposed for your approval.',
@@ -343,7 +343,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'reporting-insights',
     autonomy: 'autonomous',
     whoDoesWhat:
-      'Ask Munimji for a P&L, an aging summary, or "how much did I spend on ' +
+      'Ask the AI assistant for a P&L, an aging summary, or "how much did I spend on ' +
       'travel last quarter?" and it queries your books and answers — read-' +
       'only, so no approval needed.',
     softwareFeatureKeys: ['ai-chatbot', 'profit-loss', 'ar-ap-aging'],
@@ -356,7 +356,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'reporting-insights',
     autonomy: 'autonomous',
     whoDoesWhat:
-      'Munimji generates plain-language commentary on your live KPIs and ' +
+      'The AI assistant generates plain-language commentary on your live KPIs and ' +
       'flags what needs attention — surfaced on the CFO dashboard.',
     softwareFeatureKeys: ['cfo-dashboard'],
     status: 'live',
@@ -368,11 +368,11 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'reporting-insights',
     autonomy: 'assist',
     whoDoesWhat:
-      'Speak your queries and hear answers in natural voice. Munimji listens, ' +
+      'Speak your queries and hear answers in natural voice. The AI assistant listens, ' +
       'answers, and can tee up actions for your approval.',
     softwareFeatureKeys: ['voice-ai'],
     status: 'live',
-    exampleAsk: '"Hey Munimji, what\'s my cash balance right now?"',
+    exampleAsk: '"Hey HelloBooks, what\'s my cash balance right now?"',
   },
 
   // ── Multi-Entity & Scale ─────────────────────────────────────────────────
@@ -382,7 +382,7 @@ export const MUNIMJI_CAPABILITIES: MunimjiCapability[] = [
     area: 'multi-entity-scale',
     autonomy: 'autonomous',
     whoDoesWhat:
-      'Paste meeting notes and Munimji extracts action items, tasks, and ' +
+      'Paste meeting notes and the AI assistant extracts action items, tasks, and ' +
       'follow-ups automatically.',
     softwareFeatureKeys: ['smart-notepad'],
     status: 'live',
@@ -394,7 +394,7 @@ export const CAPABILITY_KB_META = {
   version: '1.0.0',
   lastUpdated: '2026-06-01',
   summary:
-    'Munimji capability knowledge base: business-operation areas, the AI ' +
-    'autonomy layer (what Munimji does on its own vs with your approval), and ' +
+    'AI assistant capability knowledge base: business-operation areas, the AI ' +
+    'autonomy layer (what the AI assistant does on its own vs with your approval), and ' +
     'links into the full software feature catalog (features.ts / list_features).',
 };

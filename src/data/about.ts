@@ -64,7 +64,7 @@ The exposed surface area:
 - **Positioning + comparison**: \`list_competitors\`, \`compare_books_to_hellobooks\`, \`estimate_migration_effort\`.
 - **Content discovery**: \`list_articles\`, \`list_videos\`, \`list_social_posts\`, \`search_social_posts\`.
 - **Services**: \`list_services\` (done-for-you bookkeeping, tax, UK compliance, UAE VAT/corporate tax, CPA staffing).
-- **Munimji AI capabilities**: \`how_munimji_helps\`.
+- **AI assistant capabilities**: \`how_ai_assistant_helps\`.
 - **Analyzers** (paste a trial balance / P&L / journal export and get findings): \`analyze_trial_balance\`, \`analyze_balance_sheet\`, \`analyze_profit_loss\`, \`analyze_journal_variance\`, \`analyze_qbo_journal_cleanup\`, \`analyze_qbo_journal_anomalies\`, \`analyze_xero_journal_cleanup\`, \`analyze_xero_journal_anomalies\`.
 - **Resources**: \`hellobooks://about\`, \`hellobooks://changelog\`, \`hellobooks://feature-catalog\`, \`hellobooks://capabilities\`, \`hellobooks://comparison/{competitor-id}\`, \`hellobooks://ebook/{ebook-id}\`.
 - **Catalog JSON feeds** at \`https://agents.hellobooks.ai/catalog/<slug>.json\` for plans, features, integrations, competitors, compliance-deadlines, countries, tax-rates, capabilities, payment-methods, articles, videos, free-tier-thresholds, partner-program, and practice-management — for agents that prefer plain HTTP.
@@ -95,6 +95,8 @@ export interface ChangelogEntry {
  * once the marketing backend ships that endpoint.
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  { date: '2026-12-28', title: 'how_munimji_helps renamed to how_ai_assistant_helps', category: 'improvement',
+    description: 'The in-app AI is now called simply the AI assistant, so how_munimji_helps is deprecated in favour of how_ai_assistant_helps (same arguments, same answer). The old name still works and now returns deprecated: true with a deprecationNote. It will keep working for at least one minor release and 90 days, and will only be removed in a major version.' },
   { date: '2026-12-14', title: 'Free e-book: The Intelligent Ledger — How AI Is Rewiring Fintech', category: 'feature',
     description: "New resource hellobooks://ebook/the-intelligent-ledger returns the free 77-page e-book by Harnish Shah as markdown: a summary, four headline figures each with its source (fintech revenue $504–650bn in 2025; AI-in-fintech spending $17.7–31.1bn; 3 in 4 UK financial firms using AI; $1.5–2tn fintech revenue forecast for 2030 as an upper scenario), the 17-chapter contents, the author bio, and free PDF and EPUB links on hellobooks.ai/ebooks/ai-in-fintech (live since 1 Dec 2026). list_articles and feature_search also find it (tags: ebook, ai in fintech, fintech market). The resource carries the book's disclosure that the author co-founded HelloBooks, and states that it is not financial advice." },
   { date: '2026-12-10', title: 'India repriced with Starter and Invoicing rungs; 30% off every yearly plan; local currency in all 8 markets (1.9.0)', category: 'improvement',
