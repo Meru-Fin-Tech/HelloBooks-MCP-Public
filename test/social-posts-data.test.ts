@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SOCIAL_POSTS, CURATED_SOCIAL_POSTS } from '../src/data/socialPosts.js';
+import { parseSocialFeed } from '../src/socialFeed.js';
 
-test('SOCIAL_POSTS is non-empty and every entry is well-formed', () => {
+test('every shipped social post is a real, linkable post', () => {
   assert.ok(SOCIAL_POSTS.length >= CURATED_SOCIAL_POSTS.length);
+  const parsed = parseSocialFeed({ posts: SOCIAL_POSTS });
+  assert.equal(parsed?.rejected, 0, 'shipped posts must pass the feed validation');
   for (const p of SOCIAL_POSTS) {
+    assert.doesNotMatch(p.id, /0{8}/, 'placeholder id');
     assert.match(p.id, /^\d{5,}$/); // LinkedIn activity id
     assert.ok(p.linkedinUrl.startsWith('https://www.linkedin.com/'));
     assert.equal(p.platform, 'linkedin');

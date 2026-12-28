@@ -29,17 +29,32 @@ test('mergeFeedPosts appends a new id and sorts newest-first', () => {
   assert.equal(merged[0]!.id, '9999999999999999999');
 });
 
-test('mergeFeedPosts never overwrites a baked/curated entry', () => {
-  const bakedId = BAKED[0]!.id;
-  const bakedTitle = BAKED[0]!.title;
-  const merged = mergeFeedPosts([{ ...sample(bakedId, '2099-12-31'), title: 'HIJACK' }]);
-  assert.equal(merged.length, BAKED.length);
-  assert.equal(merged.find((p) => p.id === bakedId)!.title, bakedTitle);
+test('mergeFeedPosts: curated beats feed, and feed beats an older baked copy', () => {
+  const post = (title: string) => ({ ...sample('7100000000000000001', '2026-01-01'), title });
+  assert.deepEqual(mergeFeedPosts([post('feed')], [post('curated')], [post('baked')]).map((p) => p.title), ['curated']);
+  assert.deepEqual(mergeFeedPosts([post('feed')], [], [post('baked')]).map((p) => p.title), ['feed']);
+  assert.deepEqual(mergeFeedPosts([], [], [post('baked')]).map((p) => p.title), ['baked']);
 });
 
 test('parseSocialFeed rejects a malformed body', () => {
-  assert.equal(parseSocialFeed({ version: 1, posts: [{ id: 5 }] }).success, false);
-  assert.equal(parseSocialFeed('not json').success, false);
+  assert.equal(parseSocialFeed({ version: 1, posts: [{ id: 5 }] }), null);
+  assert.equal(parseSocialFeed('not json'), null);
+  assert.deepEqual(parseSocialFeed({ posts: [] })?.posts, [], 'an empty feed is valid');
+});
+
+test('parseSocialFeed drops bad rows and keeps the good ones', () => {
+  const good = sample('7100000000000000002', '2026-01-01');
+  const bad = [
+    { ...good, linkedinUrl: 'javascript:alert(1)' },
+    { ...good, linkedinUrl: 'https://evil.example/feed/update/urn:li:activity:1/' },
+    { ...good, linkedinUrl: 'https://www.linkedin.com/company/hellobooksai/posts/' },
+    { ...good, hellobooksUrl: 'https://hellobooks.ai.evil.example/' },
+    { ...good, publishedAt: 'soon' },
+    { ...good, title: '' },
+  ];
+  const parsed = parseSocialFeed({ posts: [good, ...bad] });
+  assert.deepEqual(parsed?.posts.map((p) => p.id), [good.id]);
+  assert.equal(parsed?.rejected, bad.length);
 });
 
 test('getSocialPosts returns baked when the feed is disabled', () => {

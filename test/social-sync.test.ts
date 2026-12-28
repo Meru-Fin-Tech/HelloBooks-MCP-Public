@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDiscoveredModule } from '../scripts/sync-social-posts.js';
-import { CURATED_SOCIAL_POSTS, type SocialPost } from '../src/data/socialPosts.js';
+import type { SocialPost } from '../src/data/socialPosts.js';
 
 test('buildDiscoveredModule emits valid TS and drops curated ids', () => {
-  const curatedId = CURATED_SOCIAL_POSTS[0]!.id;
+  const curatedId = '7100000000000000001';
   const posts: SocialPost[] = [
     {
       id: curatedId,
@@ -31,7 +31,7 @@ test('buildDiscoveredModule emits valid TS and drops curated ids', () => {
       publishedAt: '2026-02-02',
     },
   ];
-  const src = buildDiscoveredModule(posts);
+  const src = buildDiscoveredModule(posts, [posts[0]!]);
   assert.ok(src.includes('7000000000000000099'));
   assert.ok(!src.includes(`"id":"${curatedId}"`));
   assert.ok(src.includes('export const DISCOVERED_SOCIAL_POSTS'));

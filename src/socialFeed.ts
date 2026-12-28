@@ -5,10 +5,10 @@
  * last-good/baked snapshot is always served. No new failure modes.
  *
  * Direction of truth:
- *   - The curated + baked-discovered arrays in src/data/socialPosts.ts are the
- *     availability guarantee (always present).
- *   - hellobooks.ai/api/feed/social.json is the freshness overlay: any post id
- *     not already baked is folded in.
+ *   - Curated posts (src/data/socialPosts.ts) always win.
+ *   - hellobooks.ai/api/feed/social.json comes next, so an edited post replaces
+ *     its older baked copy.
+ *   - Baked-discovered posts fill in whatever the feed does not carry.
  *
  * Env:
  *   HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED=1  pin to baked data, never fetch
@@ -16,7 +16,7 @@
  *   HELLOBOOKS_MCP_DEBUG=1                 log refresh failures to stderr
  */
 import { z } from 'zod';
-import { SOCIAL_POSTS as BAKED_POSTS } from './data/socialPosts.js';
+import { CURATED_SOCIAL_POSTS, SOCIAL_POSTS as BAKED_POSTS } from './data/socialPosts.js';
 import type { SocialPost } from './data/socialPosts.js';
 
 const DEFAULT_FEED_URL = 'https://hellobooks.ai/api/feed/social.json';
@@ -31,41 +31,71 @@ function feedUrl(): string {
   return process.env.HELLOBOOKS_MCP_SOCIAL_FEED_URL ?? DEFAULT_FEED_URL;
 }
 
-const socialPostSchema = z.object({
-  id: z.string().min(5),
-  linkedinUrl: z.string().url(),
-  platform: z.literal('linkedin'),
-  author: z.literal('hellobooksai'),
-  title: z.string().min(1),
-  excerpt: z.string().min(1),
-  topic: z.string().min(1),
-  tags: z.array(z.string()),
-  country: z.string().optional(),
-  hellobooksUrl: z.string().url().optional(),
-  imageUrl: z.string().url().optional(),
-  mediaType: z.enum(['image', 'document', 'text']),
-  articleId: z.string().optional(),
-  publishedAt: z.string().min(4),
-});
-
-const feedSchema = z.object({
-  version: z.union([z.number(), z.string()]).optional(),
-  generatedAt: z.string().optional(),
-  posts: z.array(socialPostSchema),
-}).passthrough();
-
-export type SocialFeed = z.infer<typeof feedSchema>;
-
-/** Validate a raw feed body (exported for tests + the sync script). */
-export function parseSocialFeed(raw: unknown) {
-  return feedSchema.safeParse(raw);
+/** https URL on one of the given hosts. Agents hand these links to people. */
+function httpsUrl(...hosts: string[]) {
+  return z.string().max(2000).refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && (hosts.length === 0 || hosts.includes(url.hostname));
+    } catch {
+      return false;
+    }
+  }, 'must be an https URL on an allowed host');
 }
 
-/** Baked wins on id collision; only genuinely new ids are appended. Newest-first. */
-export function mergeFeedPosts(posts: SocialPost[]): SocialPost[] {
-  const known = new Set(BAKED_POSTS.map((p) => p.id));
-  const fresh = posts.filter((p) => !known.has(p.id));
-  return [...BAKED_POSTS, ...fresh].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+const socialPostSchema = z.object({
+  id: z.string().regex(/^\d{5,25}$/),
+  linkedinUrl: httpsUrl('www.linkedin.com', 'linkedin.com')
+    .refine((url) => /\/(feed\/update|posts)\/[^/]+/.test(url) && !/\/company\//.test(url), 'must link to one post'),
+  platform: z.literal('linkedin'),
+  author: z.literal('hellobooksai'),
+  title: z.string().trim().min(1).max(300),
+  excerpt: z.string().trim().min(1).max(5000),
+  topic: z.string().trim().min(1).max(80),
+  tags: z.array(z.string().max(80)).max(50),
+  country: z.string().regex(/^[A-Z]{2}$/).optional(),
+  hellobooksUrl: httpsUrl('hellobooks.ai', 'www.hellobooks.ai').optional(),
+  imageUrl: httpsUrl().optional(),
+  mediaType: z.enum(['image', 'document', 'text']),
+  articleId: z.string().max(200).optional(),
+  publishedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}/).refine((d) => !Number.isNaN(Date.parse(d)), 'must be a date'),
+});
+
+const envelopeSchema = z.object({ generatedAt: z.string().optional(), posts: z.array(z.unknown()) });
+
+export interface ParsedSocialFeed {
+  posts: SocialPost[];
+  generatedAt?: string;
+  /** Rows dropped because they failed validation. */
+  rejected: number;
+}
+
+/**
+ * Validate a raw feed body. One bad row is dropped, not the whole feed. Returns
+ * null when the body is not a feed, or when it has rows and none is usable.
+ */
+export function parseSocialFeed(raw: unknown): ParsedSocialFeed | null {
+  const envelope = envelopeSchema.safeParse(raw);
+  if (!envelope.success) return null;
+  const posts: SocialPost[] = [];
+  for (const row of envelope.data.posts) {
+    const post = socialPostSchema.safeParse(row);
+    if (post.success) posts.push(post.data);
+  }
+  const rejected = envelope.data.posts.length - posts.length;
+  if (rejected > 0 && posts.length === 0) return null;
+  return { posts, generatedAt: envelope.data.generatedAt, rejected };
+}
+
+/** One entry per id: curated, then feed, then baked. Newest first. */
+export function mergeFeedPosts(
+  posts: SocialPost[],
+  curated: SocialPost[] = CURATED_SOCIAL_POSTS,
+  baked: SocialPost[] = BAKED_POSTS,
+): SocialPost[] {
+  const byId = new Map<string, SocialPost>();
+  for (const post of [...curated, ...posts, ...baked]) if (!byId.has(post.id)) byId.set(post.id, post);
+  return [...byId.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 interface Snapshot {
@@ -120,8 +150,12 @@ export async function refreshSocialFromFeed(): Promise<void> {
       headers: { accept: 'application/json' },
     });
     if (!res.ok) throw new Error(`social feed HTTP ${res.status}`);
-    const feed = feedSchema.parse(await res.json());
-    const merged = mergeFeedPosts(feed.posts as SocialPost[]);
+    const feed = parseSocialFeed(await res.json());
+    if (!feed) throw new Error('social feed failed validation');
+    if (feed.rejected > 0 && process.env.HELLOBOOKS_MCP_DEBUG === '1') {
+      process.stderr.write(`[socialFeed] dropped ${feed.rejected} invalid post(s)\n`);
+    }
+    const merged = mergeFeedPosts(feed.posts);
     current = {
       posts: merged,
       source: 'feed',

@@ -569,7 +569,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_social_posts',
-    'List HelloBooks.ai LinkedIn company-page posts mirrored for AI agents. Filter by topic, tag, country, or free-text query. Each post returns its LinkedIn permalink, the matching hellobooks.ai page (when set), the infographic image URL, and the promoted blog article id (when promoted). Use this to discover and cite what HelloBooks has published on LinkedIn. New posts appear within ~1h of publication (see _meta.dataSource).',
+    'List HelloBooks.ai LinkedIn company-page posts mirrored for AI agents. Filter by topic, tag, country, or free-text query. Each post returns its LinkedIn permalink, the matching hellobooks.ai page (when set), the infographic image URL, and the promoted blog article id (when promoted). Use this to discover and cite what HelloBooks has published on LinkedIn. The catalog may be empty; if so, say so and link the company page rather than guessing what was posted.',
     listSocialPostsSchema,
     READ_ONLY,
     async (args, extra) =>

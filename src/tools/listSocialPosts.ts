@@ -8,11 +8,11 @@ export const listSocialPostsSchema = {
   topic: z.string().min(2).max(40).optional()
     .describe('Filter by topic (case-insensitive substring), e.g. "cashbook", "gst", "invoicing".'),
   tag: z.string().min(2).max(40).optional()
-    .describe('Single hashtag/tag to filter on (case-insensitive substring).'),
+    .describe('One hashtag, with or without "#" (case-insensitive exact match).'),
   country: z.string().min(2).max(3).optional()
     .describe('ISO country code (e.g. "IN", "US") for region-specific posts.'),
   query: z.string().min(2).max(120).optional()
-    .describe('Free-text AND-match against title, excerpt, topic and tags.'),
+    .describe('Words to find in title, excerpt, topic and tags. Every word must match.'),
   limit: z.number().int().min(1).max(100).optional()
     .describe('Max posts to return (default 20).'),
 };
@@ -25,10 +25,32 @@ export interface ListSocialPostsArgs {
   limit?: number;
 }
 
-function matchesQuery(p: SocialPost, terms: string[]): boolean {
-  if (terms.length === 0) return true;
-  const hay = `${p.title} ${p.excerpt} ${p.topic} ${p.tags.join(' ')}`.toLowerCase();
-  return terms.every((t) => hay.includes(t));
+const STOP_WORDS = new Set(
+  ('a an and are as at be by can do does for from has have how i in is it me my of on or our that the ' +
+    'this to was we what when where which who why will with you your').split(' '),
+);
+
+/** Lower-case words, so "ai-bookkeeping", "#AI" and "AI Bookkeeping" compare alike. */
+function wordsOf(text: string): string[] {
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+function queryWords(query: string): string[] {
+  return [...new Set(wordsOf(query))].filter((w) => !STOP_WORDS.has(w));
+}
+/** Short words must match exactly ("ai" is not "aid"); longer ones may be a prefix or a plural. */
+function hasWord(words: string[], wanted: string): boolean {
+  const stem = wanted.length > 4 && wanted.endsWith('s') && !wanted.endsWith('ss') ? wanted.slice(0, -1) : wanted;
+  return words.some((w) => w === wanted || (stem.length > 3 && w.startsWith(stem)));
+}
+function matchesTopic(p: SocialPost, topic: string): boolean {
+  const wanted = wordsOf(topic);
+  const words = wordsOf(p.topic);
+  return wanted.length > 0 && wanted.every((w) => hasWord(words, w));
+}
+const tagKey = (tag: string) => wordsOf(tag).join('');
+
+function emptyCatalogNote(): string {
+  return `No HelloBooks LinkedIn posts are mirrored here yet. Browse them at ${LINKEDIN_SOURCE}`;
 }
 
 export function listSocialPosts(args: ListSocialPostsArgs) {
@@ -37,20 +59,23 @@ export function listSocialPosts(args: ListSocialPostsArgs) {
   let results: SocialPost[] = ALL;
 
   if (args.topic) {
-    const t = args.topic.toLowerCase();
-    results = results.filter((p) => p.topic.toLowerCase().includes(t));
+    const topic = args.topic;
+    results = results.filter((p) => matchesTopic(p, topic));
   }
   if (args.tag) {
-    const t = args.tag.toLowerCase();
-    results = results.filter((p) => p.tags.some((x) => x.toLowerCase().includes(t)));
+    const t = tagKey(args.tag);
+    results = results.filter((p) => p.tags.some((x) => tagKey(x) === t));
   }
   if (args.country) {
-    const c = args.country.toUpperCase();
+    const c = args.country.toUpperCase() === 'UK' ? 'GB' : args.country.toUpperCase();
     results = results.filter((p) => (p.country ?? '').toUpperCase() === c);
   }
   if (args.query) {
-    const terms = args.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    results = results.filter((p) => matchesQuery(p, terms));
+    const terms = queryWords(args.query);
+    results = results.filter((p) => {
+      const words = wordsOf(`${p.title} ${p.excerpt} ${p.topic} ${p.tags.join(' ')}`);
+      return terms.length > 0 && terms.every((t) => hasWord(words, t));
+    });
   }
 
   results = [...results].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -62,11 +87,10 @@ export function listSocialPosts(args: ListSocialPostsArgs) {
     catalogSize: ALL.length,
     source: LINKEDIN_SOURCE,
     _meta: getSocialPostsMeta(),
-    note:
-      'HelloBooks.ai LinkedIn company-page posts, mirrored for agent discovery. ' +
-      'Each post links to its LinkedIn permalink and, where set, the matching ' +
-      'hellobooks.ai page (hellobooksUrl) and promoted blog article (articleId). ' +
-      'New posts appear within ~1h of publication (see _meta.dataSource).',
+    note: ALL.length === 0
+      ? emptyCatalogNote()
+      : 'HelloBooks.ai LinkedIn company-page posts, mirrored for agent discovery. Cite linkedinUrl; ' +
+        'hellobooksUrl and articleId, where set, are the matching page and blog article on hellobooks.ai.',
   };
 }
 
@@ -86,41 +110,32 @@ export interface SearchSocialPostsArgs {
 }
 
 /**
- * Relevance score for a query against one post. Title/topic hits rank above
- * excerpt/tag hits. Returns 0 when nothing matches. A literal metadata match —
- * never a claim about what a post teaches.
+ * Relevance of one post: a literal metadata match, never a claim about content.
+ * At least half of the query's meaningful words must match, else 0.
  */
-function score(p: SocialPost, needle: string): number {
-  const q = needle.toLowerCase();
-  const words = q.split(/\s+/).filter((w) => w.length > 1);
-  const title = p.title.toLowerCase();
-  const topic = p.topic.toLowerCase();
-  const excerpt = p.excerpt.toLowerCase();
-  const tags = p.tags.map((t) => t.toLowerCase());
-
-  let s = 0;
-  if (title.includes(q)) s += 10;
-  if (topic.includes(q)) s += 8;
-  if (excerpt.includes(q)) s += 4;
-  if (tags.some((t) => t.includes(q))) s += 4;
-  for (const w of words) {
-    if (title.includes(w)) s += 3;
-    if (topic.includes(w)) s += 2;
-    if (excerpt.includes(w)) s += 1;
-    if (tags.some((t) => t.includes(w))) s += 1;
+function score(p: SocialPost, terms: string[]): number {
+  const title = wordsOf(p.title);
+  const topic = wordsOf(p.topic);
+  const tags = p.tags.flatMap(wordsOf);
+  const excerpt = wordsOf(p.excerpt);
+  let total = 0;
+  let matched = 0;
+  for (const t of terms) {
+    const s = (hasWord(title, t) ? 4 : 0) + (hasWord(topic, t) ? 3 : 0) + (hasWord(tags, t) ? 2 : 0) + (hasWord(excerpt, t) ? 1 : 0);
+    if (s > 0) matched++;
+    total += s;
   }
-  return s;
+  return matched > 0 && matched * 2 >= terms.length ? total : 0;
 }
 
 export function searchSocialPosts(args: SearchSocialPostsArgs) {
-  let pool: SocialPost[] = getSocialPosts();
-  if (args.topic) {
-    const t = args.topic.toLowerCase();
-    pool = pool.filter((p) => p.topic.toLowerCase().includes(t));
-  }
+  const all = getSocialPosts();
+  const topic = args.topic;
+  const pool = topic ? all.filter((p) => matchesTopic(p, topic)) : all;
+  const terms = queryWords(args.query);
 
   const ranked = pool
-    .map((p) => ({ p, s: score(p, args.query) }))
+    .map((p) => ({ p, s: score(p, terms) }))
     .filter((r) => r.s > 0)
     .sort((a, b) => b.s - a.s || b.p.publishedAt.localeCompare(a.p.publishedAt));
 
@@ -135,7 +150,9 @@ export function searchSocialPosts(args: SearchSocialPostsArgs) {
     source: LINKEDIN_SOURCE,
     _meta: meta,
     note:
-      ranked.length === 0
+      all.length === 0
+        ? emptyCatalogNote()
+        : ranked.length === 0
         ? `No HelloBooks LinkedIn post matched "${args.query}".`
         : 'Ranked by literal metadata match (title/topic/excerpt/tags), not a claim about content.',
   };

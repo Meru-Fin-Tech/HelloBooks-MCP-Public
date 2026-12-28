@@ -33,33 +33,11 @@ export interface SocialPost {
 }
 
 /**
- * Curated, hand-edited posts. Seeded with the LIVE feature-release positioning
- * so the catalog is non-empty before the backfill runs. Keep excerpts in our
- * own words; never paste a full post body here. The skill
- * (hellobooks-linkedin-to-agents) adds/promotes entries at publish time and is
- * the only writer that sets `articleId`.
- *
- * NOTE: the seed `id` below is a provisional sentinel — replace it with the
- * real LinkedIn activity id on the first live run of the skill.
+ * Curated, hand-edited posts. Only real, published LinkedIn posts belong here,
+ * with their real activity id and permalink: agents cite these as things
+ * HelloBooks said. Leave the list empty rather than add a placeholder.
  */
-export const CURATED_SOCIAL_POSTS: SocialPost[] = [
-  {
-    id: '7000000000000000001',
-    linkedinUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
-    platform: 'linkedin',
-    author: 'hellobooksai',
-    title: 'AI bookkeeping that routes every exception to a human',
-    excerpt:
-      'HelloBooks automates the recurring 95% of bookkeeping and routes every ' +
-      'exception to a human — accuracy with oversight, not automation replacing ' +
-      'judgment. Speed is the by-product.',
-    topic: 'ai-bookkeeping',
-    tags: ['ai', 'bookkeeping', 'automation'],
-    hellobooksUrl: 'https://hellobooks.ai',
-    mediaType: 'image',
-    publishedAt: '2026-12-19',
-  },
-];
+export const CURATED_SOCIAL_POSTS: SocialPost[] = [];
 
 const CURATED_IDS = new Set(CURATED_SOCIAL_POSTS.map((p) => p.id));
 

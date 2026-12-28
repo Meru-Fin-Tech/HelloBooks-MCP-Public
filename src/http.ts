@@ -59,6 +59,7 @@ import {
   renderSharePage,
   isValidSlug,
 } from './lib/shareUrl/index.js';
+import { getSocialPosts } from './socialFeed.js';
 import { createReportingRouter } from './reporting/endpoint.js';
 import { z } from 'zod';
 import { listAccountants, listAccountantsSchema, getAccountant } from './accountants.js';
@@ -499,6 +500,9 @@ function handleMcpRequestFailure(req: Parameters<typeof handleMcpRequest>[0], re
     process.stderr.write(`${label}: ${err}\n`);
   });
 }
+
+// Start the social feed's first background load now, so early callers see posts.
+getSocialPosts();
 
 app.listen(PORT, HOST, () => {
   process.stdout.write(`hellobooks-mcp-public listening on http://${HOST}:${PORT}\n`);
