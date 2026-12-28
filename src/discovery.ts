@@ -206,7 +206,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_competitors',
     title: 'Competitor positioning',
     summary:
-      'Competitor entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally, AI-native rivals Puzzle/Digits/Finaloop, and managed-service players Bench/Pilot/Zeni) with where HelloBooks wins, where the competitor wins, and pricing notes.',
+      'Competitor entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally, MYOB, Sage, Odoo, India rivals Vyapar/BUSY/Marg/HisabKitab/Refrens/Swipe, AI-native rivals Puzzle/Digits/Finaloop, and managed-service players Bench/Pilot/Zeni) with where HelloBooks wins, where the competitor wins, and pricing notes.',
     category: 'content',
     marketingUrl: `${MARKETING_BASE_URL}/compare`,
   },

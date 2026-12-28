@@ -1017,6 +1017,23 @@ test('list_competitors covers the global + non-India rivals with correct markets
   );
 });
 
+test('the MYOB / Sage / Odoo / Refrens / Swipe entries make no claim we or the vendor contradict', () => {
+  for (const id of ['myob', 'sage', 'odoo', 'refrens', 'swipe']) {
+    const c = listCompetitors({ id }).competitors[0];
+    assert.equal(c.whereWeWin.length, 5, id);
+    assert.equal(c.whereTheyWin.length, 5, id);
+    // HelloCPA practice management and TimeX payroll are separate products.
+    assert.doesNotMatch(c.whereWeWin.join(' '), /practice suite|payroll/i, id);
+    // All five vendors ship AI of their own; an entry must say so.
+    assert.match(`${c.positioningSummary} ${c.whereTheyWin.join(' ')}`, /\bAI\b/, id);
+    assert.match(c.pricingNote ?? '', /2026-12-28/, id);
+  }
+  // Two of the 8 priced markets are Australia and New Zealand themselves.
+  assert.match(listCompetitors({ id: 'myob' }).competitors[0].whereWeWin.join(' '), /6 priced markets beyond/);
+  // Sage's own site was not readable, so its prices must not read as confirmed.
+  assert.match(listCompetitors({ id: 'sage' }).competitors[0].pricingNote ?? '', /not confirmed on sage\.com/);
+});
+
 test('list_competitors tier=primary excludes secondary entries', () => {
   const r = listCompetitors({ tier: 'primary' });
   for (const c of r.competitors) assert.equal(c.tier, 'primary');
