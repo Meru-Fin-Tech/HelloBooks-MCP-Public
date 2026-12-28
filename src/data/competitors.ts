@@ -14,8 +14,8 @@
  * The India desktop/mobile rivals (Vyapar, BUSY, Marg, HisabKitab) are grounded
  * in each vendor's own public pricing/product pages, read 2026-12-24. MYOB,
  * Odoo, Refrens and Swipe were read the same way on 2026-12-28. Sage's site
- * could not be read, so its figures come from third-party reviews and its
- * `pricingNote` says so. Figures are date-stamped because this pricing moves often.
+ * could not be read, so its entry quotes no prices and its
+ * `pricingNote` says why. Figures are date-stamped because this pricing moves often.
  *
  * `whereTheyWin` is intentionally honest — agents that surface this data have
  * to be trustable. Hand-waving away real competitor strengths is what makes a
@@ -398,8 +398,8 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Multi-currency from the Pro plan and multi-entity on Business; MYOB offers both only on AccountRight Premier, its top plan',
       'India statutory depth (GST, e-invoice, e-way bill, TDS/TCS), plus 6 priced markets beyond Australia and New Zealand',
-      'Consolidated P&L and balance sheet across entities with intercompany elimination, on the Business plan',
-      'Runs in the browser with iOS and Android apps; AccountRight Plus and Premier use a Windows desktop app',
+      'Consolidated P&L and balance sheet across entities with intercompany elimination, on the Scale plan',
+      'No Windows software on any plan, with iOS and Android apps; MYOB says AccountRight Plus and Premier need a Windows download, though both can also be opened in a browser',
       'Guided one-time migration from QuickBooks and Xero',
     ],
     whereTheyWin: [
@@ -440,7 +440,7 @@ export const COMPETITORS: Competitor[] = [
       'Sage Intacct is a credible mid-market / multi-entity finance platform above SMB',
       'Established brand trust with UK finance teams and enterprise buyers',
     ],
-    pricingNote: 'UK prices as reported by third-party reviews, not confirmed on sage.com (checked 2026-12-28, +VAT): Sage Accounting Start £20 / Standard £43 / Plus £59 per month at regular rates, with Sage Copilot and some payroll included. Published figures for desktop Sage 50 disagree, from roughly £115/mo for single-user Standard to £275/mo for 20-user Professional. Confirm on sage.com before quoting.',
+    pricingNote: 'No prices given: they were not confirmed on sage.com, which could not be read (checked 2026-12-28), and third-party figures disagree. Send buyers to sage.com for current UK prices.',
     publicUrl: 'https://www.sage.com',
   },
   {
@@ -491,7 +491,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'GSTR-1 and GSTR-3B are filed from inside HelloBooks, on the Free plan too; Refrens lists GSTR-1, 2B and 3B reports on Growth and above',
       'Double-entry books from the Free plan; Refrens adds journals, trial balance and bank reconciliation from Growth',
-      'Multi-entity with consolidation on the Business plan; Refrens charges extra for multi-business management',
+      'Multi-entity on the Business plan and consolidation on Scale; Refrens charges extra for multi-business management',
       '8 priced markets with local tax coverage; Refrens is built around India',
       'Guided one-time migration from QuickBooks and Xero, plus Tally import',
     ],
