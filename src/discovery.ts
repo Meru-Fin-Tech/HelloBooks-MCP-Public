@@ -963,7 +963,7 @@ ${PROMPT_CATALOG.map((p) => `- \`${p.name}\`(${p.arguments.join(', ')}) — ${p.
 
 - **Priced regions (local currency billing, full compliance detail):** ${pricedCountries}.
 - **Additional supported country hubs (books in local currency, billed in USD):** ${vocabCountries}.
-- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
+- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada, Singapore, New Zealand, the UAE and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
 
 ## Catalog data feeds
 
