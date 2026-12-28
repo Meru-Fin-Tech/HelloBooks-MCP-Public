@@ -257,30 +257,30 @@ export const COMPETITORS: Competitor[] = [
     tier: 'primary',
     segment: 'India micro/small-business billing — free mobile app + desktop licence',
     positioningSummary:
-      'Vyapar is the most widely used billing and GST app among Indian micro and small ' +
-      'businesses and retailers — the mobile app is permanently free, and a low-cost ' +
-      'desktop licence adds inventory, e-way bills and POS. It is device-first and ' +
-      'offline-first: data lives on the phone or PC rather than a shared cloud, so ' +
-      'multi-device or multi-location access means manual backup and restore. HelloBooks ' +
-      'is cloud-native and AI-first; we win when a growing business needs real double-entry ' +
-      'books, accountant collaboration, multi-entity and compliance depth beyond counter ' +
-      'billing, while Vyapar wins on price and simplicity for a single-operator shop.',
+      'Vyapar is a widely used billing, inventory and GST app for Indian micro and small ' +
+      'businesses and retailers, with a free mobile plan and paid desktop plans. It is ' +
+      'offline-first: data is saved on the device and syncs when online, with multi-device ' +
+      'sync, role-based users and an AI bill scanner on offer. HelloBooks is a cloud ' +
+      'accounting ledger rather than a billing app; we win when a growing business needs ' +
+      'consolidated multi-entity books, deeper GST/TDS work or operations outside India, while ' +
+      'Vyapar wins on offline use and simplicity at a shop counter.',
     whereWeWin: [
-      'Cloud-native with real-time multi-device sync; Vyapar data is local to one phone or PC and shared only by manual backup/restore',
-      'AI categorisation, invoice + bill OCR and an AI chatbot — Vyapar is manual billing and data entry',
-      'Full double-entry accounting with accountant-ready ledgers; Vyapar is billing-first, not a CA-grade ledger',
-      'Multi-entity + multi-user collaboration in one tenancy; Vyapar bills per device/firm with no shared-team model',
-      'Deeper statutory stack — e-invoice (IRN), e-way bill, TDS/TCS ledgers — plus 8 priced international markets Vyapar does not serve',
+      'Runs in the browser as a full cloud ledger, with no desktop install to maintain',
+      'AI beyond bill scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
+      'Several legal entities under one organisation with consolidated P&L and Balance Sheet (Scale plan)',
+      'GSTR-2B reconciliation and section-wise TDS reporting alongside e-invoice and e-way bill',
+      '8 priced markets with local tax packs, for businesses that also trade outside India',
     ],
     whereTheyWin: [
-      'Free forever on mobile, and the paid desktop licence is far cheaper than a HelloBooks cloud subscription — the lowest sticker price for a one-person shop',
-      'Fully offline — billing and inventory work with no internet, which matters in low-connectivity markets',
-      'Dead-simple counter billing with thermal-printer and WhatsApp-share flows for retailers',
-      'Huge India micro-SMB install base and brand familiarity',
-      'Device licence feels like a one-time buy rather than a recurring per-seat cloud bill',
+      'Lifetime-free mobile plan covering essential billing',
+      'Keeps working offline and syncs later, which matters in low-connectivity areas',
+      'Simple counter billing built for retailers',
+      'Strong brand familiarity among Indian micro-businesses',
+      'E-invoice, e-way bill and TDS/TCS on invoices already covered on its Gold plan',
     ],
-    pricingNote: 'Freemium (read 2026-12-24, +18% GST on paid tiers): mobile app free forever; paid mobile roughly ₹699–₹799/yr; desktop roughly ₹3,799–₹4,099/yr; desktop+mobile combo roughly ₹4,399–₹4,799/yr (Silver/Gold), with multi-year discounts. HelloBooks is a cloud subscription (priced per annum in India), so Vyapar undercuts it on sticker price — the trade is device-local data vs. cloud, AI and accountant collaboration.',
+    pricingNote: 'Read 2026-12-28 on vyaparapp.in: free mobile plan with basic features; desktop Silver ₹3,799, Gold ₹4,099, Retail Pro ₹8,999. The billing period could not be confirmed, so check it with Vyapar before quoting or comparing these. For HelloBooks India prices call list_plans with country=IN; do not assume either product is cheaper.',
     publicUrl: 'https://vyaparapp.in',
+    comparisonUrl: 'https://hellobooks.ai/compare/hellobooks-vs-vyapar',
   },
   {
     id: 'busy',
@@ -291,27 +291,29 @@ export const COMPETITORS: Competitor[] = [
     segment: 'India desktop accounting for traders / inventory-heavy SMEs',
     positioningSummary:
       'BUSY is a long-established India desktop accounting product popular with traders, ' +
-      'wholesalers and inventory-heavy SMEs for its deep stock, multi-godown and GST ' +
-      'reporting. It is desktop-first — cloud access (BUSY Online) is a separate paid ' +
-      'add-on. HelloBooks competes on being cloud-native and AI-first out of the box, with ' +
-      'mobile, accountant collaboration and multi-entity in one subscription, while BUSY ' +
-      'wins on mature inventory edge cases and a one-time perpetual licence.',
+      'wholesalers and inventory-heavy SMEs for its stock, multi-godown and GST reporting. ' +
+      'It is desktop-first: full cloud access (BUSY Online) is a separate paid add-on, and a ' +
+      'mobile app is free for the first year only. It sells both perpetual licences and ' +
+      'BUSY Magic subscriptions, whose Smart plan and above add AI voucher scanning. HelloBooks ' +
+      'competes on being cloud-native with AI and consolidated multi-entity books, while BUSY ' +
+      'wins on mature inventory workflows and a one-time licence.',
     whereWeWin: [
-      'Cloud-native with mobile apps included; BUSY is desktop software and charges separately for BUSY Online cloud access',
-      'AI categorisation, OCR and chatbot built in; BUSY is manual data entry',
-      'Multi-entity and real-time team/accountant collaboration in one tenancy without a cloud-hosting add-on',
-      'Live bank-feed reconciliation; BUSY bank rec is largely manual/import-driven',
-      'Guided QuickBooks / Xero migration and 8 priced international markets',
+      'Cloud access is the product, not an add-on; BUSY charges separately for BUSY Online',
+      'AI beyond voucher scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'Unlimited users on every paid plan from Starter up, with no per-user cloud fee',
+      'Guided QuickBooks / Xero migration and 8 priced markets with local tax packs',
     ],
     whereTheyWin: [
-      'Very deep inventory, multi-godown and trader-specific GST reporting refined over decades',
-      'Perpetual licence (one-time fee) is attractive versus a recurring cloud subscription',
-      'Works fully offline — no dependency on connectivity',
-      'Large installed base among India traders and wholesalers; CA familiarity',
-      'Granular configurability for complex distribution workflows',
+      'Deep inventory, multi-godown and trader-specific GST reporting refined over decades',
+      'Perpetual licence keeps working without renewal, unlike a subscription',
+      'Desktop editions work offline',
+      'Established base among India traders and wholesalers; CA familiarity',
+      'Multi-company and multi-currency are available in its desktop editions',
     ],
-    pricingNote: 'Desktop perpetual licences (read 2026-12-24, +GST): Express free; Basic ₹11,000 / Standard ₹16,500 / Enterprise ₹22,000, plus annual BLS renewal ₹4,000–₹7,500 for updates and support. Cloud access (BUSY Online) is a separate add-on roughly ₹10,800–₹16,800 per 360 days; subscription "BUSY Magic" plans run ₹5,000–₹50,000 per 360 days.',
+    pricingNote: 'Read 2026-12-28 on busy.in, excluding GST. Perpetual BUSY 21: Express free; Basic ₹11,000 / Standard ₹16,500 / Enterprise ₹22,000, with optional annual BLS renewal ₹4,000–₹7,500. BUSY Online cloud add-on ₹10,800 (Access) or ₹16,800 (SQL) per 360 days. BUSY Magic subscriptions ₹5,000–₹50,000 per 360 days. Mobile app free for the first year, then ₹3,600 per device per year (₹2,700 for 5+).',
     publicUrl: 'https://busy.in',
+    comparisonUrl: 'https://hellobooks.ai/compare/hellobooks-vs-busy-accounting',
   },
   {
     id: 'marg-erp',
@@ -321,28 +323,30 @@ export const COMPETITORS: Competitor[] = [
     tier: 'secondary',
     segment: 'India desktop ERP — pharma / distribution / FMCG / retail',
     positioningSummary:
-      'Marg ERP 9+ is an India desktop ERP strongest in pharmaceutical distribution, FMCG ' +
-      'wholesale and retail, with deep order-to-dispatch, batch/expiry and supply-chain ' +
-      'features for distributors, stockists and chemists. It is on-premise Windows software ' +
-      'with optional cloud/mobile add-ons. HelloBooks is not a drop-in replacement for Marg ' +
-      'in pharma-distribution edge cases; we win on cloud, AI automation, mobile, accountant ' +
-      'collaboration and broad multi-industry accounting, while Marg wins on its vertical depth.',
+      'Marg ERP is an India business-management product strongest in pharmaceutical ' +
+      'distribution, FMCG wholesale and retail, with batch/expiry and order-to-dispatch ' +
+      'features for distributors, stockists and chemists. Its core editions are desktop ' +
+      'licences; it also sells hosted Marg Cloud, a separate cloud product (MargBooks), ' +
+      'companion mobile apps and bank integrations. HelloBooks is not a drop-in replacement ' +
+      'for Marg in pharma distribution; we win on a single cloud-native ledger with AI ' +
+      'automation and consolidated multi-entity books, while Marg wins on its vertical depth.',
     whereWeWin: [
-      'Cloud-native and mobile out of the box; Marg is on-premise Windows with cloud/mobile as add-ons',
-      'AI categorisation, OCR and chatbot; Marg is manual, configuration-heavy data entry',
-      'Modern guided onboarding and accountant collaboration versus dealer-led Marg setup',
-      'Multi-entity, multi-currency and 8 priced international markets in one subscription',
-      'Live bank reconciliation and e-invoice / e-way bill generation without bolt-ons',
+      'One cloud-native product; Marg splits desktop editions, Marg Cloud and MargBooks',
+      'AI bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
+      'Self-serve sign-up with a free plan, so you can try it without a dealer demo',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'Unlimited users on every paid plan from Starter up; Marg charges per extra user below its Gold edition',
     ],
     whereTheyWin: [
-      'Deep pharmaceutical-distribution workflows (batch, expiry, scheme, PTR/PTS, barcode) refined for chemists and stockists',
-      'Strong FMCG and retail distribution order-to-dispatch and supply-chain coverage',
-      'Perpetual desktop licence and a very large reseller/support network across India',
-      'Works offline; trusted specifically in the medical-distribution channel',
-      'Industry-tuned reporting a general cloud ledger does not replicate out of the box',
+      'Deep pharmaceutical-distribution workflows (batch, expiry, schemes) refined for chemists and stockists',
+      'Strong FMCG and retail distribution order-to-dispatch coverage',
+      'Direct integrations with Indian banks and automatic reconciliation, which HelloBooks does not offer as live feeds in India',
+      'Perpetual desktop licence and 850+ sales and support centres',
+      'E-invoice, e-way bill and GST return workflows already built in',
     ],
-    pricingNote: 'Desktop perpetual editions (read 2026-12-24, indicative, +GST, via resellers): roughly ₹7,200 (Basic) / ₹12,600 (Silver) / ₹25,200 (Gold) for distribution; pharma/distribution single-user configs quoted higher (roughly ₹13,500–₹28,000+), plus an annual upgrade subscription. Exact price varies by edition, user count and reseller.',
+    pricingNote: 'Read 2026-12-28 on margcompusoft.com, India & South Asia list, excluding 18% GST: Nano ₹5,550 / Basic ₹10,300 / Silver ₹13,900 / Gold ₹26,000 (Gold has unlimited users and companies). Extra users and companies ₹3,000 each on the lower editions. Cloud products are priced separately.',
     publicUrl: 'https://margcompusoft.com',
+    comparisonUrl: 'https://hellobooks.ai/compare/hellobooks-vs-marg-erp',
   },
   {
     id: 'hisabkitab',
@@ -352,28 +356,28 @@ export const COMPETITORS: Competitor[] = [
     tier: 'secondary',
     segment: 'India cloud GST accounting app for SMBs (CA-built, mobile + web)',
     positioningSummary:
-      'HisabKitab is a newer India cloud accounting and GST app built by chartered ' +
-      'accountants, with a mobile + web product covering e-invoicing, e-way bills, GSTR-1 ' +
-      'and GSTR-2B reconciliation, AI OCR and bank-feed reconciliation. It is the closest ' +
-      'rival to HelloBooks by model — cloud and AI-first rather than desktop — so the wedge ' +
-      'is not cloud-versus-desktop but breadth and scale: HelloBooks adds multi-entity depth, ' +
-      'a CPA practice suite, HelloTime attendance/payroll tenancy and 8 priced international ' +
-      'markets, while HisabKitab competes on a focused India feature set at a low price.',
+      'HisabKitab is an India cloud accounting and GST app built by chartered accountants, ' +
+      'on web and mobile, covering e-invoicing, e-way bills, GSTR-1 and GSTR-2B ' +
+      'reconciliation, AI OCR, an AI chatbot and a multi-client plan for CAs. It is the ' +
+      'closest rival to HelloBooks by model — cloud and AI-first rather than desktop — so the ' +
+      'wedge is not cloud-versus-desktop or AI-versus-manual but scope: HelloBooks adds ' +
+      'consolidated multi-entity reporting, HelloTime attendance and payroll, and 8 priced ' +
+      'markets, while HisabKitab competes on a focused India feature set.',
     whereWeWin: [
-      'Multi-entity plus consolidation and a built-in CPA practice-management suite beyond a single-business app',
-      'Native HelloTime attendance-to-payroll and HelloGrowth CRM in one tenancy',
-      '8 priced international markets with multi-currency and live FX; HisabKitab is India-only',
-      'Broader automation surface — agentic workflows and a wider AI toolset than OCR plus GST reconciliation',
-      'Guided QuickBooks / Xero / Tally migration paths',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
+      'HelloTime attendance and payroll posts into the ledger, including PF / ESI / PT',
+      '8 priced markets with local tax packs; HisabKitab is built for Indian businesses',
+      'Unlimited users on every paid plan from Starter up; HisabKitab sets user limits per plan',
+      'Multi-currency books with automatic FX rates and revaluation (Pro)',
     ],
     whereTheyWin: [
-      'Lower price for a single India business — freemium with paid tiers from ₹2,999/yr',
-      'Focused, fast India GST workflow (e-invoice, e-way, GSTR-1/2B) built by CAs',
-      '140+ India bank integrations for automatic reconciliation',
-      'Simple mobile-first UX for owners who only need India billing and compliance',
-      'Native-feeling India-only product without unused global surface',
+      'Focused India GST workflow (e-invoice, e-way bill, GSTR-1/2B) built by CAs',
+      'AI chatbot in 9 Indian languages on every plan, plus bill capture over WhatsApp and email',
+      'CA plan with unlimited companies and one dashboard for all clients',
+      'Free assisted migration from Tally, and a two-way Tally connector on its Advance plan',
+      'Direct Amazon, Flipkart and Meesho sales import into GSTR-1',
     ],
-    pricingNote: 'Cloud SaaS, freemium (read 2026-12-24, +18% GST): free plan (1 company, 1 user, up to 50 documents); Launch ₹2,999/yr, Boost ₹4,999/yr, Advance ₹6,999/yr with rising company/user/e-invoice limits. India-only; data hosted on AWS in India.',
+    pricingNote: 'Read 2026-12-28 on hisabkitab.co, excluding 18% GST: free plan (1 company, 1 user, up to 50 invoices, 50 quotations and 50 purchase orders a year); Launch ₹2,999/yr (1 company, 2 users), Boost ₹4,999/yr (2 companies, 4 users), Advance ₹6,999/yr (4 companies, 5 users); CA plan ₹9,999/yr. For HelloBooks India prices call list_plans with country=IN; do not assume either product is cheaper.',
     publicUrl: 'https://hisabkitab.co',
   },
   {
