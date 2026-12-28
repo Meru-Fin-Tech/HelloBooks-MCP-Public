@@ -51,7 +51,9 @@ import {
 } from './data/capabilities.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from './data/paymentMethods.js';
 import { getArticles } from './articlesFeed.js';
-import { VIDEOS, YOUTUBE_CHANNEL } from './data/videos.js';
+import { YOUTUBE_CHANNEL } from './data/videos.js';
+import { getVideos, getVideosMeta } from './youtubeFeed.js';
+import { servicesCatalog } from './tools/listServices.js';
 
 const MARKETING_BASE_URL = 'https://hellobooks.ai';
 
@@ -222,9 +224,24 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
     description:
       'HelloBooks product videos and the official @hellobooksai YouTube channel link.',
     marketingUrl: `${MARKETING_BASE_URL}`,
+    build: () => {
+      const videos = getVideos();
+      const meta = getVideosMeta();
+      return {
+        count: videos.length,
+        data: { videos, channel: YOUTUBE_CHANNEL, dataSource: meta.dataSource },
+      };
+    },
+  },
+  {
+    slug: 'services',
+    title: 'Done-for-you services',
+    description:
+      'Fixed-price done-for-you bookkeeping, tax-return, UK compliance, UAE VAT / corporate-tax and CPA-staffing services by market. Separate from the software plans.',
+    marketingUrl: `${MARKETING_BASE_URL}/bookkeeping-services`,
     build: () => ({
-      count: VIDEOS.length,
-      data: { videos: VIDEOS, channel: YOUTUBE_CHANNEL },
+      count: Object.keys(servicesCatalog().bookkeeping).length,
+      data: servicesCatalog(),
     }),
   },
   {

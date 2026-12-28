@@ -58,7 +58,15 @@ const feedTierSchema = z.object({
   currency: z.string(),
   monthlyPrice: z.number(),
   annualPrice: z.number(),
+  // The yearly LIST price before the site-wide yearly discount; 0 = that tier
+  // is not discounted in that region. Optional so an older feed that omits it
+  // falls back to the baked catalog rather than failing validation.
+  anchorAnnualPrice: z.number().optional(),
   anchorMonthlyPrice: z.number(),
+  // True when the tier is sold BILLED YEARLY ONLY, so monthlyPrice 0 means "no
+  // monthly term", not "free". Optional: only the India-only Invoicing rung
+  // carries it today, and an older feed that omits it falls back to baked.
+  annualOnly: z.boolean().optional(),
   features: z.array(z.string()),
   // monthlyAiCredits is the per-month AI-credit allowance for paid plans
   // (-1 = unlimited); Free is null (one-time starting credits, never refill);
@@ -117,26 +125,39 @@ export function parsePricingFeed(raw: unknown) {
  */
 export function feedToPlans(feed: PricingFeed): Plan[] {
   return BAKED_PLANS.map((baked) => {
-    const feedTier = feed.tiers.find((t) => t.id === baked.plan);
+    // The top-level `tiers` array carries only the rungs sold in every market,
+    // so a tier priced in ONE market — Invoicing, India-only since 2026-12-09 —
+    // appears under `regions` and nowhere else. Falling back to the first
+    // region that sells it keeps such a tier on the live feed instead of
+    // freezing it to baked data. Region tiers are identical in everything this
+    // overlay reads from the top level (features, credits, caps) bar the price,
+    // which is read per region below.
+    const feedTier = feed.tiers.find((t) => t.id === baked.plan)
+      ?? feed.regions.flatMap((r) => r.tiers).find((t) => t.id === baked.plan);
     if (!feedTier) return baked; // e.g. warehouse-addon / manufacturing-addon
 
     const prices: PlanPrice[] = [];
+    const featuresByCountry: Partial<Record<CountryCode, string[]>> = {};
     for (const country of COUNTRIES) {
       const region = feed.regions.find((r) => r.region === country);
       const tier = region?.tiers.find((t) => t.id === baked.plan);
       const bakedPrice = baked.prices.find((p) => p.country === country);
       if (!tier) {
         // No feed entry for this tier in this region. Keep the baked price if
-        // there is one; otherwise the tier is simply NOT SOLD here (Starter
-        // and Scale are US-only) and the country is omitted.
+        // there is one; otherwise the tier is simply NOT SOLD here and the
+        // country is omitted. (Starter and Scale are sold in all eight priced
+        // regions today, India included since 2026-12-07, but that can change
+        // per region and the feed is the authority on it.)
         //
-        // This must NOT fall back to baked.prices[0]: for a US-only tier that
-        // published the US dollar amount under another country's code, in a
-        // currency that country does not bill in. An empty price list is the
+        // This must NOT fall back to baked.prices[0]: that published the US
+        // dollar amount under another country's code, in a currency that
+        // country does not bill in. Its own baked row, or nothing, is the
         // honest answer and matches what pricesFor() bakes.
         if (bakedPrice) prices.push(bakedPrice);
         continue;
       }
+
+      if (tier.features.length > 0) featuresByCountry[country] = tier.features;
 
       // `perClient` is vestigial after Web-Fire #514 — the retired
       // "$59.99/mo + $4.99/client" CPA SKU is gone and the field is no
@@ -147,6 +168,10 @@ export function feedToPlans(feed: PricingFeed): Plan[] {
         symbol: symbolFor(tier.currency),
         monthly: tier.monthlyPrice,
         annual: tier.annualPrice,
+        // ?? (not ||) keeps a feed-supplied 0 — "not discounted here" — rather
+        // than falling back to the baked list price and claiming a discount
+        // the feed says is off.
+        anchorAnnual: tier.anchorAnnualPrice ?? bakedPrice?.anchorAnnual ?? 0,
         anchorMonthly: tier.anchorMonthlyPrice,
       });
     }
@@ -155,12 +180,17 @@ export function feedToPlans(feed: PricingFeed): Plan[] {
       ...baked,
       prices,
       features: feedTier.features.length > 0 ? feedTier.features : baked.features,
+      ...(Object.keys(featuresByCountry).length > 0 ? { featuresByCountry } : {}),
       // undefined falls back to baked; null is a deliberate "no number".
       monthlyAiCredits: feedTier.limits.monthlyAiCredits === undefined
         ? baked.monthlyAiCredits
         : feedTier.limits.monthlyAiCredits,
       lifetimeTransactionLimit: feedTier.limits.lifetimeTransactionLimit ?? baked.lifetimeTransactionLimit,
       annualTransactionLimit: feedTier.limits.annualTransactionLimit ?? baked.annualTransactionLimit,
+      // Only ever turned ON by the feed: a feed that omits the flag must not
+      // silently drop a baked annual-only marking and make a yearly-only rung
+      // look like it has a free monthly term.
+      ...(feedTier.annualOnly === undefined ? {} : { annualOnly: feedTier.annualOnly }),
       ...(feedTier.limits.monthlyAiCredits === null
         ? { aiCreditsNote: typeof feedTier.limits.aiCreditsNote === 'string' ? feedTier.limits.aiCreditsNote : baked.aiCreditsNote }
         : {}),
@@ -246,6 +276,29 @@ function maybeRefresh(): void {
   refreshing = refreshPricingFromFeed().finally(() => {
     refreshing = null;
   });
+}
+
+/**
+ * Await live pricing before building something a customer will hear. Unlike
+ * getPlans() this may block (up to the fetch timeout) — but only while the
+ * snapshot is still the baked cold-start copy, and at most once per throttle
+ * window, so a dead feed costs one timeout and then serves baked data.
+ */
+export async function ensurePricingWarm(): Promise<void> {
+  if (feedDisabled() || current.source === 'feed') {
+    maybeRefresh();
+    return;
+  }
+  if (refreshing) {
+    await refreshing;
+    return;
+  }
+  if (Date.now() < nextAllowedFetch) return;
+  nextAllowedFetch = Date.now() + MIN_REFETCH_GAP_MS;
+  refreshing = refreshPricingFromFeed().finally(() => {
+    refreshing = null;
+  });
+  await refreshing;
 }
 
 /**

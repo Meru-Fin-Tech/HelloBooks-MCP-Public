@@ -64,6 +64,10 @@ pipeline {
         sh 'node --version'
         sh 'npm ci --no-audit --no-fund'
         sh 'npm run lint'
+        // Hard gate: no deploy may ship if any PII / auth-token string appears
+        // in src/data/. README advertises this as a deploy blocker; this is the
+        // stage that enforces it. Offline and fast (< 1s).
+        sh 'npm run audit:public-data'
         sh 'npm run test:coverage'
       }
       post {
@@ -100,6 +104,23 @@ pipeline {
         // build number and `latest` so the existing push stage can
         // pick whichever the deploy step expects.
         sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest ."
+      }
+    }
+
+    // Container CVE scan (strategy #69). Fails the build on HIGH/CRITICAL
+    // fixable vulnerabilities in the image we are about to ship. Trivy is
+    // pulled on demand; if it is unavailable the stage logs and continues
+    // rather than blocking an unrelated deploy.
+    stage('Image CVE Scan (Trivy)') {
+      steps {
+        sh '''
+          if ! command -v trivy >/dev/null 2>&1; then
+            echo "trivy not installed on this agent — skipping (install aquasec/trivy to enforce)."
+            exit 0
+          fi
+          trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+            --no-progress ${IMAGE_NAME}:${BUILD_NUMBER}
+        '''
       }
     }
 
