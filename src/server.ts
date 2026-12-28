@@ -72,6 +72,8 @@ import { getVideoDetails, getVideoDetailsSchema } from './tools/getVideoDetails.
 export { getVideoDetails } from './tools/getVideoDetails.js';
 import { getLatestVideos, getLatestVideosSchema } from './tools/getLatestVideos.js';
 export { getLatestVideos } from './tools/getLatestVideos.js';
+import { listChannels, listChannelsSchema } from './tools/listChannels.js';
+export { listChannels } from './tools/listChannels.js';
 import { refreshVideosFromYouTube } from './youtubeFeed.js';
 import { analyzeQboJournalCleanup, analyzeQboJournalCleanupSchema } from './tools/analyzeQboJournalCleanup.js';
 export { analyzeQboJournalCleanup } from './tools/analyzeQboJournalCleanup.js';
@@ -103,8 +105,8 @@ import { searchHsn, searchHsnSchema } from './tools/searchHsn.js';
 export { searchHsn } from './tools/searchHsn.js';
 import { searchDocs, searchDocsSchema } from './tools/searchDocs.js';
 export { searchDocs } from './tools/searchDocs.js';
-import { howMunimjiHelps, howMunimjiHelpsSchema } from './tools/howMunimjiHelps.js';
-export { howMunimjiHelps } from './tools/howMunimjiHelps.js';
+import { howAiAssistantHelps, howAiAssistantHelpsSchema } from './tools/howAiAssistantHelps.js';
+export { howAiAssistantHelps } from './tools/howAiAssistantHelps.js';
 import {
   publicSearch,
   publicFetch,
@@ -289,7 +291,7 @@ export function createServer(): McpServer {
 
   // Warm the video index from the @hellobooksai YouTube channel. Same contract:
   // fire-and-forget, never throws, no-op without YOUTUBE_API_KEY /
-  // YOUTUBE_CHANNEL_ID — the baked video catalog serves until a live index
+  // YOUTUBE_CHANNEL_ID(S) — the baked video catalog serves until a live index
   // lands. See src/youtubeFeed.ts.
   void refreshVideosFromYouTube();
 
@@ -455,7 +457,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'country_support',
-    'Return features + compliance frameworks available per supported country (187 country hubs, with detailed rows for AU, IN, GB, US, CA, AE, SG, NZ). Pass a `country` for one country’s full detail. The full unfiltered matrix is large, so for "which countries are supported?" pass `summary: true` to get a compact per-country index (feature/compliance counts) and then drill into a specific country.',
+    'Return features + compliance frameworks available per supported country (187 country hubs, with detailed rows for AU, IN, GB, US, CA, AE, SG, NZ, MU, TH). Pass a `country` for one country’s full detail. The full unfiltered matrix is large, so for "which countries are supported?" pass `summary: true` to get a compact per-country index (feature/compliance counts) and then drill into a specific country.',
     countrySupportSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -464,7 +466,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'compliance_capabilities',
-    'Return supported compliance frameworks for a country (BAS, STP, GST, MTD, 1099, etc.) with version and certification info.',
+    'Return supported compliance frameworks for a country (BAS, STP, GST, MTD, 1099, etc.) with version and certification info. Covers the priced markets only; for Thailand (PP.30 VAT), Mauritius and other countries use country_support.',
     complianceCapabilitiesSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -493,7 +495,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'compliance_deadlines',
-    'When statutory returns and payroll filings are due, per country. Covers IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super Guarantee), GB (VAT MTD, RTI, Self Assessment), US (1099-NEC/MISC, W-2, Form 941/940), CA (T4, GST/HST). Optional country, frequency, and form filters. Note: dates rotate annually — every response carries a disclaimer with the per-deadline `source` URL for authority confirmation.',
+    'When statutory returns and payroll filings are due, per country. Covers IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super Guarantee), GB (VAT MTD, RTI, Self Assessment), US (1099-NEC/MISC, W-2, Form 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A), AE (VAT 201). Optional country, frequency, and form filters. Note: dates rotate annually — every response carries a disclaimer with the per-deadline `source` URL for authority confirmation.',
     complianceDeadlinesSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -504,7 +506,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'next_deadlines',
-    'Time-aware "what statutory filing is due next?" Returns upcoming filings sorted soonest-first, each with a computed `nextDue` date and `daysUntil`. Optional `country`, `withinDays` (e.g. the next 30/60/90 days), `limit`, and `asOf` (reference date, defaults to today UTC). A concrete date is computed only when it can be placed unambiguously (monthly filings with a due day, or entries with explicit annual dates); quarterly/half-yearly entries given only a day-of-month and per-event filings come back with `scheduleVaries: true` and `nextDue: null`. Dates rotate annually — confirm against each `source` URL.',
+    'Time-aware "what statutory filing is due next?" Returns upcoming filings sorted soonest-first, each with a computed `nextDue` date and `daysUntil`. Optional `country`, `withinDays` (e.g. the next 30/60/90 days), `limit`, and `asOf` (reference date, defaults to today UTC). A concrete date is computed only when it can be placed unambiguously (monthly filings with a due day, or entries with explicit annual dates); two-monthly/quarterly/half-yearly entries given only a day-of-month and per-event filings come back with `scheduleVaries: true` and `nextDue: null`. Dates rotate annually — confirm against each `source` URL.',
     nextDeadlinesSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -553,7 +555,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_videos',
-    'List HelloBooks product videos curated on the marketing site (homepage demo + feature walkthroughs) and the official @hellobooksai YouTube channel link. Each video returns title, description, category, watch URL, embed URL and thumbnail. Filter by category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video. Note: this is the curated set, not a live mirror of every channel upload — the response includes the channel URL for the full catalog.',
+    'List HelloBooks product videos from the official YouTube channels (main @hellobooksai plus USA, India, UK, Australia and UAE). Each video returns title, description, category, channel, watch URL, embed URL and thumbnail. Filter by channel, category (demo / features / overview), featuredOnly, or free-text query. Use this when a user asks for a demo, walkthrough or video. Not every upload is always indexed — `dataSource` says whether results are live or the curated set, and the response links each channel.',
     listVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -562,7 +564,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'search_videos',
-    'Search the HelloBooks @hellobooksai video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial", "latest product demo"). Ranks videos by how well their own title, topic label, description and tags match the query — a literal metadata match, never a claim about what a video teaches. Each result returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. Optional `category` (demo / features / overview) and `limit`. When live YouTube integration is configured the search runs over the channel\'s public uploads; otherwise over the curated marketing catalog (the response\'s `dataSource` says which).',
+    'Search the HelloBooks video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial", "latest product demo"). Ranks videos by how well their own title, topic label, description and tags match the query — a literal metadata match, never a claim about what a video teaches. Each result returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. Optional `channel`, `category` (demo / features / overview) and `limit`. When live YouTube integration is configured the search runs over the channels\' public uploads; otherwise over the curated marketing catalog (the response\'s `dataSource` says which).',
     searchVideosSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -580,11 +582,20 @@ export function createServer(): McpServer {
 
   server.tool(
     'get_latest_videos',
-    'List the most recently published HelloBooks videos, newest first. Use this when a user asks for the "latest video", "newest demo", or "what\'s new on the channel". Optional `limit` (default 5) and `category` (demo / features / overview). Each video returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. When live YouTube integration is configured this reflects the channel\'s actual newest public uploads (`dataSource: youtube-live`); otherwise the newest videos in the curated catalog.',
+    'List the most recently published HelloBooks videos, newest first. Use this when a user asks for the "latest video", "newest demo", or "what\'s new on the channel". Optional `limit` (default 5), `channel` and `category` (demo / features / overview). Each video returns title, description, category, publish date, duration, tags (when available), watch URL, embed URL and thumbnail. When live YouTube integration is configured this reflects the channels\' actual newest public uploads (`dataSource: youtube-live`); otherwise the newest videos in the curated catalog.',
     getLatestVideosSchema,
     READ_ONLY,
     async (args, extra) =>
       runTool('get_latest_videos', args, extra, () => getLatestVideos(args)),
+  );
+
+  server.tool(
+    'list_channels',
+    'List all official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE. Returns channel handle, URL, description, country and how many of its videos are indexed here. Optional `country` filter (2-letter ISO code; the main channel is always included).',
+    listChannelsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_channels', args, extra, () => listChannels(args)),
   );
 
   // ─── Analytical tools — paste-and-analyse over competitor exports ──────
@@ -714,12 +725,32 @@ export function createServer(): McpServer {
   );
 
   server.tool(
-    'how_munimji_helps',
-    'Explain how HelloBooks and Munimji (the in-app AI assistant) help a specific business — given a free-text description of the user\'s own operations. Returns a curated capability knowledge base: business-operation areas (sales, purchases, banking, tax, reports, inventory, payroll, multi-entity, setup), and for each AI capability WHO does the work — `autonomous` (Munimji does it on its own, e.g. OCR extraction, running reports), `approval` (Munimji prepares the entry and you one-click approve before it posts to the ledger, e.g. AI categorization, find-and-match, creating invoices/bills by chat), `assist` (co-pilot, e.g. guided onboarding, voice), or `manual` (a software feature you run yourself). Each capability links to the backing software features. Use this when a user describes their business and asks "how can HelloBooks help me?", "what can the AI do for my shop/practice/agency?", or "what can Munimji do on its own vs what do I approve?". Pass their description in `businessDescription`; optionally filter by `area` or `autonomy`. The AI never posts to a ledger without approval. For the full software catalog call list_features; for pricing call list_plans.',
-    howMunimjiHelpsSchema,
+    'how_ai_assistant_helps',
+    'Explain how HelloBooks and its in-app AI assistant help a specific business — given a free-text description of the user\'s own operations. Returns a curated capability knowledge base: business-operation areas (sales, purchases, banking, tax, reports, inventory, payroll, multi-entity, setup), and for each AI capability WHO does the work — `autonomous` (the AI assistant does it on its own, e.g. OCR extraction, running reports), `approval` (the AI assistant prepares the entry and you one-click approve before it posts to the ledger, e.g. AI categorization, find-and-match, creating invoices/bills by chat), `assist` (co-pilot, e.g. guided onboarding, voice), or `manual` (a software feature you run yourself). Each capability links to the backing software features. Use this when a user describes their business and asks "how can HelloBooks help me?", "what can the AI do for my shop/practice/agency?", or "what can the AI assistant do on its own vs what do I approve?". Pass their description in `businessDescription`; optionally filter by `area` or `autonomy`. The AI never posts to a ledger without approval. For the full software catalog call list_features; for pricing call list_plans.',
+    howAiAssistantHelpsSchema,
     READ_ONLY,
     async (args, extra) =>
-      runTool('how_munimji_helps', args, extra, () => howMunimjiHelps(args)),
+      runTool('how_ai_assistant_helps', args, extra, () => howAiAssistantHelps(args)),
+  );
+
+  // Backward-compatible alias. `how_munimji_helps` was the original name of the
+  // tool above; agents may still call it. It is intentionally NOT advertised in
+  // the discovery catalog (TOOL_CATALOG) — new callers should use
+  // `how_ai_assistant_helps` — but it stays registered so existing integrations
+  // do not break. Same schema, same handler; the response also carries the
+  // `deprecated` flag and note required by docs/DEPRECATION_POLICY.md.
+  server.tool(
+    'how_munimji_helps',
+    'Deprecated alias of `how_ai_assistant_helps` — kept so existing integrations keep working. Prefer `how_ai_assistant_helps`. Explains how HelloBooks and its in-app AI assistant help a specific business, with per-capability autonomy (`autonomous` / `approval` / `assist` / `manual`) mapped to the backing software features.',
+    howAiAssistantHelpsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('how_munimji_helps', args, extra, () => ({
+        deprecated: true,
+        deprecationNote:
+          '`how_munimji_helps` has been renamed. Call `how_ai_assistant_helps` instead: same arguments, same answer.',
+        ...howAiAssistantHelps(args),
+      })),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────

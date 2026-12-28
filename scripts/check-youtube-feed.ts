@@ -24,11 +24,11 @@ import {
 
 async function main(): Promise<void> {
   const hasKey = Boolean(process.env.YOUTUBE_API_KEY?.trim());
-  const hasChannel = Boolean(process.env.YOUTUBE_CHANNEL_ID?.trim());
+  const hasChannel = Boolean(process.env.YOUTUBE_CHANNEL_ID?.trim() || process.env.YOUTUBE_CHANNEL_IDS?.trim());
 
   console.log('YouTube live-feed check');
   console.log(`  YOUTUBE_API_KEY set:    ${hasKey ? 'yes' : 'NO'}`);
-  console.log(`  YOUTUBE_CHANNEL_ID set: ${hasChannel ? 'yes' : 'NO'}`);
+  console.log(`  channel id(s) set:      ${hasChannel ? 'yes' : 'NO'}`);
 
   if (!isYouTubeConfigured()) {
     console.log(
@@ -57,6 +57,10 @@ async function main(): Promise<void> {
     );
     process.exit(2);
   }
+
+  const perChannel = new Map<string, number>();
+  for (const v of videos) perChannel.set(v.channel ?? '?', (perChannel.get(v.channel ?? '?') ?? 0) + 1);
+  console.log(`  per channel:   ${[...perChannel].map(([k, n]) => `${k}=${n}`).join(', ')}`);
 
   const sample = videos.slice(0, 5);
   console.log('\nNewest indexed uploads:');

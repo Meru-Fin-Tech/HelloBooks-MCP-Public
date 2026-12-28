@@ -7,8 +7,9 @@ export function safeUrl(value: string | undefined): string | null {
   try { const url = new URL(value ?? ''); return ['https:', 'http:'].includes(url.protocol) ? url.href : null; }
   catch { return null; }
 }
-export function renderPage(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+export function renderPage(title: string, body: string, options?: { canonical?: string }): string {
+  const canonicalTag = options?.canonical ? `\n  <link rel="canonical" href="${escapeHtml(options.canonical)}">` : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${canonicalTag}
   <title>${escapeHtml(title)} | HelloBooks Agents</title><style>
   *{box-sizing:border-box}body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f7f9fc;color:#15213b}
   header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #d8e1ef}
@@ -40,7 +41,7 @@ export function renderAccountant(firm: Accountant, notice?: string): string {
     ${firm.email_public && !/[\r\n]/.test(firm.email_public) ? `<a class="button" href="mailto:${escapeHtml(encodeURIComponent(firm.email_public))}">Email firm</a>` : ''}
     ${firm.phone_public && /^\+?[\d\s().-]+$/.test(firm.phone_public) ? `<a class="button" href="tel:${escapeHtml(firm.phone_public.replace(/[^+\d]/g, ''))}">Call firm</a>` : ''}
     <a class="button" href="/api/accountants/${encodeURIComponent(firm.slug)}.json">Full profile JSON</a></div>
-    <section class="card"><h2>Full published profile</h2><dl>${fields.map(([key,value]) => `<dt>${escapeHtml(key.replaceAll('_',' '))}</dt><dd>${valueHtml(value)}</dd>`).join('')}</dl></section></article>`);
+    <section class="card"><h2>Full published profile</h2><dl>${fields.map(([key,value]) => `<dt>${escapeHtml(key.replaceAll('_',' '))}</dt><dd>${valueHtml(value)}</dd>`).join('')}</dl></section></article>`, { canonical: `${DIRECTORY_URL}/firms/${firm.slug}` });
 }
 
 export function renderAccountants(result: ReturnType<typeof queryAccountants>, params: URLSearchParams): string {
@@ -57,5 +58,5 @@ export function renderAccountants(result: ReturnType<typeof queryAccountants>, p
   ${result.status !== 'unavailable' && !result.firms.length ? '<p>No profiles match these filters. Try a broader search or clear the filters.</p>' : ''}
   <nav class="pagination" aria-label="Directory pages">${result.page > 1 ? `<a class="button" href="${escapeHtml(pageUrl(result.page - 1))}">Previous</a>` : ''}${result.totalPages ? `<span>Page ${result.page} of ${result.totalPages}</span>` : ''}${result.nextPage ? `<a class="button" href="${escapeHtml(pageUrl(result.nextPage))}">Next</a>` : ''}</nav>
   <details><summary>MCP examples</summary><pre>list_accountants {"query":"bookkeeping","page":1,"pageSize":25}
-get_accountant {"slug":"a-firm-slug-from-the-list"}</pre><p>Follow nextPage until it is null to retrieve all matches. Each result contains the full published profile.</p></details>`);
+get_accountant {"slug":"a-firm-slug-from-the-list"}</pre><p>Follow nextPage until it is null to retrieve all matches. Each result contains the full published profile.</p></details>`, { canonical: DIRECTORY_URL });
 }

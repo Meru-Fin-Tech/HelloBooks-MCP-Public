@@ -7,6 +7,7 @@ import { COMPLIANCE_DEADLINES } from '../data/complianceDeadlines.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../data/paymentMethods.js';
 import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
+import { ebookByUrl } from '../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
 import { getHsnCatalog } from '../hsnFeed.js';
 import { gstLabel } from '../data/hsnCodes.js';
@@ -29,6 +30,28 @@ const DEADLINE_STOP_TERMS = new Set([
   'when', 'is', 'are', 'the', 'due', 'deadline', 'date', 'dates', 'a', 'an',
   'for', 'of', 'in', 'next', 'this',
 ]);
+
+// Enough to lift the named country's form over another country's form that
+// merely shares more words ("GST/HST Return" vs "GST101A" for "NZ GST return").
+const DEADLINE_COUNTRY_BOOST = 20;
+
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  GB: ['uk', 'britain'],
+  US: ['usa', 'america'],
+  AE: ['uae'],
+};
+
+/**
+ * Does the query name this country? Names and aliases match in any case; the
+ * bare ISO code must be upper-case, since "in" and "us" are ordinary words.
+ */
+function queryNamesCountry(query: string, iso: string): boolean {
+  const words = query.replaceAll(/[^A-Za-z0-9]+/g, ' ').trim();
+  if (words.split(' ').includes(iso)) return true;
+  const padded = ` ${words.toLowerCase()} `;
+  const names = [COUNTRY_NAME[iso]?.toLowerCase(), ...(COUNTRY_ALIASES[iso] ?? [])];
+  return names.some((n) => n !== undefined && padded.includes(` ${n} `));
+}
 
 export const featureSearchSchema = {
   query: z.string().min(2).max(120)
@@ -66,11 +89,15 @@ export interface FeatureSearchHit {
 function describeDateHint(d: {
   annualDates?: string[];
   dueDay?: number;
+  dueDayExceptions?: string;
   frequency: string;
 }): string {
   const annualDates = d.annualDates ?? [];
   if (annualDates.length > 0) return `due ${annualDates.join(', ')}`;
-  if (d.dueDay) return `due day ${d.dueDay} of the period`;
+  if (d.dueDay) {
+    const except = d.dueDayExceptions ? `, except ${d.dueDayExceptions}` : '';
+    return `due day ${d.dueDay} of the month after the period${except}`;
+  }
   if (d.frequency === 'per-event') return 'per-event filing';
   return 'see applicability note';
 }
@@ -220,13 +247,49 @@ function searchCompetitors(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
-function searchDeadlines(terms: string[]): FeatureSearchHit[] {
+/**
+ * How a query names each country that has curated compliance rows. "US" must be
+ * upper-case so "tell us about ..." is not read as the United States.
+ */
+const COUNTRY_MENTIONS: Record<string, RegExp> = {
+  AE: /\b(uae|united arab emirates|emirati)\b/i,
+  AU: /\b(australian?)\b/i,
+  CA: /\b(canada|canadian)\b/i,
+  GB: /\b(uk|united kingdom|britain|british)\b/i,
+  IN: /\b(indian?)\b/i,
+  MU: /\b(mauritius|mauritian)\b/i,
+  NZ: /\b(nz|new zealand)\b/i,
+  SG: /\b(singapore|singaporean)\b/i,
+  TH: /\b(thai|thailand)\b/i,
+  US: /\b(USA?|[Uu]nited [Ss]tates|[Aa]merican?)\b/,
+};
+
+function countriesNamedIn(query: string): Set<string> {
+  return new Set(
+    Object.entries(COUNTRY_MENTIONS)
+      .filter(([, pattern]) => pattern.test(query))
+      .map(([iso]) => iso),
+  );
+}
+
+function searchDeadlines(terms: string[], query: string): FeatureSearchHit[] {
+  // A question about one country is never answered by another's filing deadline
+  // ("Thailand PP.30 VAT" used to rank the UK VAT return first).
+  // Bare codes such as "CA" only boost (below): in India a CA is an accountant.
+  const named = countriesNamedIn(query);
   const deadlineTerms = filterTerms(terms, DEADLINE_STOP_TERMS);
+  // Longer terms only: a stray "I" or "my" must not count as naming a form.
+  const formTerms = deadlineTerms.filter((t) => t.length >= 3);
   const hits: FeatureSearchHit[] = [];
   for (const d of COMPLIANCE_DEADLINES) {
+    if (named.size > 0 && !named.has(d.country)) continue;
     const nameBlob = `${d.form} ${d.id} ${d.id.replaceAll('-', ' ')}`;
     const bodyBlob = `${d.authority} ${d.applicabilityNote ?? ''} ${d.frequency}`;
-    const s = score(nameBlob, deadlineTerms) * 3 + score(bodyBlob, deadlineTerms);
+    // Boost only when the form matches too, so "bank feeds Singapore" does not
+    // float a GST return to the top.
+    const countryBoost =
+      score(nameBlob, formTerms) > 0 && queryNamesCountry(query, d.country) ? DEADLINE_COUNTRY_BOOST : 0;
+    const s = score(nameBlob, deadlineTerms) * 3 + score(bodyBlob, deadlineTerms) + countryBoost;
     if (s <= 0) continue;
     hits.push({
       source: 'deadline',
@@ -261,11 +324,19 @@ function searchPaymentMethods(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+// Asking for a book, or about the fintech market, is asking for the e-book. Word
+// scoring alone buries it: "free" and "AI" match most of the catalog. Plain
+// "book"/"books" is left out because it usually means the accounts.
+const EBOOK_QUERY = /\be-?books?\b|\bbooks? (?:about|on|by)\b.*\b(?:ai|finance|fintech)\b|\bfintech\b/i;
+const EBOOK_BOOST = 40;
+
 function searchArticles(terms: string[]): FeatureSearchHit[] {
+  const wantsEbook = EBOOK_QUERY.test(terms.join(' '));
   const hits: FeatureSearchHit[] = [];
   for (const a of ARTICLES) {
     const s = score(`${a.title} ${a.excerpt} ${a.tags.join(' ')}`, terms);
     if (s <= 0) continue;
+    const boost = wantsEbook && ebookByUrl(a.url) ? EBOOK_BOOST : 0;
     hits.push({
       source: 'article',
       id: a.id,
@@ -273,7 +344,7 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
       description: a.excerpt,
       context: articleContext(a),
       url: a.url,
-      score: s,
+      score: s + boost,
     });
   }
   return hits;
@@ -423,7 +494,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchCountryFeatures(terms),
     ...searchCompliance(terms),
     ...searchCompetitors(terms),
-    ...searchDeadlines(terms),
+    ...searchDeadlines(terms, args.query),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
     ...searchHsnCodes(args.query),

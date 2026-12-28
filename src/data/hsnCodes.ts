@@ -11,7 +11,7 @@
  * Public-only reference data: code, description, GST rate. No customer data.
  */
 import BAKED from './hsnCodes.json' with { type: 'json' };
-import { HSN_RATE_NOTES } from './hsnRateNotes.js';
+import { EXTRA_SERVICES, HSN_RATE_NOTES } from './hsnRateNotes.js';
 
 export type HsnKind = 'goods' | 'service';
 
@@ -84,7 +84,9 @@ function toCode(r: RawRow, kind: HsnKind): HsnCode {
 /** Flatten the raw {items, sac} shape into one tagged, searchable list. Malformed rows are dropped. */
 export function hsnToCatalog(raw: RawHsn): HsnCatalog {
   const goods = raw.items.filter(isRow).map((r) => toCode(r, 'goods'));
-  const services = raw.sac.filter(isRow).map((r) => toCode(r, 'service'));
+  const sac = raw.sac.filter(isRow);
+  const extra = EXTRA_SERVICES.filter((e) => !sac.some((r) => r.code === e.code));
+  const services = [...sac, ...extra].map((r) => toCode(r, 'service'));
   return { version: raw.version, note: raw.note, codes: [...goods, ...services] };
 }
 
