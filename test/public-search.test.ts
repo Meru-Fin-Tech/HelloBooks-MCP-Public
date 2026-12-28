@@ -256,17 +256,33 @@ test('a how-to question leads with the guide, and fetch returns its steps', asyn
   });
 });
 
-test('a malformed help row neither breaks search nor leaks an off-site link', async () => {
+test('a malformed or off-site help row is dropped and does not break search', async () => {
   await withLiveKb(LIVE_KB, () => {
-    const doc = publicFetch({ id: 'knowledge-base:no-keywords' });
-    assert.match(doc.url, /^https:\/\/hellobooks\.ai\//);
-    assert.doesNotMatch(doc.text, /example\.com/);
+    assert.throws(() => publicFetch({ id: 'knowledge-base:no-keywords' }), /Unknown document id/);
+    assert.ok(publicSearch({ query: 'row without keywords' }).results.every((r) => r.id !== 'knowledge-base:no-keywords'));
+    assert.ok(publicFetch({ id: 'knowledge-base:reconcile-bank' }).text.length > 0);
   });
+});
+
+test('HSN documents carry rate notes and never invent a rate for goods outside GST', async () => {
+  const { HSN_CATALOG } = await import('../src/data/hsnCodes.js');
+  const outside = HSN_CATALOG.codes.find((c) => c.gst === null);
+  const split = HSN_CATALOG.codes.find((c) => c.gst !== null && c.rateNote);
+  const moved = HSN_CATALOG.codes.find((c) => c.formerCode);
+  assert.ok(outside && split && moved);
+  const doc = publicFetch({ id: `hsn:${outside.code}` });
+  assert.match(`${doc.title} ${doc.text}`, /Outside GST/);
+  assert.ok(publicFetch({ id: `hsn:${split.code}` }).text.includes(split.rateNote!));
+  assert.equal(publicSearch({ query: moved.formerCode! }).results[0]?.id, `hsn:${moved.code}`);
+  for (const c of HSN_CATALOG.codes) {
+    const d = publicFetch({ id: `hsn:${c.code}` });
+    assert.doesNotMatch(`${d.title} ${d.text}`, /null|undefined/, c.code);
+  }
 });
 
 test('HSN lookups lead for code and rate questions only', () => {
   const ids = (query: string) => publicSearch({ query }).results.map((r) => r.id);
-  assert.equal(ids('851712')[0], 'hsn:851712');
+  assert.equal(ids('851713')[0], 'hsn:851713');
   assert.match(ids('HSN code for rice')[0], /^hsn:1006/);
   assert.match(ids('GST rate on laptops')[0], /^hsn:8471/);
   for (const query of ['a', '1099 article', 'accounting services', 'when is GSTR-3B due', 'mobile app']) {

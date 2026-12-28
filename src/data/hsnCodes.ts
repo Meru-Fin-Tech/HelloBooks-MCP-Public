@@ -11,6 +11,7 @@
  * Public-only reference data: code, description, GST rate. No customer data.
  */
 import BAKED from './hsnCodes.json' with { type: 'json' };
+import { HSN_RATE_NOTES } from './hsnRateNotes.js';
 
 export type HsnKind = 'goods' | 'service';
 
@@ -19,9 +20,15 @@ export interface HsnCode {
   code: string;
   /** Plain-language description of the goods/service. */
   description: string;
-  /** GST rate as a percentage (0, 5, 12, 18, 28). */
-  gst: number;
-  /** Number of digits in the code (HSN 2/4/6/8; SAC 6). */
+  /** Main GST rate as a percentage (GST 2.0: 0 / 5 / 18 / 40, plus 3 etc.). null = outside GST. */
+  gst: number | null;
+  /** Split rates or scope limits for this code. See hsnRateNotes.ts. */
+  rateNote?: string;
+  /** Extra search words. Never returned to callers. */
+  keywords?: string;
+  /** The retired code this row was listed under upstream, so a lookup by it still resolves. */
+  formerCode?: string;
+  /** Number of digits in the code. */
   level: number;
   kind: HsnKind;
 }
@@ -46,10 +53,38 @@ export interface RawHsn {
   sac: RawRow[];
 }
 
-/** Flatten the raw {items, sac} shape into one tagged, searchable list. */
+function isRow(r: unknown): r is RawRow {
+  const row = r as Partial<RawRow> | null;
+  return typeof row?.code === 'string' && /^\d{2,8}$/.test(row.code)
+    && typeof row.description === 'string' && row.description.length > 0
+    && typeof row.gst === 'number' && Number.isFinite(row.gst);
+}
+
+/** "18%", or "Outside GST" for goods such as petrol and liquor that carry no GST rate. */
+export function gstLabel(row: Pick<HsnCode, 'gst'>): string {
+  return row.gst === null ? 'Outside GST' : `${row.gst}%`;
+}
+
+/** Tag a feed row and apply our corrections (see hsnRateNotes.ts). */
+function toCode(r: RawRow, kind: HsnKind): HsnCode {
+  const fix = HSN_RATE_NOTES[r.code];
+  const code = fix?.replaceCode?.code ?? r.code;
+  return {
+    code,
+    description: fix?.replaceCode?.description ?? r.description,
+    gst: fix?.correct && r.gst === fix.correct.from ? fix.correct.to : r.gst,
+    level: code.length,
+    kind,
+    ...(fix?.replaceCode ? { formerCode: r.code } : {}),
+    ...(fix?.note ? { rateNote: fix.note } : {}),
+    ...(fix?.keywords ? { keywords: fix.keywords } : {}),
+  };
+}
+
+/** Flatten the raw {items, sac} shape into one tagged, searchable list. Malformed rows are dropped. */
 export function hsnToCatalog(raw: RawHsn): HsnCatalog {
-  const goods: HsnCode[] = raw.items.map((r) => ({ ...r, kind: 'goods' }));
-  const services: HsnCode[] = raw.sac.map((r) => ({ ...r, kind: 'service' }));
+  const goods = raw.items.filter(isRow).map((r) => toCode(r, 'goods'));
+  const services = raw.sac.filter(isRow).map((r) => toCode(r, 'service'));
   return { version: raw.version, note: raw.note, codes: [...goods, ...services] };
 }
 

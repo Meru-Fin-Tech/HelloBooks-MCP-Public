@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getKbArticles, getKbPassages, getKbInfo, getKbMeta } from '../knowledgeBaseFeed.js';
 import type { KbArticle, KbPassage } from '../data/knowledgeBase.js';
+import { matchesWord, queryTerms, toWords } from '../lib/searchTerms.js';
 
 export const searchDocsSchema = {
   query: z.string().min(2).max(160)
@@ -31,75 +32,95 @@ interface DocHit {
   score: number;
 }
 
-/** Weighted substring score: exact 10, prefix 5, substring 2, summed over terms. */
-function score(haystack: string, terms: string[]): number {
-  const h = haystack.toLowerCase();
-  let s = 0;
-  for (const t of terms) {
-    if (!t) continue;
-    if (h === t) s += 10;
-    else if (h.startsWith(t)) s += 5;
-    else if (h.includes(t)) s += 2;
-  }
-  return s;
-}
+/** At most this many passages per article, so one long guide cannot fill the page. */
+const MAX_PASSAGES_PER_ARTICLE = 3;
 
 function truncate(text: string, max = 280): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
 }
 
-function passageHit(p: KbPassage, terms: string[]): DocHit | null {
-  // Heading/title matches weigh 3×; body text matches count once.
-  const headScore = score(`${p.title} ${p.heading}`, terms) * 3;
-  const bodyScore = score(p.text, terms);
-  const s = headScore + bodyScore;
-  if (s <= 0) return null;
+interface Candidate {
+  slug: string;
+  hit: Omit<DocHit, 'score'>;
+  head: Set<string>;
+  body: Set<string>;
+}
+
+/** Tokenising ~700 passages per question is wasteful; a feed refresh brings new objects, so entries expire with it. */
+const cache = new WeakMap<object, Candidate>();
+
+function cached<T extends object>(source: T, build: (s: T) => Candidate): Candidate {
+  let c = cache.get(source);
+  if (!c) {
+    c = build(source);
+    cache.set(source, c);
+  }
+  return c;
+}
+
+function passageCandidate(p: KbPassage): Candidate {
   return {
-    type: 'passage',
-    title: p.title,
-    heading: p.heading,
-    url: p.url,
-    snippet: truncate(p.text),
-    updatedAt: p.updatedAt,
-    score: s,
+    slug: p.slug,
+    hit: { type: 'passage', title: p.title, heading: p.heading, url: p.url, snippet: truncate(p.text), updatedAt: p.updatedAt },
+    head: new Set(toWords(`${p.title} ${p.heading}`)),
+    body: new Set(toWords(p.text)),
   };
 }
 
-function articleHit(a: KbArticle, terms: string[]): DocHit | null {
-  const titleScore = score(a.title, terms) * 3;
-  const bodyScore = score(`${a.summary} ${a.keywords.join(' ')} ${a.category}`, terms);
-  const s = titleScore + bodyScore;
-  if (s <= 0) return null;
+function articleCandidate(a: KbArticle): Candidate {
   return {
-    type: 'article',
-    title: a.title,
-    url: a.url,
-    snippet: truncate(a.summary),
-    category: a.category,
-    updatedAt: a.updatedAt,
-    score: s,
+    slug: a.slug,
+    hit: { type: 'article', title: a.title, url: a.url, snippet: truncate(a.summary), category: a.category, updatedAt: a.updatedAt },
+    head: new Set(toWords(a.title)),
+    body: new Set(toWords(`${a.summary} ${a.keywords.join(' ')} ${a.category}`)),
   };
 }
+
+/**
+ * Rank candidates. Rare words count for more than common ones ("reconcile" over
+ * "bill"), title/heading matches count 3×, and a candidate must cover at least
+ * half of the query's words, so an off-topic question returns nothing.
+ */
+function rank(candidates: Candidate[], terms: string[]): DocHit[] {
+  if (terms.length === 0) return [];
+  const matches = candidates.map((c) => terms.map((t) => {
+    if (matchesWord(c.head, t)) return 3;
+    return matchesWord(c.body, t) ? 1 : 0;
+  }));
+  const weights = terms.map((_, i) => Math.log(1 + candidates.length / (1 + matches.filter((m) => m[i] > 0).length)));
+  return candidates
+    .flatMap((c, n) => {
+      const covered = matches[n].filter((m) => m > 0).length / terms.length;
+      if (covered < 0.5) return [];
+      const raw = matches[n].reduce<number>((sum, m, i) => sum + m * weights[i], 0);
+      return [{ slug: c.slug, hit: { ...c.hit, score: raw * covered } }];
+    })
+    .sort((a, b) => b.hit.score - a.hit.score)
+    .filter(perArticleCap())
+    .map((x) => x.hit);
+}
+
+function perArticleCap() {
+  const seen = new Map<string, number>();
+  return (x: { slug: string; hit: DocHit }): boolean => {
+    if (x.hit.type !== 'passage') return true;
+    const n = (seen.get(x.slug) ?? 0) + 1;
+    seen.set(x.slug, n);
+    return n <= MAX_PASSAGES_PER_ARTICLE;
+  };
+}
+
+/** The product's own name is in almost every title, and "set up X" is a question about X. */
+const NOISE_WORDS = new Set(['hellobook', 'set', 'setup', 'up']);
 
 export function searchDocs(args: SearchDocsArgs) {
   const limit = args.limit ?? 8;
-  const terms = args.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-
-  const passages = getKbPassages();
-  const articles = getKbArticles();
   const info = getKbInfo();
-
-  const hits: DocHit[] = [];
-  for (const p of passages) {
-    const h = passageHit(p, terms);
-    if (h) hits.push(h);
-  }
-  for (const a of articles) {
-    const h = articleHit(a, terms);
-    if (h) hits.push(h);
-  }
-  hits.sort((a, b) => b.score - a.score);
+  const hits = rank(
+    [...getKbPassages().map((p) => cached(p, passageCandidate)), ...getKbArticles().map((a) => cached(a, articleCandidate))],
+    queryTerms(args.query, NOISE_WORDS),
+  );
 
   const results = hits.slice(0, limit).map(({ score: _score, ...rest }) => rest);
 

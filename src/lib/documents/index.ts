@@ -25,6 +25,7 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../../data/paymentMethods
 import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
+import { gstLabel } from '../../data/hsnCodes.js';
 import { getHsnCatalog, getHsnMeta } from '../../hsnFeed.js';
 import { getKbArticles, getKbInfo, getKbMeta, getKbPassages } from '../../knowledgeBaseFeed.js';
 
@@ -349,26 +350,28 @@ function hsnDocuments(): PublicDocument[] {
   const catalog = getHsnCatalog();
   return catalog.codes.map((c) => ({
     id: `hsn:${c.code}`,
-    title: `HSN/SAC ${c.code} — ${c.description} (GST ${c.gst}%)`,
+    title: `HSN/SAC ${c.code} — ${c.description} (${c.gst === null ? '' : 'GST '}${gstLabel(c)}${c.rateNote ? ', see note' : ''})`,
     url: HSN_URL,
     text: lines(
       `${c.kind === 'goods' ? 'HSN' : 'SAC'} code ${c.code} — ${c.description}`,
       '',
-      `GST rate: ${c.gst}%`,
+      `GST rate: ${gstLabel(c)}`,
+      c.rateNote && `Rate note: ${c.rateNote}`,
       `Type: ${c.kind} · ${c.level}-digit code`,
       '',
       catalog.note,
       'GST rates change at CBIC notification — confirm the current rate before relying on it for a filing.',
     ),
-    metadata: { source: 'hsn', kind: c.kind, gst: String(c.gst) },
+    metadata: { source: 'hsn', kind: c.kind, gst: c.gst === null ? 'outside-gst' : String(c.gst) },
   }));
 }
 
 /**
  * One document per knowledge-base ARTICLE (not per passage): the whole guide is
  * the citable unit, with its passages in the body so `fetch` returns the steps
- * (the baked snapshot has none and falls back to the summary). `url` is forced through ownUrl so a feed-supplied link can
- * never put an off-site host in the citation slot.
+ * (the baked snapshot has none and falls back to the summary). `url` is forced
+ * through ownUrl so a feed-supplied link can never put an off-site host in the
+ * citation slot.
  */
 function knowledgeBaseDocuments(): PublicDocument[] {
   const info = getKbInfo();

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "1ef1ae6a62fe5419793871bf1d14604f86773603f883adb2ab270418d7fa0649",
+  "revision": "34cd7fd596109ba706d4ad749dc77cd69f33ceb5a851045dc4f4a24be686e7a1",
   "canonicalRoot": "https://hellobooks.ai/docs/knowledge-base",
   "supportEmail": "hello@hellobooks.ai",
   "answerPolicy": "Answer only from relevant passages, cite their URLs, and refer uncertain or account-specific questions to hello@hellobooks.ai. Do not invent steps or claim an email ticket was sent.",
@@ -302,6 +302,31 @@
       "url": "https://hellobooks.ai/docs/knowledge-base/disconnect-bank-feeds"
     },
     {
+      "slug": "import-categorized-transactions",
+      "title": "How to import transactions that are already categorized",
+      "category": "Banking",
+      "summary": "Bring bank or credit card lines into HelloBooks with their accounts and payees already filled in: pick the account, type or paste the lines or upload a CSV, review every line, and choose which new accounts, customers and vendors to add.",
+      "keywords": [
+        "import categorized transactions",
+        "import categorised transactions",
+        "already categorized",
+        "categorized csv",
+        "categorized template",
+        "enter transactions",
+        "paste from excel",
+        "bank transactions csv",
+        "category account",
+        "payee type",
+        "new accounts",
+        "new customers",
+        "new vendors",
+        "duplicate lines",
+        "goes to reconcile"
+      ],
+      "updatedAt": "2026-12-24",
+      "url": "https://hellobooks.ai/docs/knowledge-base/import-categorized-transactions"
+    },
+    {
       "slug": "india-gst-and-tax-reports",
       "title": "India: GST reports, tax components and reconciliation",
       "category": "Country reports",
@@ -321,6 +346,35 @@
       "url": "https://hellobooks.ai/docs/knowledge-base/india-gst-and-tax-reports"
     },
     {
+      "slug": "inventory-accounting-integration",
+      "title": "Inventory accounting integration",
+      "category": "Items & stock",
+      "summary": "Map inventory transactions to your chart of accounts — inventory asset, cost of goods sold, stock adjustment and purchase accounts — so stock movements post to the right ledger accounts automatically.",
+      "keywords": [
+        "inventory accounting",
+        "chart of accounts",
+        "COGS account",
+        "inventory asset account",
+        "journal entries"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-accounting-integration"
+    },
+    {
+      "slug": "inventory-all-reports",
+      "title": "All inventory reports",
+      "category": "Items & stock",
+      "summary": "A single catalogue of every inventory report — from both the Inventory suite and the main Reports hub — grouped by stock on hand, movement and tracing, ageing and reorder, and value and profit, so you can find the right report for the question you have.",
+      "keywords": [
+        "inventory reports",
+        "stock reports",
+        "inventory report catalog",
+        "stock on hand report"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-all-reports"
+    },
+    {
       "slug": "inventory-end-to-end-workflow",
       "title": "End-to-end inventory workflow: a worked example",
       "category": "Workflows",
@@ -338,6 +392,21 @@
       "url": "https://hellobooks.ai/docs/knowledge-base/inventory-end-to-end-workflow"
     },
     {
+      "slug": "inventory-forecasting",
+      "title": "Forecasting and reorder planning",
+      "category": "Items & stock",
+      "summary": "Project future demand from past sales and turn it into a reorder plan with suggested quantities — treating the projection as a starting point you adjust, not a promise about what will sell.",
+      "keywords": [
+        "demand forecasting",
+        "reorder plan",
+        "inventory forecasting",
+        "replenishment",
+        "suggested reorder quantity"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-forecasting"
+    },
+    {
       "slug": "inventory-guide",
       "title": "Inventory: items, stock movements, and reconciliation",
       "category": "Apps",
@@ -352,6 +421,66 @@
       ],
       "updatedAt": "2026-09-21",
       "url": "https://hellobooks.ai/docs/knowledge-base/inventory-guide"
+    },
+    {
+      "slug": "inventory-insights",
+      "title": "Inventory insights dashboard",
+      "category": "Items & stock",
+      "summary": "An analytics dashboard that surfaces stock health, best and worst sellers, reorder alerts, dead stock, stale stock and low-stock warnings — read it as a prompt for action, then confirm the specifics in the detailed reports.",
+      "keywords": [
+        "inventory insights",
+        "stock health",
+        "dead stock",
+        "best sellers",
+        "slow moving stock"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-insights"
+    },
+    {
+      "slug": "inventory-landed-cost-vouchers",
+      "title": "Landed cost vouchers",
+      "category": "Items & stock",
+      "summary": "Allocate freight, customs, insurance and handling onto received stock so item costs reflect the true landed cost — a feature-flagged area that is off by default and may not be visible until support enables it.",
+      "keywords": [
+        "landed cost",
+        "landed cost voucher",
+        "freight allocation",
+        "customs duty",
+        "true cost of inventory"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-landed-cost-vouchers"
+    },
+    {
+      "slug": "inventory-marketplace-hub",
+      "title": "Marketplace hub: sell across channels",
+      "category": "Items & stock",
+      "summary": "Connect your HelloBooks inventory to external sales channels — map products, push stock levels, pull in marketplace orders, and use the sync logs to find what went out of step.",
+      "keywords": [
+        "marketplace hub",
+        "channel integration",
+        "inventory sync",
+        "ecommerce",
+        "product mapping"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-marketplace-hub"
+    },
+    {
+      "slug": "inventory-movement-log",
+      "title": "Movement log: every stock in and out",
+      "category": "Items & stock",
+      "summary": "The Movement Log records every stock-in and stock-out across all items, each linked to the document that caused it — the place to answer \"why did this quantity change?\" before you adjust anything.",
+      "keywords": [
+        "movement log",
+        "stock movements",
+        "stock in out",
+        "inventory audit trail",
+        "stock history"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-movement-log"
     },
     {
       "slug": "inventory-overview",
@@ -371,21 +500,185 @@
       "url": "https://hellobooks.ai/docs/knowledge-base/inventory-overview"
     },
     {
-      "slug": "inventory-valuation",
-      "title": "Inventory valuation: FIFO, LIFO and weighted average",
+      "slug": "inventory-preferences",
+      "title": "Inventory preferences",
       "category": "Items & stock",
-      "summary": "Understand how HelloBooks values your stock, how FIFO, LIFO and weighted-average costing differ, and how to check a valuation before you rely on it.",
+      "summary": "Control the Inventory module's global behaviour from one settings area — negative stock, batch, serial and expiry tracking, the default valuation method, notifications and audit — remembering that every change here applies to the whole entity.",
+      "keywords": [
+        "inventory preferences",
+        "negative stock",
+        "batch tracking",
+        "serial tracking",
+        "expiry tracking",
+        "inventory settings"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-preferences"
+    },
+    {
+      "slug": "inventory-profitability",
+      "title": "Profitability analysis by item",
+      "category": "Items & stock",
+      "summary": "See revenue, cost of goods sold, gross profit and margin for each item over a period, so you can tell your most and least profitable products apart — and read the numbers knowing they rest on your item costs.",
+      "keywords": [
+        "profitability analysis",
+        "item margin",
+        "gross profit",
+        "COGS",
+        "best performing products"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-profitability"
+    },
+    {
+      "slug": "inventory-purchase-requests",
+      "title": "Purchase requests",
+      "category": "Items & stock",
+      "summary": "Let warehouse and inventory staff ask for procurement without purchase-order access: a purchase request captures what is needed, goes for approval, and can then be converted into a purchase order.",
+      "keywords": [
+        "purchase request",
+        "procurement request",
+        "convert to purchase order",
+        "replenishment request"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-purchase-requests"
+    },
+    {
+      "slug": "inventory-roles-permissions",
+      "title": "Inventory roles and permissions",
+      "category": "Items & stock",
+      "summary": "Define custom roles and grant granular view, create, edit, delete and approve rights across the Inventory module, giving each person the least access they need.",
+      "keywords": [
+        "inventory roles",
+        "permissions",
+        "access control",
+        "approval rights",
+        "custom role"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-roles-permissions"
+    },
+    {
+      "slug": "inventory-stock-aging",
+      "title": "Stock aging report",
+      "category": "Items & stock",
+      "summary": "Group stock by how long it has been held, in ageing buckets, so you can spot slow-moving and potentially obsolete stock tying up cash and shelf space — and decide what to do about it.",
+      "keywords": [
+        "stock aging",
+        "inventory ageing",
+        "obsolete stock",
+        "slow moving stock",
+        "aging buckets"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-stock-aging"
+    },
+    {
+      "slug": "inventory-stock-ledger",
+      "title": "Stock ledger: trace one item's movements",
+      "category": "Items & stock",
+      "summary": "The item-level ledger: every stock-in and stock-out for a selected item, with quantity, rate, value and a running balance in both quantity and value — the first place to look when a number looks wrong.",
+      "keywords": [
+        "stock ledger",
+        "inventory ledger",
+        "running balance",
+        "stock movements per item",
+        "inventory audit"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-stock-ledger"
+    },
+    {
+      "slug": "inventory-stock-levels",
+      "title": "Stock levels: on hand, committed, available, incoming",
+      "category": "Items & stock",
+      "summary": "The report that shows, per item and per warehouse, how much you hold on hand, how much is committed to open sales orders, how much is genuinely available to sell, and how much is incoming on open purchase orders.",
+      "keywords": [
+        "stock levels",
+        "on hand quantity",
+        "committed stock",
+        "available to sell",
+        "incoming stock"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-stock-levels"
+    },
+    {
+      "slug": "inventory-troubleshooting",
+      "title": "Inventory troubleshooting",
+      "category": "Items & stock",
+      "summary": "Common inventory problems mapped to their likely causes and the report or setting that resolves each — from a missing Inventory tile to stock that will not match the physical count.",
+      "keywords": [
+        "inventory troubleshooting",
+        "stock not matching",
+        "negative stock",
+        "cannot create item",
+        "inventory problems"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-troubleshooting"
+    },
+    {
+      "slug": "inventory-units-of-measure",
+      "title": "Units of measure",
+      "category": "Items & stock",
+      "summary": "Define the units you measure, buy and sell items in, group them into categories, and set conversion factors so you can buy in one unit and sell in another without hand arithmetic.",
+      "keywords": [
+        "units of measure",
+        "UoM",
+        "unit conversion",
+        "buying unit",
+        "selling unit"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-units-of-measure"
+    },
+    {
+      "slug": "inventory-valuation",
+      "title": "Inventory valuation: FIFO and weighted average",
+      "category": "Items & stock",
+      "summary": "Understand how HelloBooks values your stock, how FIFO and weighted-average costing differ, and how to check a valuation before you rely on it.",
       "keywords": [
         "inventory valuation",
         "stock valuation",
         "FIFO",
-        "LIFO",
         "weighted average cost",
         "costing method",
         "cost of goods sold"
       ],
       "updatedAt": "2026-12-23",
       "url": "https://hellobooks.ai/docs/knowledge-base/inventory-valuation"
+    },
+    {
+      "slug": "inventory-vendors",
+      "title": "Vendors in Inventory",
+      "category": "Items & stock",
+      "summary": "The Vendors page inside Inventory is a supplier-focused lens on your vendors — browse, view supply history and send a request for quotation — while the authoritative vendor record lives in Contacts.",
+      "keywords": [
+        "inventory vendors",
+        "suppliers",
+        "RFQ",
+        "request for quotation",
+        "vendor list"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/inventory-vendors"
+    },
+    {
+      "slug": "item-groups",
+      "title": "Item groups: classify your inventory",
+      "category": "Items & stock",
+      "summary": "Use item groups as a broad classification layer above the finer per-item category, so you can organise, filter and report on your inventory consistently.",
+      "keywords": [
+        "item groups",
+        "inventory classification",
+        "product grouping",
+        "item category",
+        "inventory organisation"
+      ],
+      "updatedAt": "2026-12-23",
+      "url": "https://hellobooks.ai/docs/knowledge-base/item-groups"
     },
     {
       "slug": "items-and-descriptions",

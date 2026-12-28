@@ -25,7 +25,7 @@ import {
 import type { KbArticle, KbPassage, KbInfo } from './data/knowledgeBase.js';
 
 const DEFAULT_FEED_URL = 'https://hellobooks.ai/api/feed/knowledge-base.json';
-const FETCH_TIMEOUT_MS = 6000; // the KB feed is ~750 KB
+const FETCH_TIMEOUT_MS = 15000; // the KB feed is ~1 MB
 const TTL_MS = 60 * 60 * 1000;
 const MIN_REFETCH_GAP_MS = 5 * 60 * 1000;
 
@@ -54,6 +54,11 @@ let current: Snapshot = {
 };
 let refreshing: Promise<void> | null = null;
 let nextAllowedFetch = 0;
+
+/** Start loading the passages before the first question arrives. Throttled; never throws. */
+export function warmKb(): void {
+  maybeRefresh();
+}
 
 export function getKbArticles(): KbArticle[] {
   maybeRefresh();
@@ -100,28 +105,19 @@ interface KbFeedShape {
   passages?: KbPassage[];
 }
 
-const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
-
-/**
- * Keep only usable rows. `search` and `fetch` index every article, so a single
- * row missing its keywords must not be able to take both tools down.
- */
-function cleanArticles(rows: KbArticle[]): KbArticle[] {
-  return rows
-    .filter((a) => a && isText(a.slug) && isText(a.title) && isText(a.url))
-    .map((a) => ({
-      ...a,
-      summary: a.summary ?? '',
-      category: a.category ?? '',
-      keywords: Array.isArray(a.keywords) ? a.keywords : [],
-    }));
+/** Results are cited to users, so only our own docs pages may come through. */
+function isDocsUrl(url: unknown): boolean {
+  return typeof url === 'string' && url.startsWith('https://hellobooks.ai/docs');
 }
 
-function cleanPassages(rows: unknown): KbPassage[] {
-  if (!Array.isArray(rows)) return [];
-  return (rows as KbPassage[])
-    .filter((p) => p && isText(p.slug) && isText(p.text))
-    .map((p) => ({ ...p, title: p.title ?? '', heading: p.heading ?? '' }));
+function isArticle(a: KbArticle | null): a is KbArticle {
+  return !!a && isDocsUrl(a.url) && Array.isArray(a.keywords)
+    && [a.slug, a.title, a.summary, a.category].every((v) => typeof v === 'string');
+}
+
+function isPassage(p: KbPassage | null): p is KbPassage {
+  return !!p && isDocsUrl(p.url)
+    && [p.slug, p.title, p.heading, p.text].every((v) => typeof v === 'string');
 }
 
 /** Fetch the KB feed and swap in a fresh snapshot. Never throws. */
@@ -137,11 +133,11 @@ export async function refreshKbFromFeed(): Promise<void> {
     if (!res.ok) return;
     const body = (await res.json()) as KbFeedShape;
     if (!Array.isArray(body.articles)) return; // malformed — keep last-good
-    const articles = cleanArticles(body.articles);
-    if (articles.length === 0) return; // nothing usable — keep last-good
+    const articles = body.articles.filter(isArticle);
+    if (articles.length === 0) return;
     current = {
       articles,
-      passages: cleanPassages(body.passages),
+      passages: Array.isArray(body.passages) ? body.passages.filter(isPassage) : [],
       info: {
         revision: String(body.revision ?? BAKED_INFO.revision),
         canonicalRoot: body.canonicalRoot ?? BAKED_INFO.canonicalRoot,

@@ -9,6 +9,7 @@ import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
 import { getHsnCatalog } from '../hsnFeed.js';
+import { gstLabel } from '../data/hsnCodes.js';
 import { getKbArticles, getKbPassages } from '../knowledgeBaseFeed.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
@@ -330,9 +331,11 @@ function searchHsnCodes(query: string): FeatureSearchHit[] {
     let s = 0;
     if (code) {
       if (row.code === code) s = 100;
+      else if (row.formerCode && code.startsWith(row.formerCode)) s = 90; // retired code, same goods
       else if (row.code.startsWith(code)) s = 40;
     } else if (patterns.length > 0) {
-      const matched = patterns.filter((re) => re.test(row.description)).length;
+      const text = `${row.description} ${row.keywords ?? ''}`;
+      const matched = patterns.filter((re) => re.test(text)).length;
       const all = matched === patterns.length;
       // Without lookup intent a service description ("accounting services") is
       // indistinguishable from a product question, so only goods rank high.
@@ -345,7 +348,7 @@ function searchHsnCodes(query: string): FeatureSearchHit[] {
       source: 'hsn',
       id: row.code,
       label: `HSN/SAC ${row.code} — ${row.description}`,
-      description: `GST ${row.gst}% · ${row.kind}`,
+      description: `${row.gst === null ? '' : 'GST '}${gstLabel(row)} · ${row.kind}${row.rateNote ? ` · ${row.rateNote}` : ''}`,
       context: row.kind === 'goods' ? 'HSN (goods)' : 'SAC (service)',
       url: 'https://hellobooks.ai/tools/hsn-code-search',
       score: s,
