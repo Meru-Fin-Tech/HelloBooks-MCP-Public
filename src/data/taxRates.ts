@@ -16,7 +16,7 @@
  *   - AU GST: ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst
  *   - US sales tax: streamlined state-by-state summary (avalara public refs)
  *   - CA GST/HST: canada.ca/en/revenue-agency/services/forms-publications/publications/rc4022
- *   - CA zero-rated / exempt: canada.ca …/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html
+ *   - CA zero-rated / exempt: canada.ca …/gst-hst-businesses/charge-collect-type-supply.html
  *
  * The file also publishes HELLOBOOKS_DEFAULT_TAX_CODES — the rate cards the
  * product seeds for a new entity (today: Canada, 16 codes) — see the bottom.
@@ -71,6 +71,8 @@ export interface TaxRate {
   label: string;
   /** Common categories that fall under this slab. */
   exampleCategories: string[];
+  /** Provinces the rate is limited to, by name and postal code. Absent = nationwide. */
+  regions?: string[];
   /** Optional notes about edge cases / threshold gates / RCM applicability. */
   notes?: string;
   /** Effective from (ISO date). */
@@ -336,6 +338,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 13,
     label: 'HST – Ontario (13%)',
+    regions: ['Ontario'],
     exampleCategories: ['goods and services taxable under HST in Ontario'],
     effectiveFrom: '2010-07-01',
     source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html',
@@ -347,8 +350,9 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 15,
     label: 'HST – Atlantic (15%)',
+    regions: ['New Brunswick', 'NB', 'Newfoundland', 'Labrador', 'NL', 'Prince Edward Island', 'PEI', 'PE'],
     exampleCategories: ['NB, NL, PE'],
-    notes: 'New Brunswick, Newfoundland &amp; Labrador, Prince Edward Island. Nova Scotia left this group on 2025-04-01 when it dropped to 14% — see CA-hst-14-ns.',
+    notes: 'New Brunswick, Newfoundland and Labrador, Prince Edward Island. Nova Scotia left this group on 2025-04-01 when it dropped to 14% — see CA-hst-14-ns.',
     effectiveFrom: '2016-07-01',
     source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html',
   },
@@ -359,6 +363,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 14,
     label: 'HST – Nova Scotia (14%)',
+    regions: ['Nova Scotia', 'NS'],
     exampleCategories: ['goods and services taxable under HST in Nova Scotia'],
     notes: 'Nova Scotia cut its HST from 15% to 14% (provincial part 10%→9%, federal GST 5% unchanged) effective 2025-04-01 — the first Canadian HST rate change since 2016.',
     effectiveFrom: '2025-04-01',
@@ -374,6 +379,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 7,
     label: 'PST – British Columbia (7%)',
+    regions: ['British Columbia', 'BC'],
     exampleCategories: ['most goods', 'software', 'legal services', 'telecommunications'],
     notes: 'BC Provincial Sales Tax, levied on top of the federal GST 5% (combined 12%). Administered by the BC Ministry of Finance, not CRA. Some services and most food are exempt.',
     effectiveFrom: '2013-04-01',
@@ -386,6 +392,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 6,
     label: 'PST – Saskatchewan (6%)',
+    regions: ['Saskatchewan', 'SK'],
     exampleCategories: ['most goods', 'services', 'construction contracts'],
     notes: 'Saskatchewan Provincial Sales Tax, levied on top of the federal GST 5% (combined 11%). Raised from 5% to 6% effective 2017-03-23. Administered by the Saskatchewan Ministry of Finance.',
     effectiveFrom: '2017-03-23',
@@ -398,6 +405,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 7,
     label: 'RST – Manitoba (7%)',
+    regions: ['Manitoba', 'MB'],
     exampleCategories: ['most goods', 'certain services', 'insurance premiums'],
     notes: 'Manitoba Retail Sales Tax (RST) — legally named RST but functionally a PST, hence taxType PST. Levied on top of the federal GST 5% (combined 12%). Reduced from 8% to 7% effective 2019-07-01. Administered by Manitoba Finance.',
     effectiveFrom: '2019-07-01',
@@ -410,6 +418,7 @@ export const TAX_RATES: TaxRate[] = [
     scheme: 'standard',
     rate: 9.975,
     label: 'QST – Québec (9.975%)',
+    regions: ['Quebec', 'QC'],
     exampleCategories: ['most goods and services'],
     notes: 'Québec Sales Tax (QST / TVQ) — a VAT-style tax administered by Revenu Québec (not CRA), levied on top of the federal GST 5% (combined 14.975%). Rate has been 9.975% since 2013-01-01, when it was de-coupled from the GST-inclusive base. Aligns with the QST block computed by the Accounting "Canada GST/HST Return (GST34)" flow for QC entities.',
     effectiveFrom: '2013-01-01',
@@ -429,15 +438,18 @@ export const TAX_RATES: TaxRate[] = [
     exampleCategories: [
       'basic groceries',
       'prescription drugs',
-      'medical devices',
+      'certain medical devices',
       'exports',
-      'international freight and passenger transportation',
-      'agricultural and fishing products',
+      'international freight',
+      'international transportation',
+      'agricultural products',
+      'most farm livestock',
+      'most fishery products',
       'feminine hygiene products',
     ],
-    notes: 'Zero-rated supplies are taxable at 0% (Excise Tax Act, Schedule VI): no GST/HST is charged on the sale, but the supplier still claims input tax credits on related purchases. Applies in HST provinces too — the whole HST is zero-rated, not just the federal part.',
+    notes: 'Zero-rated supplies are taxable at 0% (Excise Tax Act, Schedule VI): no GST/HST is charged on the sale, but the supplier still claims input tax credits on related purchases. Applies in HST provinces too — the whole HST is zero-rated, not just the federal part. Soft drinks, candy and snack foods are not basic groceries and are taxable.',
     effectiveFrom: '1991-01-01',
-    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html',
+    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-type-supply.html',
   },
   {
     id: 'CA-exempt-0',
@@ -448,16 +460,26 @@ export const TAX_RATES: TaxRate[] = [
     label: 'Exempt (0%)',
     exampleCategories: [
       'long-term residential rent',
+      'residential rental',
       'used residential housing',
-      'most health, medical and dental services',
-      'child care services',
-      'most educational services',
+      'most health care services',
+      'most medical services',
+      'most dental services',
+      'dental care',
+      'dentist',
+      'child care',
+      'daycare',
+      'tutoring',
+      'music lessons',
+      'vocational school courses',
       'most financial services',
-      'legal aid services',
+      'insurance',
+      'legal aid',
+      'municipal transit',
     ],
-    notes: 'Exempt supplies (Excise Tax Act, Schedule V) carry no GST/HST and the supplier cannot claim input tax credits on related purchases — unlike zero-rated supplies. Applies in HST provinces as well.',
+    notes: 'Exempt supplies (Excise Tax Act, Schedule V) carry no GST/HST and the supplier cannot claim input tax credits on related purchases — unlike zero-rated supplies. Applies in HST provinces as well. Commercial rent, new housing and car sales are taxable, not exempt. This row covers GST/HST only: provinces set their own PST/RST rules (Manitoba RST applies to many insurance premiums, for example).',
     effectiveFrom: '1991-01-01',
-    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/zero-rated-exempt.html',
+    source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-type-supply.html',
   },
 
   // ── Singapore GST ───────────────────────────────────────────────────
@@ -680,8 +702,7 @@ export interface DefaultTaxCode {
 
 /** Provenance of HELLOBOOKS_DEFAULT_TAX_CODES — surfaced on every response that carries them. */
 export const DEFAULT_TAX_CODES_SOURCE =
-  'HelloBooks tax master seed (HelloBooks-Backend-Master-V3 data/taxationsSeed.json, country CA, ' +
-  'as of 2026-10-06). Seeded into every new Canadian entity; users can add custom codes on top.';
+  'The default tax codes HelloBooks sets up for every new Canadian company, as of 2026-10-06. Users can add custom codes on top.';
 
 export const HELLOBOOKS_DEFAULT_TAX_CODES: DefaultTaxCode[] = [
   // ── Canada — federal base codes ─────────────────────────────────────

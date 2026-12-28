@@ -380,9 +380,13 @@ test('list_tax_rates country=CA returns the 16 default codes next to the statuto
   assert.equal(ca.defaultTaxCodesCount, 16);
   assert.equal(ca.defaultTaxCodes.length, 16);
   for (const c of ca.defaultTaxCodes) assert.equal(c.country, 'CA');
-  assert.ok(ca.defaultTaxCodesSource.includes('taxationsSeed.json'));
+  assert.match(ca.defaultTaxCodesSource, /every new Canadian company/);
   const gb = listTaxRates({ country: 'GB' });
   assert.equal(gb.defaultTaxCodesCount, 0);
+  assert.match(gb.defaultTaxCodesSource, /GB are not published here yet/);
+  // The other filters narrow the codes along with the rows.
+  assert.deepEqual(listTaxRates({ country: 'CA', taxType: 'HST' }).defaultTaxCodes.map((c) => c.code),
+    ['HST-ON', 'HST-NS', 'HST-NB', 'HST-PE', 'HST-NL']);
   // Unfiltered: everything published so far.
   assert.equal(listTaxRates({}).defaultTaxCodesCount, HELLOBOOKS_DEFAULT_TAX_CODES.length);
 });
@@ -404,3 +408,27 @@ test('lookup_tax_rate reports which default codes implement the matched statutor
   const fuzzy = lookupTaxRate({ country: 'CA', category: 'exports' });
   assert.deepEqual((fuzzy as { hellobooksTaxCodes: string[] }).hellobooksTaxCodes, ['GST-ZERO']);
 });
+
+// Statuses from the CRA "Type of supply" page, read 2026-12-28.
+for (const [category, id] of [
+  // Taxable: these must never come back as 0%.
+  ['commercial rent', 'CA-gst-5'], ['office rent', 'CA-gst-5'], ['used car', 'CA-gst-5'], ['new housing', 'CA-gst-5'],
+  ['cleaning products', 'CA-gst-5'], ['domestic freight', 'CA-gst-5'], ['legal services', 'CA-gst-5'],
+  // No province named: the federal rate, not one province's.
+  ['consulting services', 'CA-gst-5'], ['software', 'CA-gst-5'], ['goods', 'CA-gst-5'],
+  // Province named.
+  ['office supplies in Ontario', 'CA-hst-13-on'], ['software in BC', 'CA-pst-7-bc'], ['restaurant meals, Québec', 'CA-qst-9975-qc'],
+  ['New Brunswick', 'CA-hst-15-atlantic'], ['commercial rent in Nova Scotia', 'CA-hst-14-ns'], ['Alberta', 'CA-gst-5'],
+  // Zero-rated and exempt, in any province.
+  ['groceries', 'CA-zero-0'], ['basic groceries in Ontario', 'CA-zero-0'], ['export of services', 'CA-zero-0'],
+  ['prescription drugs', 'CA-zero-0'], ['international freight', 'CA-zero-0'],
+  ['residential rent', 'CA-exempt-0'], ['child care', 'CA-exempt-0'], ['dental services', 'CA-exempt-0'],
+  ['financial services', 'CA-exempt-0'], ['insurance', 'CA-exempt-0'],
+] as const) {
+  test(`lookup_tax_rate CA "${category}" -> ${id}`, () => {
+    const r = lookupTaxRate({ country: 'CA', category });
+    assert.equal(r.match?.id, id);
+    // An unmatched query must say the province still matters.
+    assert.equal(/depends on the province/.test((r as { note?: string }).note ?? ''), r.score === 0);
+  });
+}
