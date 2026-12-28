@@ -265,7 +265,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Runs in the browser as a full cloud ledger, with no desktop install to maintain',
       'AI beyond bill scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
-      'Several legal entities under one organisation with consolidated P&L and Balance Sheet (Business plan)',
+      'Several legal entities under one organisation with consolidated P&L and Balance Sheet (Scale plan)',
       'GSTR-2B reconciliation and section-wise TDS reporting alongside e-invoice and e-way bill',
       '8 priced markets with local tax packs, for businesses that also trade outside India',
     ],
@@ -276,7 +276,7 @@ export const COMPETITORS: Competitor[] = [
       'Strong brand familiarity among Indian micro-businesses',
       'E-invoice, e-way bill and TDS/TCS on invoices already covered on its Gold plan',
     ],
-    pricingNote: 'Read 2026-12-28 on vyaparapp.in: free mobile plan with basic features; desktop Silver ₹3,799, Gold ₹4,099, Retail Pro ₹8,999. The page labels these "/month", but its 3-year savings figures only make sense as yearly prices — confirm the billing period with Vyapar. For HelloBooks India prices call list_plans with country=IN; do not assume either product is cheaper.',
+    pricingNote: 'Read 2026-12-28 on vyaparapp.in: free mobile plan with basic features; desktop Silver ₹3,799, Gold ₹4,099, Retail Pro ₹8,999. The billing period could not be confirmed, so check it with Vyapar before quoting or comparing these. For HelloBooks India prices call list_plans with country=IN; do not assume either product is cheaper.',
     publicUrl: 'https://vyaparapp.in',
     comparisonUrl: 'https://hellobooks.ai/compare/hellobooks-vs-vyapar',
   },
@@ -298,7 +298,7 @@ export const COMPETITORS: Competitor[] = [
     whereWeWin: [
       'Cloud access is the product, not an add-on; BUSY charges separately for BUSY Online',
       'AI beyond voucher scanning — bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
       'Unlimited users on every paid plan from Starter up, with no per-user cloud fee',
       'Guided QuickBooks / Xero migration and 8 priced markets with local tax packs',
     ],
@@ -332,7 +332,7 @@ export const COMPETITORS: Competitor[] = [
       'One cloud-native product; Marg splits desktop editions, Marg Cloud and MargBooks',
       'AI bank-transaction categorisation, and an in-app assistant that can query books and post entries with approval (Pro)',
       'Self-serve sign-up with a free plan, so you can try it without a dealer demo',
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
       'Unlimited users on every paid plan from Starter up; Marg charges per extra user below its Gold edition',
     ],
     whereTheyWin: [
@@ -362,7 +362,7 @@ export const COMPETITORS: Competitor[] = [
       'consolidated multi-entity reporting, HelloTime attendance and payroll, and 8 priced ' +
       'markets, while HisabKitab competes on a focused India feature set.',
     whereWeWin: [
-      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Business plan)',
+      'Consolidated P&L and Balance Sheet across entities with intercompany elimination (Scale plan)',
       'HelloTime attendance and payroll posts into the ledger, including PF / ESI / PT',
       '8 priced markets with local tax packs; HisabKitab is built for Indian businesses',
       'Unlimited users on every paid plan from Starter up; HisabKitab sets user limits per plan',

@@ -53,3 +53,11 @@ test('competitor names match at a word start, not inside a word', () => {
   assert.equal(top('marg pharma')?.id, 'marg-erp');
   assert.equal(top('quickbooks alternative')?.id, 'quickbooks');
 });
+
+test('consolidated reporting is attributed to Scale, the plan the pricing feed lists it under', () => {
+  for (const id of ['vyapar', 'busy', 'marg-erp', 'hisabkitab']) {
+    const claim = listCompetitors({ id }).competitors[0].whereWeWin.find((w) => /consolidated P&L/i.test(w)) ?? '';
+    assert.match(claim, /Scale plan/, id);
+    assert.doesNotMatch(claim, /Business plan/, id);
+  }
+});
