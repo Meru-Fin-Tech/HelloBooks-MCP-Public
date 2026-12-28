@@ -1,5 +1,7 @@
 # HelloBooks Public MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-meru-fin-tech-hellobooks-mcp-public-e8629f1b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-meru-fin-tech-hellobooks-mcp-public-e8629f1b)
+
 A public, read-only [Model Context Protocol](https://modelcontextprotocol.io) server
 that lets AI agents answer questions about HelloBooks accurately — pricing, integrations,
 country support, compliance frameworks — instead of relying on stale web snippets.
@@ -173,15 +175,16 @@ All reads are public and read-only; no API key is required for any of these.
 | `country_support` | Country support matrix for all 187 public country hubs, with detailed compliance rows where separately curated. |
 | `compliance_capabilities` | For a given country, the supported compliance frameworks with version + cert info. |
 | `list_competitors` | Competitor positioning (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally) with where HelloBooks wins, where the competitor wins, and pricing notes. Optional `country`, `tier`, and `id` filters. |
-| `compliance_deadlines` | When statutory returns and payroll filings are due, per country. Covers IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super Guarantee), GB (VAT MTD, RTI, Self Assessment), US (1099-NEC/MISC, W-2, Form 941/940), CA (T4, GST/HST). Optional `country`, `frequency`, and `form` filters. Dates rotate annually — every response carries a disclaimer with per-deadline `source` URLs. |
+| `compliance_deadlines` | When statutory returns and payroll filings are due, per country. Covers IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super Guarantee), GB (VAT MTD, RTI, Self Assessment), US (1099-NEC/MISC, W-2, Form 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A), AE (VAT 201). Optional `country`, `frequency`, and `form` filters. Dates rotate annually — every response carries a disclaimer with per-deadline `source` URLs. |
 | `local_payment_methods` | Local bank-rail / wallet payment methods (UPI, BACS, PayID, BPAY, ACH, RTP, Zelle, PayNow, FAST, Interac, …) with rail speed, use-cases, authority, and HelloBooks support level. Optional `country`, `useCase`, `rail`, and `id` filters. |
 | `feature_search` | Free-text search across the marketing feature catalog, plan features, integrations, country features, compliance frameworks, competitor positioning, statutory deadlines, local payment methods, and published articles. Queries like `vs Xero`, `QuickBooks alternative`, `when is GSTR-3B due`, `UPI invoice cap`, `do you have a blog on 1099`, or `agentic accounting` surface the matching entry at the top. |
 | `list_features` | Full 96-feature marketing catalog. Filter by `category`, `tier`, `status`, `marketedOnly`, or substring `query`. |
 | `list_feature_categories` | The 13 feature categories on the marketing site with per-category counts by status (live/beta/planned). |
 | `list_articles` | Published content on hellobooks.ai — head-to-head compare pages, country guides, curated flagship posts, and sitemap-discovered blog posts. Optional `country`, `tag`, `query`, `limit` filters. |
-| `list_videos` | HelloBooks product videos — live-indexed from the official [@hellobooksai](https://www.youtube.com/@hellobooksai) YouTube channel when configured (see [YouTube integration](#youtube-video-integration)), otherwise the curated marketing catalog. Each video returns title, description, category, publish date, duration, tags (when available), watch/embed URLs and thumbnail. Optional `category` (demo / features / overview), `featuredOnly`, `query`, `limit`. Every response carries `dataSource` (`youtube-live` or `static-fallback`). |
-| `search_videos` | Search the video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial"), ranked by how well each video's own title, topic, description and tags match. A literal metadata match — never a claim about what a video teaches. Optional `category`, `limit`. |
+| `list_videos` | HelloBooks product videos — live-indexed from the official [@hellobooksai](https://www.youtube.com/@hellobooksai) YouTube channel when configured (see [YouTube integration](#youtube-video-integration)), otherwise the curated marketing catalog. Each video returns title, description, category, publish date, duration, tags (when available), watch/embed URLs and thumbnail. Optional `category` (demo / features / overview), `channel`, `featuredOnly`, `query`, `limit`. Every response carries `dataSource` (`youtube-live` or `static-fallback`). |
+| `search_videos` | Search the video catalog by keyword or topic (e.g. "import bank statements", "GST accounting", "invoicing tutorial"), ranked by how well each video's own title, topic, description and tags match. A literal metadata match — never a claim about what a video teaches. Optional `category`, `channel`, `limit`. |
 | `get_video_details` | Full metadata for one video by YouTube `id` or marketing watch-page `slug`. Returns found:false with close suggestions when nothing matches. |
+| `list_channels` | The official HelloBooks YouTube channels — main plus USA, India, UK, Australia and UAE — with URL and how many videos are indexed from each. Optional `country`. A channel's `id` works as the `channel` filter on `list_videos`, `search_videos` and `get_latest_videos`. |
 | `get_latest_videos` | The most recently published videos, newest first — live from the channel when configured, otherwise the newest curated videos. Optional `limit` (default 5), `category`. |
 | `list_tax_rates` | Statutory tax-rate slabs by jurisdiction — IN GST (5/12/18/28 + zero + exempt + composition trader/manufacturer/restaurant), UK VAT (20/5/zero/exempt), AU GST (10/GST-free), US state-administered summary, CA GST + HST (ON, Atlantic), SG GST 9%, NZ GST 15%, AE VAT 5%. Filter by `country`, `taxType` (GST/VAT/Sales-Tax/HST/…), or `scheme` (standard/reduced/zero/exempt/composition/cess). Every entry carries an effective-from date and a `source` URL — confirm before quoting. |
 | `lookup_tax_rate` | Pick a single statutory rate by exact `id` (e.g. `IN-standard-18`) or by `country` + free-text `category` (e.g. "office supplies", "restaurant", "exports"). Returns the matched rate, score, and source URL. |
@@ -214,6 +217,7 @@ Caching: `ETag` is the content hash (`version`), so send `If-None-Match` and re-
 | `hellobooks://about` | Markdown product summary. |
 | `hellobooks://changelog` | Recent release notes as JSON. |
 | `hellobooks://feature-catalog` | Full marketing feature catalog (96+ features across 13 categories) as JSON. |
+| `hellobooks://ebook/the-intelligent-ledger` | Free e-book *The Intelligent Ledger: How AI Is Rewiring Fintech*: summary, sourced figures, contents, and PDF/EPUB links. |
 
 ## Prompts
 
@@ -288,28 +292,29 @@ docker run -p 8080:8080 hellobooks-mcp-public
 ### YouTube video integration
 
 The video tools (`list_videos`, `search_videos`, `get_video_details`,
-`get_latest_videos`) can index the official
-[@hellobooksai](https://www.youtube.com/@hellobooksai) channel live via the
-**YouTube Data API v3**. Set both env vars to turn it on:
+`get_latest_videos`) can index the official HelloBooks channels live via the
+**YouTube Data API v3**. Set the API key and one of the channel vars to turn it on:
 
 | Env var | Purpose |
 | --- | --- |
 | `YOUTUBE_API_KEY` | YouTube Data API v3 key (Google Cloud → APIs & Services → Credentials). Server-side only — read from env, never returned in any MCP response, never in client code. Restrict it to the YouTube Data API. |
 | `YOUTUBE_CHANNEL_ID` | The channel's `UC…` id for @hellobooksai (not the `@handle`). |
+| `YOUTUBE_CHANNEL_IDS` | Several channels, as comma-separated `channelId:label` pairs: `UCxxx:main,UCyyy:usa`. Labels: `main`, `usa`, `india`, `uk`, `australia`, `uae`. Replaces `YOUTUBE_CHANNEL_ID`, so include `main`. Invalid pairs are skipped with a warning in the log. |
 
 Behaviour:
 
-- **Both set** → the server resolves the channel's uploads playlist, pages
+- **Key and a channel set** → the server resolves each channel's uploads playlist, pages
   through every **public** upload, indexes it (title, description, publish date,
   duration, tags, thumbnail), de-duplicates, and enriches any video that also
   appears on the marketing site with its `hellobooks.ai/videos/<slug>` watch
-  page. Responses carry `dataSource: "youtube-live"`.
+  page. Responses carry `dataSource: "youtube-live"`. If one channel fails, it
+  keeps its last-good videos and is retried after 30 min.
 - **Either unset** (the default) → the tools serve the curated catalog baked
   into the image with **no outbound YouTube calls** (`dataSource:
   "static-fallback"`). The curated set is always the fallback.
 - The index is **cached** (6h TTL, refresh attempted at most every 30 min in the
-  background) — YouTube is never called per request, and quota use is ~9 units
-  per refresh, well inside the default 10,000/day.
+  background) — YouTube is never called per request, and quota use is ~20 units
+  per refresh for the main channel (~420 videos) and a few for each other one, well inside the default 10,000/day.
 - All calls are **read-only** GETs (`channels.list` → `playlistItems.list` →
   `videos.list`). No uploads, edits, or deletes.
 - Verify a configured key end-to-end with `npm run check:youtube` (reports the

@@ -15,6 +15,7 @@
  *   GET /.well-known/agent.json      A2A protocol agent card (Google A2A spec)
  *   GET /.well-known/ai-plugin.json  OpenAI plugin manifest (legacy ChatGPT discovery)
  *   GET /.well-known/mcp.json        MCP discovery hint for crawlers that probe it
+ *   GET /mcp/server-card             MCP Server Card (also /.well-known/mcp/server-card.json)
  *   GET /llms.txt                    llmstxt.org index for LLM grounding
  *   GET /openapi.json                Minimal OpenAPI 3.1 describing /mcp
  *   GET /catalog.json                Machine-readable tool + resource catalog
@@ -30,7 +31,9 @@
  * slow. Static-by-construction: no runtime state, safe to cache at any tier.
  */
 
+import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
 import { CHANGELOG } from './data/about.js';
+import { EBOOKS, ebookResourceName, ebookUri } from './data/ebooks.js';
 import type { CatalogFeedDescriptor } from './catalogFeeds.js';
 // Single source of truth for the server version lives in server.ts. Importing it
 // here (instead of re-declaring a literal) prevents the discovery surface from
@@ -46,6 +49,8 @@ const DEVELOPER_PORTAL_URL = 'https://developer.hellobooks.ai/';
 const DEVELOPER_DOCS_URL = 'https://developer.hellobooks.ai/docs/overview';
 const GITHUB_REPO_URL = 'https://github.com/Meru-Fin-Tech/HelloBooks-MCP-Public';
 const SERVER_NAME = 'hellobooks-public';
+/** Reverse-DNS name used by the MCP registry (server.json) and the server card. */
+const SERVER_REGISTRY_NAME = 'io.github.Meru-Fin-Tech/hellobooks-public';
 const CONTACT_EMAIL = 'hello@hellobooks.ai';
 
 /** Process start as a deploy-time fallback for Last-Modified. */
@@ -94,7 +99,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the yearly offer (the rate differs by market), alongside the list price it came off, the companies each tier includes and what an extra one costs. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the yearly offer (the rate differs by market), alongside the list price it came off, the companies each tier includes and what an extra one costs. A subscribed rate is locked for 12 months. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -214,7 +219,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'compliance_deadlines',
     title: 'Statutory filing deadlines',
     summary:
-      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST).',
+      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A), AE (VAT 201).',
     category: 'compliance',
     marketingUrl: `${MARKETING_BASE_URL}/global`,
   },
@@ -299,6 +304,14 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}`,
   },
   {
+    name: 'list_channels',
+    title: 'List YouTube channels',
+    summary:
+      'All 6 official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE — with how many videos are indexed from each.',
+    category: 'content',
+    marketingUrl: `${MARKETING_BASE_URL}`,
+  },
+  {
     name: 'list_services',
     title: 'List done-for-you services',
     summary:
@@ -361,6 +374,7 @@ const RESOURCE_CATALOG = [
   { uri: 'hellobooks://comparison/xero', name: 'HelloBooks vs Xero', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/zoho-books', name: 'HelloBooks vs Zoho Books', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/tally', name: 'HelloBooks vs Tally', mimeType: 'text/markdown' },
+  ...EBOOKS.map((b) => ({ uri: ebookUri(b), name: ebookResourceName(b), mimeType: 'text/markdown' })),
 ] as const;
 
 /**
@@ -519,6 +533,13 @@ ${jsonLd}
     td code { font-size: .85em; }
     .pills a { display: inline-block; padding: .3rem .7rem; margin: .15rem .3rem .15rem 0; background: #f4f4f5; border-radius: 999px; text-decoration: none; color: #1a1a1a; font-size: .85rem; }
     .pills a:hover { background: #e4e4e7; }
+    .hero-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+    .hero-step { text-align: center; padding: 1.25rem 1rem; border-radius: 10px; background: #fafafa; border: 1px solid #e5e5e5; }
+    .hero-step .step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #1d4bc4; color: #fff; font-weight: 700; font-size: .85rem; margin-bottom: .5rem; }
+    .hero-step h3 { margin: 0 0 .35rem; font-size: 1rem; }
+    .hero-step p { margin: 0; color: #555; font-size: .85rem; line-height: 1.4; }
+    .social-proof { display: flex; flex-wrap: wrap; gap: 1.5rem; padding: 1rem 0; margin: 1rem 0; border-top: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5; }
+    @media (max-width: 600px) { .hero-steps { grid-template-columns: 1fr; } .social-proof { flex-direction: column; gap: .75rem; } }
     footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e5e5e5; color: #777; font-size: .85rem; }
   </style>
 </head>
@@ -535,7 +556,32 @@ ${jsonLd}
   </header>
   <main>
   <h1>HelloBooks Public MCP</h1>
+  <p class="lead" style="font-size:1.35rem;font-weight:600;color:#1d4bc4;margin-bottom:.25rem;">Talk to your books. Get your accounting done.</p>
   <p class="lead">Read-only Model Context Protocol server for AI agents. Exposes <strong>${TOOL_CATALOG.length} tools</strong> and <strong>${RESOURCE_CATALOG.length} resources</strong> so Claude, ChatGPT, Cursor, Perplexity and other agents can ground HelloBooks answers in authoritative product data instead of stale web snippets.</p>
+
+  <div class="hero-steps">
+    <div class="hero-step">
+      <span class="step-num">1</span>
+      <h3>Connect</h3>
+      <p>Link any of 11,000+ US banks through Plaid, or import bank statements.</p>
+    </div>
+    <div class="hero-step">
+      <span class="step-num">2</span>
+      <h3>Categorize</h3>
+      <p>AI auto-categorizes bank transactions with 95%+ accuracy and proposes matches to invoices &amp; bills.</p>
+    </div>
+    <div class="hero-step">
+      <span class="step-num">3</span>
+      <h3>Close</h3>
+      <p>Reconcile the period and close the month from entries the AI prepared and you approved.</p>
+    </div>
+  </div>
+
+  <div class="social-proof">
+    <span><strong>11,000+</strong> US banks through Plaid</span>
+    <span><strong>SOC 2 Type II</strong> attested</span>
+    <span><strong>187</strong> country hubs</span>
+  </div>
 
   <section class="developer-portal" aria-labelledby="developer-portal-title">
     <h2 id="developer-portal-title">Build with HelloBooks</h2>
@@ -556,7 +602,7 @@ ${jsonLd}
   <h2 id="quick-start">Quick start</h2>
   <p>Add the server to any MCP-compatible client over Streamable HTTP:</p>
   <pre><code>claude mcp add --transport http hellobooks ${baseUrl}/mcp</code></pre>
-  <p>Or for Cursor / Windsurf / Cline, point your MCP config at <code>${baseUrl}/mcp</code>.</p>
+  <p>For Cursor / Windsurf / Cline, point your MCP config at <code>${baseUrl}/mcp</code>.</p>
 
   <h2 id="tools-title">Tools</h2>
   <div class="tools-table" role="region" aria-labelledby="tools-title" tabindex="0">
@@ -573,6 +619,7 @@ ${toolRows}
     <a href="${baseUrl}/.well-known/agent.json">.well-known/agent.json</a>
     <a href="${baseUrl}/.well-known/ai-plugin.json">.well-known/ai-plugin.json</a>
     <a href="${baseUrl}/.well-known/mcp.json">.well-known/mcp.json</a>
+    <a href="${baseUrl}/.well-known/mcp/server-card.json">.well-known/mcp/server-card.json</a>
     <a href="${baseUrl}/openapi.json">openapi.json</a>
     <a href="${baseUrl}/catalog.json">catalog.json</a>
     <a href="${baseUrl}/changelog.json">changelog.json</a>
@@ -582,6 +629,15 @@ ${toolRows}
     <a href="${baseUrl}/robots.txt">robots.txt</a>
   </div>
 
+  <h2>Trust &amp; security</h2>
+  <p><strong>SOC 2 Type II attested</strong> by an independent auditor each year. Data is encrypted with TLS 1.2+ in transit and 256-bit AES at rest. See the <a href="${MARKETING_BASE_URL}/trust-center">trust center</a>.</p>
+  <p>This public MCP endpoint is <strong>read-only</strong> and exposes no customer data. The authenticated MCP at <code>mcp.hellobooks.ai</code> is scoped by OAuth and requires explicit consent for every data category.</p>
+
+  <h2>Pricing &amp; access</h2>
+  <p><strong>Public MCP</strong> (this server) &mdash; free, no authentication required. Product info, plans, features, videos.</p>
+  <p><strong>Authenticated MCP and REST API</strong> &mdash; for a company&rsquo;s own books, with OAuth consent. API access is included from the Business plan. See the <a href="${DEVELOPER_DOCS_URL}">API docs</a>.</p>
+  <p>Plan prices, current offers and AI credit packs (paid plans only) are on the <a href="${MARKETING_BASE_URL}/pricing">pricing page</a>, and agents can call <code>list_plans</code> for live figures.</p>
+
   <h2>Source</h2>
   <p>Open source on GitHub: <a href="${GITHUB_REPO_URL}">${GITHUB_REPO_URL}</a></p>
   <p>Marketing site: <a href="${MARKETING_BASE_URL}/mcp">${MARKETING_BASE_URL}/mcp</a></p>
@@ -589,7 +645,7 @@ ${toolRows}
   </main>
 
   <footer>
-    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)}</p>
+    <p>HelloBooks &middot; ${CONTACT_EMAIL} &middot; v${SERVER_VERSION} &middot; Catalog updated ${lastMod.toISOString().slice(0, 10)} &middot; SOC 2 Type II attested</p>
   </footer>
 </body>
 </html>
@@ -679,6 +735,65 @@ export function generateMcpDiscovery(): Record<string, unknown> {
     tools: TOOL_CATALOG.map((t) => t.name),
     resources: RESOURCE_CATALOG.map((r) => r.uri),
     contact: CONTACT_EMAIL,
+  };
+}
+
+/**
+ * MCP Server Card, served at `<mcp-url>/server-card` (the location the spec
+ * reserves) and at /.well-known/mcp/server-card.json (what older probes request).
+ *
+ * The document is valid against the current Server Card schema (SEP-2127,
+ * https://github.com/modelcontextprotocol/ext-server-card). Its objects are
+ * open, so the fields of the superseded SEP-1649 draft are kept alongside for
+ * scanners that still look for `serverInfo` / `transport` / `capabilities`.
+ *
+ * Protocol versions come from the SDK; test/server-card.test.ts compares the
+ * capabilities and tool list with a real /mcp handshake.
+ */
+export function generateMcpServerCard(): Record<string, unknown> {
+  const baseUrl = getBaseUrl();
+  const endpoint = `${baseUrl}/mcp`;
+  return {
+    // Fixed by the spec: validators match this exact string.
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: SERVER_REGISTRY_NAME,
+    title: 'HelloBooks Public MCP',
+    version: SERVER_VERSION,
+    // The schema caps this at 100 characters.
+    description: 'Read-only HelloBooks data: plan pricing, AI credits, integrations, tax deadlines and articles.',
+    websiteUrl: `${MARKETING_BASE_URL}/mcp`,
+    repository: { url: GITHUB_REPO_URL, source: 'github' },
+    remotes: [
+      {
+        type: 'streamable-http',
+        url: endpoint,
+        supportedProtocolVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+      },
+    ],
+
+    // --- SEP-1649 fields, for older scanners ---
+    serverInfo: { name: SERVER_NAME, title: 'HelloBooks Public MCP', version: SERVER_VERSION },
+    endpoint,
+    transport: { type: 'streamable-http', endpoint },
+    protocolVersion: LATEST_PROTOCOL_VERSION,
+    capabilities: {
+      tools: { listChanged: true },
+      resources: { listChanged: true },
+      prompts: { listChanged: true },
+      completions: {},
+    },
+    tools: TOOL_CATALOG.map((t) => ({ name: t.name, title: t.title, description: t.summary })),
+    authentication: { required: false, schemes: [] },
+    documentationUrl: `${MARKETING_BASE_URL}/mcp`,
+    provider: { name: 'HelloBooks', url: MARKETING_BASE_URL, email: CONTACT_EMAIL },
+    relatedResources: [
+      `${baseUrl}/.well-known/agent.json`,
+      `${baseUrl}/.well-known/mcp.json`,
+      `${baseUrl}/catalog.json`,
+      `${baseUrl}/llms.txt`,
+      `${MARKETING_BASE_URL}/.well-known/agent.json`,
+      `${MARKETING_BASE_URL}/llms.txt`,
+    ],
   };
 }
 
@@ -823,6 +938,7 @@ ${PROMPT_CATALOG.map((p) => `- \`${p.name}\` — ${p.description}`).join('\n')}
 - [Agent card (A2A)](${baseUrl}/.well-known/agent.json)
 - [OpenAI plugin manifest](${baseUrl}/.well-known/ai-plugin.json)
 - [MCP discovery](${baseUrl}/.well-known/mcp.json)
+- [MCP server card](${baseUrl}/.well-known/mcp/server-card.json)
 - [OpenAPI 3.1](${baseUrl}/openapi.json)
 - [Catalog JSON](${baseUrl}/catalog.json)
 - [Catalog data feeds index](${baseUrl}/catalog/index.json)
@@ -963,7 +1079,7 @@ ${PROMPT_CATALOG.map((p) => `- \`${p.name}\`(${p.arguments.join(', ')}) — ${p.
 
 - **Priced regions (local currency billing, full compliance detail):** ${pricedCountries}.
 - **Additional supported country hubs (books in local currency, billed in USD):** ${vocabCountries}.
-- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
+- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada, Singapore, New Zealand, the UAE and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
 
 ## Catalog data feeds
 
@@ -974,6 +1090,7 @@ ${feedLinks}
 - [Agent card (A2A)](${baseUrl}/.well-known/agent.json)
 - [OpenAI plugin manifest](${baseUrl}/.well-known/ai-plugin.json)
 - [MCP discovery](${baseUrl}/.well-known/mcp.json)
+- [MCP server card](${baseUrl}/.well-known/mcp/server-card.json)
 - [Security contact (RFC 9116)](${baseUrl}/.well-known/security.txt)
 - [OpenAPI 3.1](${baseUrl}/openapi.json)
 - [Catalog JSON](${baseUrl}/catalog.json)
@@ -1071,6 +1188,7 @@ export function generateSitemap(feeds: readonly Pick<CatalogFeedDescriptor, 'slu
     { loc: `${baseUrl}/.well-known/agent.json`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/.well-known/ai-plugin.json`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/.well-known/mcp.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${baseUrl}/.well-known/mcp/server-card.json`, changefreq: 'weekly', priority: '0.8' },
     { loc: `${baseUrl}/openapi.json`, changefreq: 'weekly', priority: '0.7' },
     { loc: `${baseUrl}/changelog.json`, changefreq: 'weekly', priority: '0.6' },
     { loc: `${baseUrl}/feed.xml`, changefreq: 'daily', priority: '0.6' },

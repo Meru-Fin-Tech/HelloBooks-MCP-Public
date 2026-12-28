@@ -27,6 +27,7 @@ export const PUBLIC_API_PATHS = [
   ['/changelog.json', 'Changelog', 'Recent catalog updates.'],
   ['/.well-known/agent.json', 'Agent card', 'MCP capabilities and skills.'],
   ['/.well-known/mcp.json', 'MCP discovery', 'Transport and resource discovery.'],
+  ['/.well-known/mcp/server-card.json', 'MCP server card', 'Server identity, endpoint and supported protocol versions.'],
   ['/.well-known/ai-plugin.json', 'Plugin manifest', 'Public discovery manifest.'],
   ['/llms.txt', 'Agent guide', 'Text index for agents.'],
   ['/sitemap.xml', 'Sitemap', 'Indexable discovery pages and feeds.'],

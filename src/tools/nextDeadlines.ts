@@ -8,7 +8,7 @@
  *
  * Honesty over precision: a concrete `nextDue` is computed ONLY when it can be
  * placed unambiguously — a monthly filing with a `dueDay`, or any entry with
- * explicit `annualDates`. Quarterly/half-yearly entries that give only a
+ * explicit `annualDates`. Two-monthly/quarterly/half-yearly entries that give only a
  * day-of-month (no month) and per-event filings are returned with
  * `scheduleVaries: true` and `nextDue: null`, pointing the caller at `source`.
  * Dates rotate annually; every response repeats that disclaimer.
@@ -108,8 +108,10 @@ export function computeNextDue(d: Deadline, today: Date): string | null {
     }
   }
 
-  // Quarterly/half-yearly with only a dueDay (no month), or per-event: cannot
-  // be placed to a specific date from static data.
+  // Two-monthly/quarterly/half-yearly with only a dueDay (no month), or
+  // per-event: cannot be placed to a specific date from static data. NZ GST is
+  // the two-monthly case: whether periods end in odd or even months depends on
+  // the business's balance date.
   return null;
 }
 
