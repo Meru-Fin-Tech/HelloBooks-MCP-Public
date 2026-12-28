@@ -16,10 +16,15 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 import { createServer } from '../src/server.js';
-import { TOOL_CATALOG } from '../src/discovery.js';
+import { TOOL_CATALOG, DEPRECATED_TOOL_ALIASES } from '../src/discovery.js';
+import { CHANGELOG } from '../src/data/about.js';
 
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
+
+// Deprecated aliases are registered but intentionally kept out of the discovery
+// catalog; the canonical list lives in src/discovery.ts.
+const DEPRECATED_ALIASES = DEPRECATED_TOOL_ALIASES;
 
 test('every registered MCP tool is in TOOL_CATALOG and vice versa', async () => {
   const server = createServer();
@@ -31,7 +36,10 @@ test('every registered MCP tool is in TOOL_CATALOG and vice versa', async () => 
     const registered = new Set(tools.map((t) => t.name));
     const cataloged = new Set(TOOL_CATALOG.map((t) => t.name));
 
-    const registeredNotCataloged = [...registered].filter((n) => !cataloged.has(n)).sort();
+    // A registered tool must be catalogued UNLESS it is a known deprecated alias.
+    const registeredNotCataloged = [...registered]
+      .filter((n) => !cataloged.has(n) && !DEPRECATED_ALIASES.has(n))
+      .sort();
     const catalogedNotRegistered = [...cataloged].filter((n) => !registered.has(n)).sort();
 
     assert.deepEqual(
@@ -44,7 +52,43 @@ test('every registered MCP tool is in TOOL_CATALOG and vice versa', async () => 
       [],
       `tools in TOOL_CATALOG but not registered on the server (stale catalog entry): ${catalogedNotRegistered.join(', ')}`,
     );
-    assert.equal(registered.size, cataloged.size, 'tool counts must match exactly');
+
+    // Every declared alias must actually be registered (catch a stale allowlist)
+    // and must stay out of the public catalog.
+    for (const alias of DEPRECATED_ALIASES) {
+      assert.ok(registered.has(alias), `deprecated alias ${alias} is not registered`);
+      assert.ok(!cataloged.has(alias), `deprecated alias ${alias} must not be in TOOL_CATALOG`);
+    }
+
+    // Public (non-alias) registered tools must match the catalog exactly.
+    const registeredPublic = [...registered].filter((n) => !DEPRECATED_ALIASES.has(n));
+    assert.equal(registeredPublic.length, cataloged.size, 'public tool counts must match exactly');
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+test('how_munimji_helps alias returns the primary answer plus a deprecation notice', async () => {
+  const server = createServer();
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'alias-probe', version: '1.0.0' }, { capabilities: {} });
+  await Promise.all([server.connect(st), client.connect(ct)]);
+  try {
+    const args = { businessDescription: 'I run a retail shop', area: 'banking-cash', autonomy: 'approval' };
+    const call = async (name: string) =>
+      (await client.callTool({ name, arguments: args })).structuredContent as Record<string, unknown>;
+    const primary = await call('how_ai_assistant_helps');
+    const { deprecated, deprecationNote, ...answer } = await call('how_munimji_helps');
+    assert.deepEqual(answer, primary, 'alias answer must match the primary tool');
+    // docs/DEPRECATION_POLICY.md: flag + note in the response, plus a changelog entry.
+    assert.equal(deprecated, true);
+    assert.match(String(deprecationNote), /how_ai_assistant_helps/);
+    assert.equal(primary.deprecated, undefined, 'the current tool must not be flagged');
+    assert.ok(
+      CHANGELOG.some((e) => JSON.stringify(e).includes('how_munimji_helps')),
+      'the deprecation needs a changelog entry',
+    );
   } finally {
     await client.close();
     await server.close();
