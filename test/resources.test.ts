@@ -2,6 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { RESOURCES, readResource } from '../src/resources/index.js';
+import { generateCatalogJson } from '../src/discovery.js';
+import { publicFetch, publicSearch } from '../src/tools/publicSearch.js';
+
+process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
 test('RESOURCES exposes about + changelog + feature-catalog + capabilities + 4 comparisons + e-book', () => {
   const uris = RESOURCES.map((r) => r.uri).sort((a, b) => a.localeCompare(b));
@@ -91,4 +96,27 @@ test('readResource(ebook) returns markdown with download links, sourced figures 
 
 test('readResource rejects an unknown e-book id', () => {
   assert.throws(() => readResource('hellobooks://ebook/does-not-exist'), /Unknown resource URI/);
+});
+
+test('the discovery catalog lists exactly the resources the server serves', () => {
+  const { resources } = generateCatalogJson() as { resources: { uri: string }[] };
+  assert.deepEqual(resources.map((r) => r.uri).sort(), RESOURCES.map((r) => r.uri).sort());
+});
+
+test('search finds the e-book for the ways people ask, and only then', () => {
+  const top = (query: string) => publicSearch({ query }).results[0]?.id;
+  for (const query of ['free ebook', 'e-book', 'AI in fintech', 'fintech market size', 'book about AI in finance']) {
+    assert.equal(top(query), 'article:ebooks-ai-in-fintech', query);
+  }
+  assert.equal(top('free'), 'plan:free');
+  for (const query of ['close my books', 'books by company', 'AI bookkeeping', 'vs Zoho Books']) {
+    assert.notEqual(top(query), 'article:ebooks-ai-in-fintech', query);
+  }
+});
+
+test('fetch returns the e-book itself, not just its blurb', () => {
+  const { text } = publicFetch({ id: 'article:ebooks-ai-in-fintech' });
+  assert.match(text, /the-intelligent-ledger\.pdf/);
+  assert.match(text, /^17\. Case study: HelloBooks$/m);
+  assert.match(text, /Disclosure: /);
 });

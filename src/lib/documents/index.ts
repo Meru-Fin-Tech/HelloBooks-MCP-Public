@@ -24,6 +24,7 @@ import { COMPLIANCE_DEADLINES } from '../../data/complianceDeadlines.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../../data/paymentMethods.js';
 import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
+import { ebookByUrl, renderEbook } from '../../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
 
 /**
@@ -312,26 +313,32 @@ function paymentMethodDocuments(): PublicDocument[] {
 }
 
 function articleDocuments(): PublicDocument[] {
-  return ARTICLES.map((a) => ({
-    id: `article:${a.id}`,
-    title: a.title,
-    url: ownUrl(a.url, `${SITE_URL}/blog`),
-    text: lines(
-      a.title,
-      `${a.kind} · published ${a.publishedAt} · ${a.countryRelevance ?? 'global'}`,
-      '',
-      a.excerpt,
-      '',
-      `Tags: ${a.tags.join(', ')}`,
-      `Full article: ${a.url}`,
-    ),
-    metadata: {
-      source: 'article',
-      kind: a.kind,
-      publishedAt: a.publishedAt,
-      countryRelevance: a.countryRelevance ?? 'global',
-    },
-  }));
+  return ARTICLES.map((a) => {
+    // `search`/`fetch` clients cannot read MCP resources, so an e-book's
+    // figures, contents and download links have to travel in its document.
+    const ebook = ebookByUrl(a.url);
+    return {
+      id: `article:${a.id}`,
+      title: a.title,
+      url: ownUrl(a.url, `${SITE_URL}/blog`),
+      text: lines(
+        a.title,
+        `${a.kind} · published ${a.publishedAt} · ${a.countryRelevance ?? 'global'}`,
+        '',
+        a.excerpt,
+        '',
+        `Tags: ${a.tags.join(', ')}`,
+        `Full article: ${a.url}`,
+        ebook && `\n${renderEbook(ebook)}`,
+      ),
+      metadata: {
+        source: 'article',
+        kind: a.kind,
+        publishedAt: a.publishedAt,
+        countryRelevance: a.countryRelevance ?? 'global',
+      },
+    };
+  });
 }
 
 /**

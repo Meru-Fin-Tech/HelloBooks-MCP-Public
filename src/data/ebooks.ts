@@ -139,6 +139,19 @@ export function ebookById(id: string): Ebook | undefined {
   return EBOOKS.find((b) => b.id === id);
 }
 
+/** The e-book whose landing page is `url`, if any (articles link to books by URL). */
+export function ebookByUrl(url: string): Ebook | undefined {
+  return EBOOKS.find((b) => b.landingUrl === url);
+}
+
+export function ebookUri(b: Ebook): string {
+  return `hellobooks://ebook/${b.id}`;
+}
+
+export function ebookResourceName(b: Ebook): string {
+  return `E-book: ${b.title}: ${b.subtitle}`;
+}
+
 export function renderEbook(b: Ebook): string {
   let n = 0;
   const parts = b.parts

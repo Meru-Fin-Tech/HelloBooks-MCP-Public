@@ -12,7 +12,7 @@ import {
   MUNIMJI_CAPABILITIES,
   CAPABILITY_KB_META,
 } from '../data/capabilities.js';
-import { EBOOKS, ebookById, renderEbook } from '../data/ebooks.js';
+import { EBOOKS, ebookById, ebookResourceName, ebookUri, renderEbook } from '../data/ebooks.js';
 
 export interface ResourceDescriptor {
   uri: string;
@@ -22,8 +22,8 @@ export interface ResourceDescriptor {
 }
 
 const EBOOK_RESOURCES: ResourceDescriptor[] = EBOOKS.map((b) => ({
-  uri: `hellobooks://ebook/${b.id}`,
-  name: `E-book: ${b.title}: ${b.subtitle}`,
+  uri: ebookUri(b),
+  name: ebookResourceName(b),
   description: `Free HelloBooks e-book by ${b.author} (${b.pages} pages): summary, sourced headline figures, chapter list, and free PDF/EPUB download links.`,
   mimeType: 'text/markdown',
 }));
