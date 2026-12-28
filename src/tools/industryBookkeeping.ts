@@ -4,7 +4,9 @@ import {
   INDUSTRY_BOOKKEEPING_META,
   type IndustryBookkeeping,
 } from '../data/industryBookkeeping.js';
+import { COMPLIANCE_DEADLINES } from '../data/complianceDeadlines.js';
 import type { CountryCode } from '../data/plans.js';
+import { CONFIDENT_SCORE, industriesNamed, matchIndustries } from '../lib/industryMatch.js';
 
 /**
  * `industry_bookkeeping_faq` — "how do I keep the books for a <industry>?"
@@ -46,7 +48,7 @@ export const industryBookkeepingSchema = {
   country: z
     .enum(['IN', 'US', 'CA', 'GB', 'AU', 'AE', 'SG', 'NZ'])
     .optional()
-    .describe('Optional country, to tailor the tax/compliance pointer.'),
+    .describe('Optional country. Adds a statutory-deadlines pointer and says whether the industry template is offered there.'),
   section: z
     .enum(SECTION_KEYS)
     .optional()
@@ -93,34 +95,6 @@ export function availableInCountry(b: IndustryBookkeeping, country: CountryCode)
   return b.countries.includes(COUNTRY_TOKEN[country]);
 }
 
-function tokenize(s: string): string[] {
-  return s
-    .toLowerCase()
-    .split(/[^a-z0-9%]+/)
-    .filter((t) => t.length >= 2);
-}
-
-/** Weighted substring score of one industry against the search terms. */
-function scoreIndustry(b: IndustryBookkeeping, terms: string[]): number {
-  if (terms.length === 0) return 0;
-  const name = b.name.toLowerCase();
-  const sector = b.sector.toLowerCase();
-  const accounts = b.specializedAccounts.join(' ').toLowerCase();
-  const kpis = b.kpis.join(' ').toLowerCase();
-  const sectionText = Object.values(b.sections).join(' ').toLowerCase();
-  const idText = b.id.toLowerCase();
-  let score = 0;
-  for (const t of terms) {
-    if (name.includes(t)) score += 6;
-    if (idText.includes(t)) score += 5;
-    if (sector.includes(t)) score += 3;
-    if (accounts.includes(t)) score += 2;
-    if (kpis.includes(t)) score += 2;
-    if (sectionText.includes(t)) score += 1;
-  }
-  return score;
-}
-
 /** Dice bigram similarity — for "did you mean" suggestions on a no-match. */
 function bigrams(s: string): Set<string> {
   const clean = s.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
@@ -141,7 +115,7 @@ function closestNames(needle: string, limit = 5): IndustrySummary[] {
   const scored = INDUSTRY_BOOKKEEPING.map((b, i) => ({
     b,
     i,
-    sim: Math.max(diceSimilarity(needle, b.name), diceSimilarity(needle, b.sector)),
+    sim: Math.max(diceSimilarity(needle, b.id), diceSimilarity(needle, b.name), diceSimilarity(needle, b.sector)),
   }))
     .filter((x) => x.sim > 0)
     .sort((x, y) => (y.sim - x.sim) || (x.i - y.i))
@@ -158,7 +132,11 @@ function pickSection(
 }
 
 /** Build the per-industry payload, honouring an optional single-section filter. */
-function renderIndustry(b: IndustryBookkeeping, section: SectionKey | undefined) {
+function renderIndustry(
+  b: IndustryBookkeeping,
+  section: SectionKey | undefined,
+  country: CountryCode | undefined,
+) {
   return {
     id: b.id,
     name: b.name,
@@ -167,11 +145,11 @@ function renderIndustry(b: IndustryBookkeeping, section: SectionKey | undefined)
     inventoryMode: b.inventoryMode,
     revRecognition: b.revRecognition,
     countries: b.countries,
+    ...(country ? { offeredInCountry: availableInCountry(b, country) } : {}),
     specializedAccounts: b.specializedAccounts,
     mandatoryAccounts: b.mandatoryAccounts,
     kpis: b.kpis,
     shortAnswer: b.shortAnswer,
-    guideUrl: `https://hellobooks.ai/guides/${b.slug}`,
     sections: pickSection(b, section),
   };
 }
@@ -179,6 +157,12 @@ function renderIndustry(b: IndustryBookkeeping, section: SectionKey | undefined)
 const RELATED_TOOLS = ['compliance_deadlines', 'how_munimji_helps', 'list_plans'] as const;
 
 function countryPointer(country: CountryCode): string {
+  if (!COMPLIANCE_DEADLINES.some((d) => d.country === country)) {
+    return (
+      `Statutory due dates for ${country} are not in the compliance_deadlines catalog yet; ` +
+      'confirm them with the local tax authority.'
+    );
+  }
   return (
     `For ${country} statutory due dates behind the Tax & compliance note, call ` +
     `compliance_deadlines or next_deadlines with country="${country}".`
@@ -206,20 +190,28 @@ export function industryBookkeeping(args: IndustryBookkeepingArgs) {
       return {
         count: 1,
         matchedBy: 'id' as const,
-        industry: renderIndustry(exact, section),
+        industry: renderIndustry(exact, section, country),
         alternatives: [],
         ...base,
       };
     }
   }
 
-  // 2. Substring / free-text ranking over industry + query.
+  // 2. Name-substring hits on `industry`, then free-text ranking over both.
   const needle = [industry, query].filter(Boolean).join(' ').trim();
-  const terms = tokenize(needle);
-  if (terms.length > 0) {
-    const ranked = INDUSTRY_BOOKKEEPING.map((b, i) => ({ b, i, score: scoreIndustry(b, terms) }))
-      .filter((x) => x.score > 0)
-      .sort((x, y) => (y.score - x.score) || (x.i - y.i));
+  if (needle) {
+    // A mistyped id ("RET.JEWELL") must not fall through to whatever shares its
+    // sector prefix; it gets "did you mean" suggestions instead.
+    const mistypedId = !query && /^[a-z]+\.[a-z0-9_]+$/i.test(needle);
+    const scored = mistypedId ? [] : matchIndustries(needle);
+    const matches = scored.filter((m) => m.score >= CONFIDENT_SCORE).map((m) => m.industry);
+    const weakMatches = scored.filter((m) => m.score < CONFIDENT_SCORE).map((m) => m.industry);
+    const named = new Set(industry ? industriesNamed(industry) : []);
+    // Let `query` order the named industries when both arguments are given.
+    const namedFirst = query
+      ? [...matches.filter((b) => named.has(b)), ...named]
+      : [...named];
+    const ranked = [...new Set([...namedFirst, ...matches])];
 
     if (ranked.length > 0) {
       const [top, ...rest] = ranked;
@@ -227,18 +219,19 @@ export function industryBookkeeping(args: IndustryBookkeepingArgs) {
         count: 1,
         matchedBy: 'search' as const,
         query: needle,
-        industry: renderIndustry(top.b, section),
-        alternatives: rest.slice(0, 5).map((x) => summarize(x.b)),
+        industry: renderIndustry(top, section, country),
+        alternatives: rest.slice(0, 5).map(summarize),
         ...base,
       };
     }
 
-    // 3. No match → closest names.
+    // 3. No confident match → weak hits if any, else the closest names.
     return {
       count: 0,
       matchedBy: 'none' as const,
       query: needle,
-      suggestions: closestNames(needle),
+      suggestions:
+        weakMatches.length > 0 ? weakMatches.slice(0, 5).map(summarize) : closestNames(needle),
       hint: 'No industry matched. Call list_industries to browse the full catalog, or retry with a broader term.',
       ...base,
     };
@@ -249,7 +242,7 @@ export function industryBookkeeping(args: IndustryBookkeepingArgs) {
     count: 0,
     matchedBy: 'none' as const,
     suggestions: [],
-    hint: 'Provide `industry` (an id like "RET.JEWEL" or a name substring) or a free-text `query`. Call list_industries to browse all 103 supported industries.',
+    hint: `Provide \`industry\` (an id like "RET.JEWEL" or a name substring) or a free-text \`query\`. Call list_industries to browse all ${INDUSTRY_BOOKKEEPING_META.count} supported industries.`,
     ...base,
   };
 }

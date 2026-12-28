@@ -293,10 +293,9 @@ function industryDocuments(): PublicDocument[] {
   return INDUSTRY_BOOKKEEPING.map((b) => ({
     id: `industry:${b.id}`,
     title: `${b.name} — bookkeeping guide`,
-    // Lines up with the docs-site guide slug so the MCP answer and the published
-    // guide cite the same page. (The guide pages are a parked deliverable; this
-    // URL resolves once that docs PR ships — the data is DRAFT / pre-SME.)
-    url: `${SITE_URL}/guides/${b.slug}`,
+    // The per-industry guide pages are not published yet (/guides/<slug> is a
+    // 404), so cite the features page. Switch to the guide once it is live.
+    url: FEATURES_URL,
     text: lines(
       `${b.name} — bookkeeping guide (${b.sector})`,
       b.shortAnswer,

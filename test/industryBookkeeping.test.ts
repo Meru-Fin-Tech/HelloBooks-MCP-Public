@@ -12,6 +12,8 @@ import {
   availableInCountry,
   SECTION_KEYS,
 } from '../src/tools/industryBookkeeping.js';
+import { featureSearch } from '../src/tools/featureSearch.js';
+import { buildDocumentIndex } from '../src/lib/documents/index.js';
 import { listIndustries } from '../src/tools/listIndustries.js';
 import {
   INDUSTRY_BOOKKEEPING,
@@ -138,4 +140,82 @@ test('every list_industries row carries id, name, sector, countries', () => {
     assert.ok(i.id && i.name && i.sector);
     assert.ok(i.countries === 'ALL' || Array.isArray(i.countries));
   }
+});
+
+test('everyday descriptions resolve to the right industry', () => {
+  const cases: [string, string][] = [
+    ['I own a restaurant in Mumbai', 'FB.REST'],
+    ['I run a cloud kitchen on Swiggy', 'FB.CLOUD'],
+    ['how do I keep the books for a bakery', 'FB.BAKE'],
+    ['I am a dentist', 'HC.DENT'],
+    ['I am a freelance photographer', 'MED.PHOTO'],
+    ['I am a farmer', 'AGRI.CROP'],
+    ['hotel owner in Goa', 'HOSP.HOTEL'],
+    ['I sell on Amazon and Shopify', 'RET.ECOM'],
+    ['I run a coaching institute for students', 'EDU.COACH'],
+    ['jewelry shop', 'RET.JEWEL'],
+  ];
+  for (const [query, id] of cases) {
+    const r = industryBookkeeping({ query });
+    assert.ok('industry' in r && r.industry, `no match for "${query}"`);
+    assert.equal(r.industry.id, id, query);
+  }
+});
+
+test('trades outside the catalog get suggestions, not a wrong answer', () => {
+  for (const query of ['underwater basket weaving', 'I run a car repair garage', 'my small business']) {
+    const r = industryBookkeeping({ query });
+    assert.equal(r.count, 0, query);
+    assert.ok(!('industry' in r), query);
+  }
+});
+
+test('short names match at a word start, not inside other words', () => {
+  const r = industryBookkeeping({ industry: 'it' });
+  assert.ok('industry' in r && r.industry);
+  assert.equal(r.industry.id, 'TECH.ITES');
+});
+
+test('a mistyped id suggests the intended industry', () => {
+  const r = industryBookkeeping({ industry: 'RET.JEWELL' });
+  assert.equal(r.count, 0);
+  assert.ok('suggestions' in r && r.suggestions);
+  assert.equal(r.suggestions[0].id, 'RET.JEWEL');
+});
+
+test('country says whether the template is offered there', () => {
+  const us = industryBookkeeping({ industry: 'RET.JEWEL', country: 'US' });
+  assert.ok('industry' in us && us.industry);
+  assert.equal(us.industry.offeredInCountry, false);
+  const ae = industryBookkeeping({ industry: 'RET.JEWEL', country: 'AE' });
+  assert.ok('industry' in ae && ae.industry);
+  assert.equal(ae.industry.offeredInCountry, true);
+});
+
+test('country pointer never sends the caller to an empty deadlines list', () => {
+  const r = industryBookkeeping({ industry: 'RET.GEN', country: 'SG' });
+  assert.ok('countryPointer' in r && r.countryPointer);
+  assert.match(r.countryPointer, /not in the compliance_deadlines catalog/);
+});
+
+test('product questions in unified search are not answered with industry guides', () => {
+  for (const query of [
+    'can I connect Shopify to HelloBooks',
+    'what is the price of the starter plan',
+    'multi currency invoicing',
+    'how do I run payroll',
+    'tax deadlines in Australia',
+    'free accounting app',
+  ]) {
+    const { results } = featureSearch({ query, limit: 10 });
+    assert.deepEqual(results.filter((h) => h.source === 'industry').map((h) => h.id), [], query);
+  }
+  const trade = featureSearch({ query: 'restaurant', limit: 5 });
+  assert.ok(trade.results.some((h) => h.source === 'industry' && h.id === 'FB.REST'));
+});
+
+test('industry documents never cite the unpublished guide pages', () => {
+  const docs = [...buildDocumentIndex().values()].filter((d) => d.id.startsWith('industry:'));
+  assert.equal(docs.length, INDUSTRY_BOOKKEEPING.length);
+  for (const d of docs) assert.ok(!d.url.includes('/guides/'), d.id);
 });

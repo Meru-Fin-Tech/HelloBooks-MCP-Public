@@ -8,7 +8,7 @@ import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../data/paymentMethods.js
 import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
-import { INDUSTRY_BOOKKEEPING } from '../data/industryBookkeeping.js';
+import { matchIndustries } from '../lib/industryMatch.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -276,24 +276,20 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
-function searchIndustries(terms: string[]): FeatureSearchHit[] {
-  const hits: FeatureSearchHit[] = [];
-  for (const b of INDUSTRY_BOOKKEEPING) {
-    const nameBlob = `${b.name} ${b.id} ${b.id.replaceAll('.', ' ')} ${b.sector}`;
-    const bodyBlob = `${b.specializedAccounts.join(' ')} ${b.kpis.join(' ')} ${b.shortAnswer}`;
-    const s = score(nameBlob, terms) * 2 + score(bodyBlob, terms);
-    if (s <= 0) continue;
-    hits.push({
-      source: 'industry',
-      id: b.id,
-      label: `${b.name} — bookkeeping guide`,
-      description: b.shortAnswer,
-      context: b.sector,
-      url: `https://hellobooks.ai/guides/${b.slug}`,
-      score: s,
-    });
-  }
-  return hits;
+function searchIndustries(query: string): FeatureSearchHit[] {
+  // Whole-word matching on the industry name only. The substring `score()` used
+  // by the other sources would let 103 guides match words like "is" and "to"
+  // and outrank the plan, integration or deadline the caller asked about.
+  return matchIndustries(query, { nameOnly: true }).map(({ industry: b, score: s }) => ({
+    source: 'industry',
+    id: b.id,
+    label: `${b.name} — bookkeeping guide`,
+    description: b.shortAnswer,
+    context: b.sector,
+    // No per-industry page is live yet; see industryDocuments().
+    url: 'https://hellobooks.ai/features',
+    score: s,
+  }));
 }
 
 export function featureSearch(args: FeatureSearchArgs) {
@@ -309,7 +305,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
-    ...searchIndustries(terms),
+    ...searchIndustries(args.query),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {
