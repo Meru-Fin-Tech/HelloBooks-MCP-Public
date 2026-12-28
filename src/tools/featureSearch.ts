@@ -94,6 +94,12 @@ function score(haystack: string, terms: string[]): number {
   return s;
 }
 
+/** Terms that start a word in `name`, so "is" does not match inside "HisabKitab". */
+function termsStartingWordsIn(name: string, terms: string[]): string[] {
+  const words = name.toLowerCase().split(/[^a-z0-9]+/);
+  return terms.filter((t) => words.some((w) => w.startsWith(t.toLowerCase())));
+}
+
 function filterTerms(terms: string[], stop: Set<string>): string[] {
   return terms.filter((t) => !stop.has(t.toLowerCase()));
 }
@@ -198,7 +204,8 @@ function searchCompetitors(terms: string[]): FeatureSearchHit[] {
   const competitorTerms = filterTerms(terms, COMPETITOR_STOP_TERMS);
   const hits: FeatureSearchHit[] = [];
   for (const c of COMPETITORS) {
-    const nameScore = score(`${c.name} ${c.id} ${c.id.replaceAll('-', ' ')}`, competitorTerms);
+    const nameBlob = `${c.name} ${c.id} ${c.id.replaceAll('-', ' ')}`;
+    const nameScore = score(nameBlob, termsStartingWordsIn(nameBlob, competitorTerms));
     const bodyScore = score(`${c.positioningSummary} ${c.segment}`, competitorTerms);
     const s = nameScore * 3 + bodyScore;
     if (s <= 0) continue;
