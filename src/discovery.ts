@@ -300,6 +300,14 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}`,
   },
   {
+    name: 'list_channels',
+    title: 'List YouTube channels',
+    summary:
+      'All 6 official HelloBooks YouTube channels — the main @hellobooksai channel plus country-specific channels for the USA, India, UK, Australia and UAE — with how many videos are indexed from each.',
+    category: 'content',
+    marketingUrl: `${MARKETING_BASE_URL}`,
+  },
+  {
     name: 'list_services',
     title: 'List done-for-you services',
     summary:
