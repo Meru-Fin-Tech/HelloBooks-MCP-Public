@@ -100,3 +100,12 @@ test('a query naming a country gets no other country\'s deadlines', () => {
   assert.ok(deadlines('VAT return').includes('GB'));
   assert.ok(deadlines('tell us about the VAT return').includes('GB'));
 });
+
+test('a named country keeps its own deadlines and drops the rest', () => {
+  const deadlines = (query: string) =>
+    featureSearch({ query, limit: 20 }).results.filter((h) => h.source === 'deadline').map((h) => h.id);
+  const nz = deadlines('NZ GST return');
+  assert.ok(nz.length > 0 && nz.every((id) => id.startsWith('NZ:')), nz.join());
+  // "CA" here is a chartered accountant, not Canada.
+  assert.ok(deadlines('GSTR-3B for my CA').includes('IN:gstr-3b'));
+});
