@@ -59,7 +59,7 @@ curl -s -X POST https://agents.hellobooks.ai/mcp -H 'Content-Type: application/j
 
 ## Discovery surface (for crawlers / grounding)
 
-- `/.well-known/agent.json` (A2A), `/.well-known/mcp.json`, `/.well-known/security.txt`
+- `/.well-known/agent.json` (A2A), `/.well-known/mcp.json`, `/.well-known/mcp/server-card.json`, `/.well-known/security.txt`
 - `/llms.txt`, `/llms-full.txt`, `/catalog.json`, `/openapi.json`, `/sitemap.xml`, `/feed.xml`
 
 See also `examples/mcp-client-configs.md` for Cursor / VS Code / Windsurf / Cline / Zed.
