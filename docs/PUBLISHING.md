@@ -5,24 +5,28 @@ This server is listed on the **official MCP registry**
 (Glama, mcp.so, PulseMCP, mcpservers.org) mirror that registry, so keeping the
 official entry fresh is what keeps the ecosystem fresh.
 
-> **Current state:** the live endpoint is **v1.10.0**, but the official registry
+> **State on 2026-12-28:** the live endpoint is **v1.10.0**, but the official registry
 > entry is stale at **v0.7.0** (under an orphaned namespace — see below).
-> Re-publishing fixes both and cascades to the third-party directories.
+> Publishing adds a current entry under our own namespace; the old one stays
+> listed until it is deprecated.
 
 ## Fastest refresh right now (one-time, manual)
 
-From a machine logged in to GitHub as a `Meru-Fin-Tech` org member:
+`Meru-Fin-Tech` is a personal GitHub account, not an organization, so this has to
+be done by someone who can sign in to GitHub **as `Meru-Fin-Tech`**. Collaborators
+on the repo only get their own `io.github.<login>/*` namespace and are refused;
+they can use the workflow below instead.
 
 ```bash
 # macOS/Linux
 brew install mcp-publisher            # or download from the registry releases
-mcp-publisher login github            # browser OAuth, one time
+mcp-publisher login github            # approve in the browser as Meru-Fin-Tech
 mcp-publisher validate server.json
 mcp-publisher publish server.json
 ```
 
-The registry checks that the authenticated identity owns the
-`io.github.meru-fin-tech/*` namespace in `server.json`, then the entry goes
+The registry checks that the signed-in account owns the
+`io.github.Meru-Fin-Tech/*` namespace in `server.json` (case-sensitive), then the entry goes
 live immediately at v1.10.0.
 
 ## Durable path (keyless CI — recommended)
@@ -43,27 +47,34 @@ git commit -m "ci: activate MCP registry publish workflow" && git push
 Once active:
 
 - **Trigger:** a published GitHub Release, or **Actions → Run workflow**.
-- **Auth:** the workflow's OIDC identity proves `Meru-Fin-Tech` org membership,
-  which owns the namespace. `id-token: write`, nothing stored.
-- **Behaviour:** installs pinned `mcp-publisher`, validates, logs in via OIDC,
-  `publish --skip-existing` (re-running a version is a no-op, not a failure).
+- **Auth:** the OIDC token names the repository owner, `Meru-Fin-Tech`, which owns
+  the namespace. `id-token: write`, nothing stored. Anyone who can run workflows
+  in this repo can publish; they do not need the `Meru-Fin-Tech` login.
+- **Behaviour:** installs a pinned, checksum-verified `mcp-publisher`, validates,
+  logs in via OIDC, `publish --skip-existing`. Re-running an identical version is
+  a no-op; changing `server.json` without a new version fails.
 
-For a routine release: bump `version` in **both** `server.json` and
-`package.json`, merge to `main`, cut a GitHub Release `vX.Y.Z` — it publishes
+For a routine release: bump `version` in `server.json` and `package.json` and
+`SERVER_VERSION` in `src/server.ts` (`test/version.test.ts` fails if they differ),
+merge to `main`, deploy, then cut a GitHub Release `vX.Y.Z` — it publishes
 automatically.
 
 ## Namespace note (one-time cleanup)
 
-The canonical entry is `io.github.meru-fin-tech/hellobooks-public`. An older
+The canonical entry is `io.github.Meru-Fin-Tech/hellobooks-public`. An older
 entry, `io.github.HelloBooksAIAgents/hellobooks-mcp` (v0.7.0), was published
-under a different GitHub identity and is now orphaned. It can only be
-deprecated by whoever controls the `HelloBooksAIAgents` GitHub account:
+under a different GitHub account. Both entries can point at the same `/mcp` URL,
+so it does not block publishing. After the new entry is live, deprecate the old
+one while signed in as `HelloBooksAIAgents`:
 
 ```bash
 mcp-publisher status --status deprecated \
-  --message "Superseded by io.github.meru-fin-tech/hellobooks-public" \
+  --message "Superseded by io.github.Meru-Fin-Tech/hellobooks-public" \
   io.github.HelloBooksAIAgents/hellobooks-mcp 0.7.0
 ```
+
+If nobody can sign in to that account, ask the registry maintainers in an
+[issue](https://github.com/modelcontextprotocol/registry/issues).
 
 ## Third-party directories
 
