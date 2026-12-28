@@ -64,7 +64,7 @@ The exposed surface area:
 - **Positioning + comparison**: \`list_competitors\`, \`compare_books_to_hellobooks\`, \`estimate_migration_effort\`.
 - **Content discovery**: \`list_articles\`, \`list_videos\`.
 - **Services**: \`list_services\` (done-for-you bookkeeping, tax, UK compliance, UAE VAT/corporate tax, CPA staffing).
-- **Munimji AI capabilities**: \`how_munimji_helps\`.
+- **AI assistant capabilities**: \`how_ai_assistant_helps\`.
 - **Analyzers** (paste a trial balance / P&L / journal export and get findings): \`analyze_trial_balance\`, \`analyze_balance_sheet\`, \`analyze_profit_loss\`, \`analyze_journal_variance\`, \`analyze_qbo_journal_cleanup\`, \`analyze_qbo_journal_anomalies\`, \`analyze_xero_journal_cleanup\`, \`analyze_xero_journal_anomalies\`.
 - **Resources**: \`hellobooks://about\`, \`hellobooks://changelog\`, \`hellobooks://feature-catalog\`, \`hellobooks://capabilities\`, \`hellobooks://comparison/{competitor-id}\`, \`hellobooks://ebook/{ebook-id}\`.
 - **Catalog JSON feeds** at \`https://agents.hellobooks.ai/catalog/<slug>.json\` for plans, features, integrations, competitors, compliance-deadlines, countries, tax-rates, capabilities, payment-methods, articles, videos, free-tier-thresholds, partner-program, and practice-management — for agents that prefer plain HTTP.
@@ -95,6 +95,8 @@ export interface ChangelogEntry {
  * once the marketing backend ships that endpoint.
  */
 export const CHANGELOG: ChangelogEntry[] = [
+  { date: '2026-12-28', title: 'how_munimji_helps renamed to how_ai_assistant_helps', category: 'improvement',
+    description: 'The in-app AI is now called simply the AI assistant, so how_munimji_helps is deprecated in favour of how_ai_assistant_helps (same arguments, same answer). The old name still works and now returns deprecated: true with a deprecationNote. It will keep working for at least one minor release and 90 days, and will only be removed in a major version.' },
   { date: '2026-12-21', title: 'Canada: the 16 default tax codes HelloBooks seeds are now in the public tax catalog', category: 'compliance',
     description: 'TAX CATALOG: list_tax_rates now returns defaultTaxCodes — the rate cards HelloBooks seeds into a new entity\u2019s tax master, mirrored from the product\u2019s country-aware tax seed — alongside the statutory slabs, and lookup_tax_rate returns hellobooksTaxCodes, the default codes that implement the matched rate. Canada is the first country published: GST-FED (5%), GST-ZERO, GST-EXEMPT, HST-ON (13%), HST-NS (14%), HST-NB / HST-PE / HST-NL (15%), PST-BC (7%), PST-SK (6%), RST-MB (7%), QST-QC (9.975%) and the combined GST-PST-BC (12%), GST-PST-SK (11%), GST-RST-MB (12%) and GST-QST-QC (14.975%). Each component names the statutory row it implements and whether it posts as recoverable input tax (GST/HST/QST) or as a cost (BC/SK PST, MB RST). STATUTORY ROWS: Canada gains CA-zero-0 (zero-rated: basic groceries, prescription drugs, medical devices, exports) and CA-exempt-0 (exempt: long-term residential rent, most health and dental services, child care, most financial services). LOOKUP: for Canada, lookup_tax_rate now returns a provincial rate only when the province is named and 0% only for a listed category; before, "consulting services" returned Saskatchewan PST. The tax-rates catalog feed and the Canada country entry carry the same list.' },
   { date: '2026-12-14', title: 'Free e-book: The Intelligent Ledger — How AI Is Rewiring Fintech', category: 'feature',

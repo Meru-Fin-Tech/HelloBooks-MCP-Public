@@ -38,7 +38,7 @@ test('tools/list is non-empty and includes known tools', async () => {
   // Guards against the annotation assertions passing vacuously on an empty list.
   assert.ok(tools.length >= 29, `expected at least 29 tools, got ${tools.length}`);
   const names = tools.map((t) => t.name);
-  for (const expected of ['list_plans', 'list_credit_packs', 'how_munimji_helps']) {
+  for (const expected of ['list_plans', 'list_credit_packs', 'how_ai_assistant_helps']) {
     assert.ok(names.includes(expected), `missing tool ${expected}`);
   }
 });
