@@ -94,19 +94,18 @@ test('the voice pack states the yearly offer, and never on a tier without one', 
   assert.equal(pro?.annual, 4199);
   assert.equal(pro?.listAnnual, 5999);
   assert.match(pro?.yearlyOfferSpoken ?? '', /30 percent off/);
-  // India's offer has a published end date, so the pack may say so.
-  assert.match(pro?.yearlyOfferSpoken ?? '', /31 December 2026/);
-
   // Starter has no standing offer anywhere, and India's Scale is excluded too.
   assert.equal(inPack.plans.find((p) => p.plan === 'starter')?.yearlyOfferSpoken, undefined);
   assert.equal(inPack.plans.find((p) => p.plan === 'scale')?.yearlyOfferSpoken, undefined);
-  // Outside India, Scale is in the offer and has no end date to quote.
+  // Outside India, Scale is in the offer, at each market's own rate.
   const usScale = buildVoicePack('US').plans.find((p) => p.plan === 'scale');
-  assert.match(usScale?.yearlyOfferSpoken ?? '', /30 percent off/);
-  assert.doesNotMatch(usScale?.yearlyOfferSpoken ?? '', /runs to/);
+  assert.match(usScale?.yearlyOfferSpoken ?? '', /50 percent off/);
+  const gbScale = buildVoicePack('GB').plans.find((p) => p.plan === 'scale');
+  assert.match(gbScale?.yearlyOfferSpoken ?? '', /30 percent off/);
+  assert.doesNotMatch(gbScale?.yearlyOfferSpoken ?? '', /runs to/);
 
   // The included-company counts and the extra-company price reach the agent.
-  assert.match(inPack.text, /Companies included: Starter 1, Pro 4, Business 4, Scale unlimited/);
+  assert.match(inPack.text, /Companies included: Starter 1, Pro 1, Business 1, Scale unlimited/);
   assert.match(inPack.text, /Each extra company is ₹1,499 a year/);
 });
 

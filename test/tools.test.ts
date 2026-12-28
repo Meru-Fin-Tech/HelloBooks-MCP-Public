@@ -6,6 +6,8 @@ import {
   FREE_DOCUMENT_LIMITS,
   FREE_TRANSACTION_LIMIT,
   freeDocumentLimitsSum,
+  annualOfferEnds,
+  offerPctOf,
 } from '../src/data/plans.js';
 import { listCreditPacks } from '../src/tools/listCreditPacks.js';
 import { listVideos } from '../src/tools/listVideos.js';
@@ -97,7 +99,7 @@ test('list_plans Starter and Scale carry the US five-rung ladder prices', () => 
   assert.equal(starter.annualTransactionLimit, undefined);
   assert.ok(starter.features.some((feature) => /^unlimited transactions$/i.test(feature)));
   assert.equal(starter.prices[0].monthly, 14.99);
-  assert.equal(starter.prices[0].annual, 149);
+  assert.equal(starter.prices[0].annual, 99);
   // Starter is OUT of the standing yearly offer everywhere (it is earned by
   // adding a second company), so no Starter row may carry a "was" yearly price.
   for (const p of starter.prices) {
@@ -109,17 +111,14 @@ test('list_plans Starter and Scale carry the US five-rung ladder prices', () => 
   assert.equal(scale.monthlyAiCredits, 150_000);
   const usPrice = scale.prices.find((p) => p.country === 'US');
   assert.equal(usPrice?.monthly, 199);
-  assert.equal(usPrice?.annual, 1393);     // 30% off the $1,990 yearly list
+  assert.equal(usPrice?.annual, 999);      // 50% off the $1,990 yearly list
   assert.equal(usPrice?.anchorAnnual, 1990);
   const inPrice = scale.prices.find((p) => p.country === 'IN');
-  assert.equal(inPrice?.monthly, 3339);
-  // Raised from 19,999 on 2026-12-10: India's Scale year is now about twelve
-  // monthly payments, which is the point — the owner says the ~50% saving the
-  // old price advertised does not exist on this rung.
-  assert.equal(inPrice?.annual, 39999);
+  assert.equal(inPrice?.monthly, 4169);
+  // India's Scale year is about twelve monthly payments: no saving to advertise.
+  assert.equal(inPrice?.annual, 49999);
   // India's Scale is the one market excluded from the yearly offer on Scale,
-  // so there is nothing to strike through. See
-  // SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.
+  // so there is nothing to strike through.
   assert.equal(inPrice?.anchorAnnual, 0);
   // The whole reason for the reprice: no offer here means the year must not
   // come out cheaper than paying monthly, or the page would advertise a
@@ -172,7 +171,7 @@ test('list_plans prices every one of the 8 markets in the currency it is billed 
 
   const inScale = listPlans({ country: 'IN', plan: 'scale' });
   assert.equal(inScale.plans[0].prices.length, 1);
-  assert.equal(inScale.plans[0].prices[0].monthly, 3339);
+  assert.equal(inScale.plans[0].prices[0].monthly, 4169);
 
   // Invoicing is India's alone — asking for it anywhere else must return no
   // price rather than a rupee figure relabelled, or a dollar one invented.
@@ -189,26 +188,24 @@ test('list_plans Pro + Business mirror Web-Fire pricingConfig.ts in all 8 region
   // against a real $39.99 (half) until 2026-09-23.
   //
   // `annual` is the DISCOUNTED yearly charge and `listAnnual` the yearly list
-  // price it came off (30% yearly offer, every market, since 2026-12-08).
+  // price it came off (50% in the US, 30% elsewhere).
   // Verified against the live feed, hellobooks.ai/api/feed/pricing.json.
   const expected: Record<string, {
     currency: string;
     pro: number; proAnnual: number; proList: number;
     business: number; businessAnnual: number; businessList: number;
   }> = {
-    US: { currency: 'USD', pro: 39.99, proAnnual: 279, proList: 399, business: 79.99, businessAnnual: 559, businessList: 799 },
+    US: { currency: 'USD', pro: 39.99, proAnnual: 199, proList: 399, business: 79.99, businessAnnual: 399, businessList: 799 },
     // v15 (2026-12-07): India repriced from the 6 Dec 2026 workbook.
     IN: { currency: 'INR', pro: 999, proAnnual: 4199, proList: 5999, business: 1669, businessAnnual: 6999, businessList: 9999 },
     // v14 (2026-11-27 -> 2026-12-03): CA/AU/AE bill in their own currency;
     // v16 (2026-12-09): GB/SG/NZ followed, so all 8 are local now.
-    CA: { currency: 'CAD', pro: 30, proAnnual: 210, proList: 300, business: 45, businessAnnual: 315, businessList: 450 },
-    GB: { currency: 'GBP', pro: 20, proAnnual: 140, proList: 200, business: 25, businessAnnual: 175, businessList: 250 },
-    AU: { currency: 'AUD', pro: 30, proAnnual: 210, proList: 300, business: 50, businessAnnual: 350, businessList: 500 },
-    // The UAE's yearly list is capped rather than 10x monthly, so its
-    // discounted figures are not round.
-    AE: { currency: 'AED', pro: 75, proAnnual: 451, proList: 645, business: 95, businessAnnual: 602, businessList: 860 },
-    SG: { currency: 'SGD', pro: 30, proAnnual: 210, proList: 300, business: 50, businessAnnual: 350, businessList: 500 },
-    NZ: { currency: 'NZD', pro: 30, proAnnual: 210, proList: 300, business: 45, businessAnnual: 315, businessList: 450 },
+    CA: { currency: 'CAD', pro: 30, proAnnual: 150, proList: 214, business: 45, businessAnnual: 225, businessList: 321 },
+    GB: { currency: 'GBP', pro: 20, proAnnual: 100, proList: 143, business: 25, businessAnnual: 125, businessList: 179 },
+    AU: { currency: 'AUD', pro: 30, proAnnual: 150, proList: 214, business: 50, businessAnnual: 250, businessList: 357 },
+    AE: { currency: 'AED', pro: 75, proAnnual: 375, proList: 536, business: 95, businessAnnual: 475, businessList: 679 },
+    SG: { currency: 'SGD', pro: 30, proAnnual: 150, proList: 214, business: 50, businessAnnual: 250, businessList: 357 },
+    NZ: { currency: 'NZD', pro: 30, proAnnual: 150, proList: 214, business: 45, businessAnnual: 225, businessList: 321 },
   };
   for (const plan of ['pro', 'business'] as const) {
     const r = listPlans({ plan });
@@ -235,22 +232,24 @@ test('list_plans Pro + Business mirror Web-Fire pricingConfig.ts in all 8 region
 
 test('list_plans publishes the yearly offer and the company ladder with the prices', () => {
   const r = listPlans({ country: 'US' });
-  assert.equal(r.yearlyOffer.pct, 30);
+  assert.equal(r.yearlyOffer.pct, 50);
+  assert.deepEqual(r.yearlyOffer.pctByMarket, { US: 50, IN: 30, CA: 30, GB: 30, AU: 30, AE: 30, SG: 30, NZ: 30 });
   assert.deepEqual(r.yearlyOffer.appliesTo, ['pro', 'business', 'scale']);
   assert.match(r.yearlyOffer.note, /ALREADY net of/);
-  assert.deepEqual(r.yearlyOffer.companyLadder.includedCompanies, { starter: 1, pro: 4, business: 4 });
+  assert.deepEqual(r.yearlyOffer.companyLadder.includedCompanies, { starter: 1, pro: 1, business: 1 });
   assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.annual, 99);
   assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.currency, 'USD');
-  // Only India's extra-company price was set by hand; the rest are derived.
-  assert.equal(r.yearlyOffer.companyLadder.extraCompanyPrice.basis, 'derived-25pct-of-pro');
+  assert.deepEqual(r.yearlyOffer.companyLadder.deeperRates, []);
+
   const inr = listPlans({ country: 'IN' });
+  assert.equal(inr.yearlyOffer.pct, 30);
+  assert.deepEqual(inr.yearlyOffer.appliesTo, ['pro', 'business']);
   assert.equal(inr.yearlyOffer.companyLadder.extraCompanyPrice.annual, 1499);
-  assert.equal(inr.yearlyOffer.companyLadder.extraCompanyPrice.basis, 'owner-authored');
-  // India's yearly offer has a published end date; no other market's does.
-  assert.equal(inr.yearlyOffer.offerEnds, '31 December 2026');
-  assert.equal((r.yearlyOffer as { offerEnds?: string }).offerEnds, undefined);
-  // The ladder stops at 38% — nobody authored a third step.
-  assert.deepEqual(r.yearlyOffer.companyLadder.deeperRates.map((s) => s.pct), [38, 30]);
+  assert.deepEqual(inr.yearlyOffer.companyLadder.deeperRates.map((s) => s.pct), [38, 30]);
+
+  // A supported country without its own price table gets the US list and offer.
+  assert.equal(listPlans({ country: 'DE' }).yearlyOffer.pct, 50);
+  assert.equal((listPlans({ country: 'GB' }).yearlyOffer as { offerEnds?: string }).offerEnds, undefined);
 });
 
 test('the Free plan publishes its per-document caps, which add up to 200', () => {
@@ -1691,4 +1690,18 @@ test('a feed publishing Free with monthlyAiCredits: null validates and keeps the
   assert.ok(!free?.features.some((f) => /2,?500/.test(f)), 'no Free AI number in features');
   // Paid plans still carry their number.
   assert.equal(feedToPlans(parsed.data).find((p) => p.plan === 'pro')?.monthlyAiCredits, 99999);
+});
+
+test('a yearly offer end date is quoted up to that day and never after it', () => {
+  assert.equal(annualOfferEnds('US', new Date('2027-01-31T12:00:00Z')), '31 January 2027');
+  assert.equal(annualOfferEnds('US', new Date('2027-02-01T12:00:00Z')), undefined);
+  assert.equal(annualOfferEnds('IN', new Date('2027-01-01T12:00:00Z')), undefined);
+  assert.equal(annualOfferEnds('GB', new Date('2026-12-28T12:00:00Z')), undefined);
+});
+
+test('the offer percentage follows the published price, not a stored rate', () => {
+  assert.equal(offerPctOf({ annual: 199, anchorAnnual: 399 }), 50);
+  assert.equal(offerPctOf({ annual: 239, anchorAnnual: 399 }), 40);
+  assert.equal(offerPctOf({ annual: 99, anchorAnnual: 0 }), 0);
+  assert.equal(offerPctOf({ annual: 0, anchorAnnual: 0 }), 0);
 });

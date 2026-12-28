@@ -15,10 +15,10 @@ import { z } from 'zod';
 import { listPlans } from './listPlans.js';
 import { listCreditPacks } from './listCreditPacks.js';
 import {
-  discountedAnnualBy,
-  yearlyOfferPct,
+  yearlyPlanCharge,
   EXTRA_COMPANY_PRICES,
   EXTRA_COMPANY_PRICE_DEFAULT,
+  COMPANY_LADDER_COUNTRY,
   INCLUDED_COMPANIES,
   type CreditPackId,
   type PlanType,
@@ -58,7 +58,7 @@ export const estimateAnnualCostSchema = {
     .min(1)
     .max(100)
     .optional()
-    .describe('How many companies (legal entities) the business needs. Each plan includes some (Starter 1, Pro 4, Business 4; Scale unlimited); extras are charged on top and, on yearly billing, deepen the yearly offer to 38% from two extras up. Defaults to the number the plan includes.'),
+    .describe('How many companies (legal entities) the business needs. One is included (Scale: unlimited); extras are charged on top. In India, two or more extras also deepen the yearly offer to 38%. Defaults to 1.'),
 };
 
 export interface EstimateAnnualCostArgs {
@@ -83,7 +83,7 @@ export interface CompanyBreakdown {
   requested: number;
   included: number;
   extra: number;
-  /** Price of one extra company in this market, with its provenance. Markets
+  /** Price of one extra company in this market. Markets
    *  with no price table of their own are quoted the USD/default price, the
    *  same fallback their plan price takes. */
   pricePerExtra: typeof EXTRA_COMPANY_PRICE_DEFAULT;
@@ -128,12 +128,10 @@ export function estimateAnnualCost(args: EstimateAnnualCostArgs): EstimateAnnual
   const lineItems: CostLineItem[] = [];
 
   // --- Companies ---------------------------------------------------------
-  // Mirrors the marketing site's pricing card exactly: the plan PORTION is
-  // discounted at the rate the company count earns (30% base, 38% from two
-  // extra companies), applied to the yearly LIST price so a deeper rate
-  // REPLACES the base one rather than compounding with an `annual` figure that
-  // already carries 30%. The extra-company add-on is charged at face value on
-  // every tier. Free and Scale never show a stepper.
+  // Mirrors the marketing site's pricing card: yearly billing charges the
+  // published `annual`, unless the company count earns a deeper rate (India
+  // only, see yearlyPlanCharge). Extra companies are charged at face value.
+  // Free and Scale never show a stepper.
   const included = INCLUDED_COMPANIES[args.plan] ?? 0;
   const stepperApplies = Boolean(price) && price!.monthly > 0 && args.plan !== 'scale' && included > 0;
   const requestedCompanies = stepperApplies
@@ -153,36 +151,14 @@ export function estimateAnnualCost(args: EstimateAnnualCostArgs): EstimateAnnual
     );
   }
 
-  const offerAt = (yearly: boolean): number =>
-    price
-      ? yearlyOfferPct(args.plan, {
-          yearly,
-          companies: requestedCompanies,
-          included,
-          country: args.country,
-        })
-      : 0;
-  // The rate this quote actually gets (0 on monthly billing, which is never
-  // discounted) and the rate yearly billing WOULD get, for the saving line.
-  const offerPct = offerAt(billing === 'annual');
-  const yearlyOfferPctIfAnnual = offerAt(true);
-
   // --- Plan line ---------------------------------------------------------
-  // `anchorAnnual` is the yearly list price; where a tier is not discounted it
-  // is 0 and `annual` IS the list price.
-  const listAnnual = price ? (price.anchorAnnual > 0 ? price.anchorAnnual : price.annual) : 0;
-  const planAnnualCost = price
-    ? billing === 'annual'
-      ? money(offerPct > 0 ? discountedAnnualBy(listAnnual, offerPct) : price.annual)
-      : money(price.monthly * 12)
-    : 0;
+  // Priced at THIS company count. Monthly billing is never discounted.
+  const yearly = price ? yearlyPlanCharge(price, extraCompanies) : { amount: 0, pct: 0 };
+  const offerPct = billing === 'annual' ? yearly.pct : 0;
+  const planAnnualCost = price ? money(billing === 'annual' ? yearly.amount : price.monthly * 12) : 0;
   // Always "what paying yearly saves against paying monthly", whichever cadence
   // was asked for — so a monthly quote still shows what switching would save.
-  // Priced at THIS company count, since the count sets the yearly rate.
-  const annualChargeIfAnnual = price
-    ? money(yearlyOfferPctIfAnnual > 0 ? discountedAnnualBy(listAnnual, yearlyOfferPctIfAnnual) : price.annual)
-    : 0;
-  const annualBillingSavings = price ? Math.max(0, money(price.monthly * 12 - annualChargeIfAnnual)) : 0;
+  const annualBillingSavings = price ? Math.max(0, money(price.monthly * 12 - yearly.amount)) : 0;
   if (target) {
     lineItems.push({
       item: `${target.name} (${billing} billing${offerPct > 0 ? `, ${offerPct}% yearly offer` : ''})`,
@@ -259,7 +235,10 @@ export function estimateAnnualCost(args: EstimateAnnualCostArgs): EstimateAnnual
         note:
           `${target?.name ?? args.plan} includes ${included} compan${included === 1 ? 'y' : 'ies'}; each extra one is charged at face value. ` +
           (billing === 'annual'
-            ? `On yearly billing the company count sets the offer rate: ${offerPct}% here (30% base, 38% from two extra companies; the ladder stops at 38%). It is taken off the yearly list price, not off the already-discounted annual figure.`
+            ? `The yearly offer here is ${offerPct}%, already taken off the plan line.` +
+              (price?.country === COMPANY_LADDER_COUNTRY
+                ? ' In India extra companies deepen it: 30% with one extra, 38% with two or more, where it stops.'
+                : '')
             : 'Monthly billing is never discounted at any company count.'),
       }
     : null;
@@ -284,7 +263,7 @@ export function estimateAnnualCost(args: EstimateAnnualCostArgs): EstimateAnnual
     warnings,
     note:
       'Itemized estimate, not a quote. Plan, add-ons and extra companies are recurring annual; credit packs are one-time. ' +
-      'On yearly billing the plan line already carries the yearly offer at the rate the company count earns — see `companies.yearlyOfferPct` ' +
+      'On yearly billing the plan line already carries the yearly offer — see `companies.yearlyOfferPct` ' +
       'and do not discount it again. `annualBillingSavings` is the first-year saving against paying this plan monthly, which is a ' +
       'different and larger figure than the yearly offer percentage. Taxes and further checkout discounts are not included. ' +
       'Confirm with list_plans / list_credit_packs.',
