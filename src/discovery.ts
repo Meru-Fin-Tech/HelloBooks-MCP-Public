@@ -219,7 +219,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'compliance_deadlines',
     title: 'Statutory filing deadlines',
     summary:
-      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A).',
+      'When statutory returns and payroll filings are due, per country. IN (GSTR-1/3B/9/9C, CMP-08, Form 24Q, Form 16, PF ECR, ESI), AU (BAS, STP, Super), GB (VAT MTD, RTI, SA), US (1099, W-2, 941/940), CA (T4, GST/HST), SG (GST F5/F8), NZ (GST101A), AE (VAT 201).',
     category: 'compliance',
     marketingUrl: `${MARKETING_BASE_URL}/global`,
   },
@@ -1079,7 +1079,7 @@ ${PROMPT_CATALOG.map((p) => `- \`${p.name}\`(${p.arguments.join(', ')}) — ${p.
 
 - **Priced regions (local currency billing, full compliance detail):** ${pricedCountries}.
 - **Additional supported country hubs (books in local currency, billed in USD):** ${vocabCountries}.
-- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada, Singapore, New Zealand and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
+- Statutory filing deadlines and tax-rate slabs are curated for India, the UK, Australia, the US, Canada, Singapore, New Zealand, the UAE and more, each with an authority \`source\` URL. Dates rotate annually — the \`compliance_deadlines\` / \`next_deadlines\` / \`list_tax_rates\` tools carry a confirm-source disclaimer.
 
 ## Catalog data feeds
 

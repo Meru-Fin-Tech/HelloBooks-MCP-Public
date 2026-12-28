@@ -128,7 +128,10 @@ export function pageContainsDueDayNearForm(
 ): boolean {
   const haystack = pageText.toLowerCase();
   // Match the form name even when the authority page renders extra whitespace.
-  const formNorm = form.toLowerCase().replaceAll(/\s+/g, ' ').trim();
+  // Our own trailing qualifier — "(monthly filer)", "(QRMP)" — never appears there.
+  const qualifierAt = form.endsWith(')') ? form.lastIndexOf(' (') : -1;
+  const baseForm = qualifierAt > 0 ? form.slice(0, qualifierAt) : form;
+  const formNorm = baseForm.toLowerCase().replaceAll(/\s+/g, ' ').trim();
   const dayPatterns = [
     new RegExp(String.raw`\b${dueDay}\b`),
     new RegExp(String.raw`\b${dueDay}${ordinal(dueDay).slice(String(dueDay).length)}\b`),
