@@ -215,10 +215,39 @@ function searchCompetitors(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+/**
+ * How a query names each country that has curated compliance rows. "US" must be
+ * upper-case so "tell us about ..." is not read as the United States.
+ */
+const COUNTRY_MENTIONS: Record<string, RegExp> = {
+  AE: /\b(uae|united arab emirates|emirati)\b/i,
+  AU: /\b(australian?)\b/i,
+  CA: /\b(canada|canadian)\b/i,
+  GB: /\b(uk|united kingdom|britain|british)\b/i,
+  IN: /\b(indian?)\b/i,
+  MU: /\b(mauritius|mauritian)\b/i,
+  NZ: /\b(nz|new zealand)\b/i,
+  SG: /\b(singapore|singaporean)\b/i,
+  TH: /\b(thai|thailand)\b/i,
+  US: /\b(USA?|[Uu]nited [Ss]tates|[Aa]merican?)\b/,
+};
+
+function countriesNamedIn(query: string): Set<string> {
+  return new Set(
+    Object.entries(COUNTRY_MENTIONS)
+      .filter(([, pattern]) => pattern.test(query))
+      .map(([iso]) => iso),
+  );
+}
+
 function searchDeadlines(terms: string[]): FeatureSearchHit[] {
+  // A question about one country is never answered by another's filing deadline
+  // ("Thailand PP.30 VAT" used to rank the UK VAT return first).
+  const named = countriesNamedIn(terms.join(' '));
   const deadlineTerms = filterTerms(terms, DEADLINE_STOP_TERMS);
   const hits: FeatureSearchHit[] = [];
   for (const d of COMPLIANCE_DEADLINES) {
+    if (named.size > 0 && !named.has(d.country)) continue;
     const nameBlob = `${d.form} ${d.id} ${d.id.replaceAll('-', ' ')}`;
     const bodyBlob = `${d.authority} ${d.applicabilityNote ?? ''} ${d.frequency}`;
     const s = score(nameBlob, deadlineTerms) * 3 + score(bodyBlob, deadlineTerms);

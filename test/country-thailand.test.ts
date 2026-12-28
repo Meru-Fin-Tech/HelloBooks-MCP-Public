@@ -17,6 +17,7 @@ process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 
 const { countrySupport } = await import('../src/tools/countrySupport.js');
 const { featureSearch } = await import('../src/tools/featureSearch.js');
+const { publicSearch, publicFetch } = await import('../src/tools/publicSearch.js');
 
 test('country_support Thailand returns the curated PP.30 VAT profile', () => {
   const r = countrySupport({ country: 'TH' });
@@ -67,4 +68,35 @@ test('feature_search surfaces Thailand PP.30 VAT', () => {
     r.results.some((h) => h.source === 'country-feature' && /thailand|PP\.30|VAT/i.test(`${h.label} ${h.context ?? ''}`)),
     'expected a Thailand country-feature hit for a PP.30 VAT query',
   );
+});
+
+test('the fetched PP.30 document says the user files the return themselves', () => {
+  // `fetch` does not return coverageNote, so the caveat must be in the document.
+  const doc = publicFetch({ id: 'country-feature:TH:th-pp30' });
+  assert.match(doc.text, /file it yourself/i);
+  assert.match(doc.text, /e-filing from HelloBooks is not live/i);
+});
+
+test('Thailand keeps the AI categorization feature the generic row had', () => {
+  const th = countrySupport({ country: 'TH' }).countries[0];
+  assert.ok(th.features.some((f) => f.key === 'th-ai-categorization'));
+});
+
+test('search ranks PP.30 first for Thai VAT questions, however it is written', () => {
+  for (const query of ['Thailand PP.30 VAT', 'Thai VAT return', 'PP30', 'ภ.พ.30']) {
+    const { results } = publicSearch({ query, limit: 5 });
+    assert.equal(results[0]?.id, 'country-feature:TH:th-pp30', query);
+  }
+});
+
+test('a query naming a country gets no other country\'s deadlines', () => {
+  const deadlines = (query: string) =>
+    featureSearch({ query, limit: 50 }).results
+      .filter((h) => h.source === 'deadline')
+      .map((h) => h.id.split(':')[0]);
+  assert.deepEqual(deadlines('Thailand VAT return'), []);
+  assert.deepEqual([...new Set(deadlines('GST return in India'))], ['IN']);
+  // No country named: unchanged. The pronoun "us" is not the United States.
+  assert.ok(deadlines('VAT return').includes('GB'));
+  assert.ok(deadlines('tell us about the VAT return').includes('GB'));
 });
