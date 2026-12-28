@@ -6,7 +6,7 @@ Audit of all 115 strategies in `HelloBooks-MCP-Strategy.xlsx`, refreshed 2026-11
 
 | Status | Count | Meaning |
 |---|---|---|
-| ✅ Shipped | 54 | Merged to main + tested (awaiting deploy) |
+| ✅ Shipped | 54 | Merged to main + tested |
 | 🟡 Partial | 19 | Core done; a piece remains |
 | 🔵 To do (in-repo) | 8 | Implementable here; lower value / data / integration |
 | 🔴 Blocked (external) | 25 | Needs your accounts / ops / marketing site |

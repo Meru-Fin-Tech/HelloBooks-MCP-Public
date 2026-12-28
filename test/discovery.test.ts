@@ -301,22 +301,6 @@ test('generateRssFeed is valid RSS 2.0 with at least one <item>', () => {
   assert.match(xml, /agents\.hellobooks\.ai\/feed\.xml/);
 });
 
-test('generateMcpServerCard returns a SEP-1649 card aligned with TOOL_CATALOG and SERVER_VERSION', () => {
-  const card = generateMcpServerCard();
-  const info = card.serverInfo as { name: string; version: string };
-  assert.equal(info.name, 'hellobooks-public');
-  assert.ok(info.version, 'serverInfo.version required');
-  assert.match(String(card.endpoint), /\/mcp$/);
-  const transport = card.transport as { type: string; endpoint: string };
-  assert.equal(transport.type, 'streamable-http');
-  assert.equal(transport.endpoint, card.endpoint);
-  const auth = card.authentication as { required: boolean };
-  assert.equal(auth.required, false);
-  const tools = card.tools as { name: string; description: string }[];
-  assert.equal(tools.length, TOOL_CATALOG.length);
-  assert.deepEqual(tools.map((t) => t.name), TOOL_CATALOG.map((t) => t.name));
-});
-
 test('every generator honors HELLOBOOKS_MCP_BASE_URL env override', () => {
   process.env.HELLOBOOKS_MCP_BASE_URL = 'https://staging.example.com';
   try {

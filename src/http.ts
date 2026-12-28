@@ -13,6 +13,7 @@
  *   /.well-known/agent.json      A2A protocol agent card
  *   /.well-known/ai-plugin.json  OpenAI plugin manifest
  *   /.well-known/mcp.json        MCP discovery hint
+ *   /mcp/server-card             MCP Server Card (also /.well-known/mcp/server-card.json)
  *   /openapi.json                OpenAPI 3.1
  *   /llms.txt                    llmstxt.org index
  *   /catalog.json                Machine-readable tool/resource catalog
@@ -250,9 +251,9 @@ app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID',
+    'Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, If-None-Match',
   );
-  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, WWW-Authenticate');
+  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, WWW-Authenticate, ETag');
   res.setHeader('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') {
     res.status(204).end();
@@ -321,8 +322,8 @@ function sendText(res: Response, body: string, contentType: string): void {
   res.send(body);
 }
 
-function sendJson(res: Response, body: unknown): void {
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+function sendJson(res: Response, body: unknown, contentType = 'application/json; charset=utf-8'): void {
+  res.setHeader('Content-Type', contentType);
   for (const [k, v] of Object.entries(CACHE_HEADERS)) res.setHeader(k, v);
   res.send(JSON.stringify(body, null, 2));
 }
@@ -340,6 +341,9 @@ app.get('/.well-known/agent.json', (_req, res) => sendJson(res, generateAgentCar
 app.get('/.well-known/ai-plugin.json', (_req, res) => sendJson(res, generateAiPluginManifest()));
 app.get('/.well-known/mcp.json', (_req, res) => sendJson(res, generateMcpDiscovery()));
 app.get('/.well-known/mcp/server-card.json', (_req, res) => sendJson(res, generateMcpServerCard()));
+// Location reserved by the Server Card spec, with its media type. Must stay above
+// the /mcp middleware so a card fetch is not counted or limited as MCP traffic.
+app.get('/mcp/server-card', (_req, res) => sendJson(res, generateMcpServerCard(), 'application/mcp-server-card+json'));
 app.get('/.well-known/security.txt', (_req, res) => sendText(res, generateSecurityTxt(), 'text/plain; charset=utf-8'));
 app.get('/security.txt', (_req, res) => sendText(res, generateSecurityTxt(), 'text/plain; charset=utf-8'));
 

@@ -15,6 +15,7 @@
  *   GET /.well-known/agent.json      A2A protocol agent card (Google A2A spec)
  *   GET /.well-known/ai-plugin.json  OpenAI plugin manifest (legacy ChatGPT discovery)
  *   GET /.well-known/mcp.json        MCP discovery hint for crawlers that probe it
+ *   GET /mcp/server-card             MCP Server Card (also /.well-known/mcp/server-card.json)
  *   GET /llms.txt                    llmstxt.org index for LLM grounding
  *   GET /openapi.json                Minimal OpenAPI 3.1 describing /mcp
  *   GET /catalog.json                Machine-readable tool + resource catalog
@@ -30,6 +31,7 @@
  * slow. Static-by-construction: no runtime state, safe to cache at any tier.
  */
 
+import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
 import { CHANGELOG } from './data/about.js';
 import type { CatalogFeedDescriptor } from './catalogFeeds.js';
 // Single source of truth for the server version lives in server.ts. Importing it
@@ -46,6 +48,8 @@ const DEVELOPER_PORTAL_URL = 'https://developer.hellobooks.ai/';
 const DEVELOPER_DOCS_URL = 'https://developer.hellobooks.ai/docs/overview';
 const GITHUB_REPO_URL = 'https://github.com/Meru-Fin-Tech/HelloBooks-MCP-Public';
 const SERVER_NAME = 'hellobooks-public';
+/** Reverse-DNS name used by the MCP registry (server.json) and the server card. */
+const SERVER_REGISTRY_NAME = 'io.github.Meru-Fin-Tech/hellobooks-public';
 const CONTACT_EMAIL = 'hello@hellobooks.ai';
 
 /** Process start as a deploy-time fallback for Last-Modified. */
@@ -573,6 +577,7 @@ ${toolRows}
     <a href="${baseUrl}/.well-known/agent.json">.well-known/agent.json</a>
     <a href="${baseUrl}/.well-known/ai-plugin.json">.well-known/ai-plugin.json</a>
     <a href="${baseUrl}/.well-known/mcp.json">.well-known/mcp.json</a>
+    <a href="${baseUrl}/.well-known/mcp/server-card.json">.well-known/mcp/server-card.json</a>
     <a href="${baseUrl}/openapi.json">openapi.json</a>
     <a href="${baseUrl}/catalog.json">catalog.json</a>
     <a href="${baseUrl}/changelog.json">changelog.json</a>
@@ -683,41 +688,53 @@ export function generateMcpDiscovery(): Record<string, unknown> {
 }
 
 /**
- * MCP Server Card (SEP-1649) at /.well-known/mcp/server-card.json.
- * Derived from SERVER_VERSION and TOOL_CATALOG so it cannot drift out of sync
- * with the live /mcp surface (unlike a hand-maintained marketing mirror).
+ * MCP Server Card, served at `<mcp-url>/server-card` (the location the spec
+ * reserves) and at /.well-known/mcp/server-card.json (what older probes request).
+ *
+ * The document is valid against the current Server Card schema (SEP-2127,
+ * https://github.com/modelcontextprotocol/ext-server-card). Its objects are
+ * open, so the fields of the superseded SEP-1649 draft are kept alongside for
+ * scanners that still look for `serverInfo` / `transport` / `capabilities`.
+ *
+ * Protocol versions come from the SDK; test/server-card.test.ts compares the
+ * capabilities and tool list with a real /mcp handshake.
  */
 export function generateMcpServerCard(): Record<string, unknown> {
   const baseUrl = getBaseUrl();
+  const endpoint = `${baseUrl}/mcp`;
   return {
-    $schema:
-      'https://raw.githubusercontent.com/modelcontextprotocol/modelcontextprotocol/main/schema/draft/server-card.json',
-    serverInfo: {
-      name: SERVER_NAME,
-      title: 'HelloBooks Public MCP',
-      version: SERVER_VERSION,
-    },
-    description:
-      'Public read-only Model Context Protocol server for HelloBooks (AI-native accounting & bookkeeping SaaS). Exposes plan pricing, integrations, country support, compliance frameworks, statutory deadlines, local payment methods, competitor positioning, feature catalog, published articles, product videos, and forensic ledger analyzers. No authentication required.',
-    endpoint: `${baseUrl}/mcp`,
-    transport: {
-      type: 'streamable-http',
-      endpoint: `${baseUrl}/mcp`,
-    },
-    protocolVersion: '2025-06-18',
+    // Fixed by the spec: validators match this exact string.
+    $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+    name: SERVER_REGISTRY_NAME,
+    title: 'HelloBooks Public MCP',
+    version: SERVER_VERSION,
+    // The schema caps this at 100 characters.
+    description: 'Read-only HelloBooks data: plan pricing, AI credits, integrations, tax deadlines and articles.',
+    websiteUrl: `${MARKETING_BASE_URL}/mcp`,
+    repository: { url: GITHUB_REPO_URL, source: 'github' },
+    remotes: [
+      {
+        type: 'streamable-http',
+        url: endpoint,
+        supportedProtocolVersions: [...SUPPORTED_PROTOCOL_VERSIONS],
+      },
+    ],
+
+    // --- SEP-1649 fields, for older scanners ---
+    serverInfo: { name: SERVER_NAME, title: 'HelloBooks Public MCP', version: SERVER_VERSION },
+    endpoint,
+    transport: { type: 'streamable-http', endpoint },
+    protocolVersion: LATEST_PROTOCOL_VERSION,
     capabilities: {
-      tools: { listChanged: false },
-      resources: {},
-      prompts: {},
+      tools: { listChanged: true },
+      resources: { listChanged: true },
+      prompts: { listChanged: true },
+      completions: {},
     },
-    tools: TOOL_CATALOG.map((t) => ({ name: t.name, description: t.summary })),
-    authentication: { required: false },
+    tools: TOOL_CATALOG.map((t) => ({ name: t.name, title: t.title, description: t.summary })),
+    authentication: { required: false, schemes: [] },
     documentationUrl: `${MARKETING_BASE_URL}/mcp`,
-    provider: {
-      name: 'HelloBooks',
-      url: MARKETING_BASE_URL,
-      email: CONTACT_EMAIL,
-    },
+    provider: { name: 'HelloBooks', url: MARKETING_BASE_URL, email: CONTACT_EMAIL },
     relatedResources: [
       `${baseUrl}/.well-known/agent.json`,
       `${baseUrl}/.well-known/mcp.json`,
@@ -870,6 +887,7 @@ ${PROMPT_CATALOG.map((p) => `- \`${p.name}\` — ${p.description}`).join('\n')}
 - [Agent card (A2A)](${baseUrl}/.well-known/agent.json)
 - [OpenAI plugin manifest](${baseUrl}/.well-known/ai-plugin.json)
 - [MCP discovery](${baseUrl}/.well-known/mcp.json)
+- [MCP server card](${baseUrl}/.well-known/mcp/server-card.json)
 - [OpenAPI 3.1](${baseUrl}/openapi.json)
 - [Catalog JSON](${baseUrl}/catalog.json)
 - [Catalog data feeds index](${baseUrl}/catalog/index.json)
@@ -1021,6 +1039,7 @@ ${feedLinks}
 - [Agent card (A2A)](${baseUrl}/.well-known/agent.json)
 - [OpenAI plugin manifest](${baseUrl}/.well-known/ai-plugin.json)
 - [MCP discovery](${baseUrl}/.well-known/mcp.json)
+- [MCP server card](${baseUrl}/.well-known/mcp/server-card.json)
 - [Security contact (RFC 9116)](${baseUrl}/.well-known/security.txt)
 - [OpenAPI 3.1](${baseUrl}/openapi.json)
 - [Catalog JSON](${baseUrl}/catalog.json)
