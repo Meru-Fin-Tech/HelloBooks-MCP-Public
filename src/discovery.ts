@@ -31,6 +31,7 @@
  */
 
 import { CHANGELOG } from './data/about.js';
+import { EBOOKS, ebookResourceName, ebookUri } from './data/ebooks.js';
 import type { CatalogFeedDescriptor } from './catalogFeeds.js';
 // Single source of truth for the server version lives in server.ts. Importing it
 // here (instead of re-declaring a literal) prevents the discovery surface from
@@ -361,6 +362,7 @@ const RESOURCE_CATALOG = [
   { uri: 'hellobooks://comparison/xero', name: 'HelloBooks vs Xero', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/zoho-books', name: 'HelloBooks vs Zoho Books', mimeType: 'text/markdown' },
   { uri: 'hellobooks://comparison/tally', name: 'HelloBooks vs Tally', mimeType: 'text/markdown' },
+  ...EBOOKS.map((b) => ({ uri: ebookUri(b), name: ebookResourceName(b), mimeType: 'text/markdown' })),
 ] as const;
 
 /**

@@ -216,6 +216,7 @@ Caching: `ETag` is the content hash (`version`), so send `If-None-Match` and re-
 | `hellobooks://about` | Markdown product summary. |
 | `hellobooks://changelog` | Recent release notes as JSON. |
 | `hellobooks://feature-catalog` | Full marketing feature catalog (96+ features across 13 categories) as JSON. |
+| `hellobooks://ebook/the-intelligent-ledger` | Free e-book *The Intelligent Ledger: How AI Is Rewiring Fintech*: summary, sourced figures, contents, and PDF/EPUB links. |
 
 ## Prompts
 

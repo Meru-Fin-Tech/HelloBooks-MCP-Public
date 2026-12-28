@@ -7,6 +7,7 @@ import { COMPLIANCE_DEADLINES } from '../data/complianceDeadlines.js';
 import { PAYMENT_METHODS, HELLOBOOKS_USE_CASES } from '../data/paymentMethods.js';
 import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
+import { ebookByUrl } from '../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
@@ -288,11 +289,19 @@ function searchPaymentMethods(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+// Asking for a book, or about the fintech market, is asking for the e-book. Word
+// scoring alone buries it: "free" and "AI" match most of the catalog. Plain
+// "book"/"books" is left out because it usually means the accounts.
+const EBOOK_QUERY = /\be-?books?\b|\bbooks? (?:about|on|by)\b.*\b(?:ai|finance|fintech)\b|\bfintech\b/i;
+const EBOOK_BOOST = 40;
+
 function searchArticles(terms: string[]): FeatureSearchHit[] {
+  const wantsEbook = EBOOK_QUERY.test(terms.join(' '));
   const hits: FeatureSearchHit[] = [];
   for (const a of ARTICLES) {
     const s = score(`${a.title} ${a.excerpt} ${a.tags.join(' ')}`, terms);
     if (s <= 0) continue;
+    const boost = wantsEbook && ebookByUrl(a.url) ? EBOOK_BOOST : 0;
     hits.push({
       source: 'article',
       id: a.id,
@@ -300,7 +309,7 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
       description: a.excerpt,
       context: articleContext(a),
       url: a.url,
-      score: s,
+      score: s + boost,
     });
   }
   return hits;
