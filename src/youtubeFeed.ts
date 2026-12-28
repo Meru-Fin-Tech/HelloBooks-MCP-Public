@@ -1,7 +1,7 @@
 /**
- * Live YouTube federation for the official @hellobooksai channel.
+ * Live YouTube federation for the official HelloBooks channels.
  *
- * Indexes every PUBLIC upload on the channel via the YouTube Data API v3 and
+ * Indexes every PUBLIC upload on each configured channel via the YouTube Data API v3 and
  * serves it through `list_videos`, `search_videos`, `get_video_details` and
  * `get_latest_videos` — so a new upload appears to MCP clients WITHOUT a
  * rebuild, commit, or deploy.
@@ -29,7 +29,12 @@
  * Credentials are read ONLY from server-side env and never appear in any MCP
  * response:
  *   YOUTUBE_API_KEY      YouTube Data API v3 key (required to enable the feed)
- *   YOUTUBE_CHANNEL_ID   the channel's UC… id (required to enable the feed)
+ *   YOUTUBE_CHANNEL_ID   the main channel's UC… id (required to enable the feed)
+ *   YOUTUBE_CHANNEL_IDS  comma-separated channelId:label pairs for multi-channel
+ *                        (e.g. "UCxxx:main,UCyyy:usa,UCzzz:india"); labels are
+ *                        main, usa, india, uk, australia, uae. When it has a
+ *                        valid pair, YOUTUBE_CHANNEL_ID is ignored, so include
+ *                        main. Invalid pairs are skipped with a warning.
  *
  * With either unset — the default — the feed is inert: no outbound calls, baked
  * data serves, and getVideosMeta().dataSource stays 'static-fallback'.
@@ -49,9 +54,10 @@ import {
   buildVideo,
   registryEnrichment,
   classifyLiveCategory,
+  CHANNEL_IDS,
   VIDEOS_BY_ID,
 } from './data/videos.js';
-import type { Video, VideoCategory } from './data/videos.js';
+import type { Video, VideoCategory, ChannelId } from './data/videos.js';
 
 const DEFAULT_API_BASE = 'https://www.googleapis.com/youtube/v3';
 const FETCH_TIMEOUT_MS = 8000;
@@ -69,12 +75,36 @@ function apiBase(): string {
   return process.env.HELLOBOOKS_MCP_YOUTUBE_API_BASE ?? DEFAULT_API_BASE;
 }
 
+interface ChannelCredential {
+  channelId: string;
+  label: ChannelId;
+}
+
+/** Parse YOUTUBE_CHANNEL_IDS, separating usable pairs from ones to warn about. */
+function parseChannelIds(raw: string): { channels: ChannelCredential[]; invalid: string[] } {
+  const channels: ChannelCredential[] = [];
+  const invalid: string[] = [];
+  for (const pair of raw.split(',').map((p) => p.trim()).filter(Boolean)) {
+    const [channelId = '', rawLabel = '', ...extra] = pair.split(':').map((p) => p.trim());
+    const label = CHANNEL_IDS.find((id) => id === rawLabel.toLowerCase());
+    const duplicate = channels.some((c) => c.label === label || c.channelId === channelId);
+    if (!channelId || !label || extra.length > 0 || duplicate) invalid.push(pair);
+    else channels.push({ channelId, label });
+  }
+  return { channels, invalid };
+}
+
 /** Read credentials from env at call time (never cached, never returned). */
-function credentials(): { apiKey: string; channelId: string } | null {
+function credentials(): { apiKey: string; channels: ChannelCredential[] } | null {
   const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const { channels } = parseChannelIds(process.env.YOUTUBE_CHANNEL_IDS ?? '');
+  if (channels.length > 0) return { apiKey, channels };
+
   const channelId = process.env.YOUTUBE_CHANNEL_ID?.trim();
-  if (!apiKey || !channelId) return null;
-  return { apiKey, channelId };
+  if (!channelId) return null;
+  return { apiKey, channels: [{ channelId, label: 'main' }] };
 }
 
 /** True when the live feed is both enabled and has credentials to run. */
@@ -132,7 +162,9 @@ interface Snapshot {
   videos: Video[];
   source: DataSource;
   fetchedAt: number;
-  liveCount: number; // public uploads indexed from the channel (0 when baked)
+  liveCount: number; // public uploads indexed from YouTube (0 when baked)
+  /** A channel failed and is serving older data, so retry before the full TTL. */
+  partial?: boolean;
 }
 
 let current: Snapshot = {
@@ -164,7 +196,7 @@ function maybeRefresh(): void {
   if (!isYouTubeConfigured() || refreshing) return;
   const now = Date.now();
   if (now < nextAllowedFetch) return;
-  if (current.source === 'youtube-live' && now - current.fetchedAt < TTL_MS) return;
+  if (current.source === 'youtube-live' && !current.partial && now - current.fetchedAt < TTL_MS) return;
   nextAllowedFetch = now + MIN_REFETCH_GAP_MS;
   refreshing = refreshVideosFromYouTube().finally(() => {
     refreshing = null;
@@ -238,7 +270,7 @@ function pickThumbnail(
  * Fetch full details for the given video ids (batched by 50), keeping only
  * PUBLIC videos, and map each to the Video shape enriched from the registry.
  */
-async function fetchVideoDetails(ids: string[], apiKey: string): Promise<Video[]> {
+async function fetchVideoDetails(ids: string[], apiKey: string, channelLabel: ChannelId): Promise<Video[]> {
   const out: Video[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < ids.length; i += VIDEO_DETAIL_BATCH) {
@@ -250,14 +282,14 @@ async function fetchVideoDetails(ids: string[], apiKey: string): Promise<Video[]
       if (item.status.privacyStatus !== 'public') continue; // public only
       if (seen.has(item.id)) continue;                      // de-duplicate
       seen.add(item.id);
-      out.push(liveItemToVideo(item));
+      out.push(liveItemToVideo(item, channelLabel));
     }
   }
   return out;
 }
 
 /** Map one videos.list item to a Video, overlaying registry enrichment. */
-function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): Video {
+function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number], channelLabel: ChannelId = 'main'): Video {
   const { id, snippet, contentDetails } = item;
   const baked = VIDEOS_BY_ID.get(id);
   const enrichment = registryEnrichment(id);
@@ -268,6 +300,7 @@ function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): V
     description: snippet.description,
     category,
     featured: baked?.featured ?? false,
+    channel: channelLabel,
     // publishedAt is a full ISO timestamp; keep the YYYY-MM-DD date to match the
     // baked registry's uploadDate shape.
     uploadDate: snippet.publishedAt.slice(0, 10),
@@ -285,34 +318,63 @@ function liveItemToVideo(item: z.infer<typeof videosSchema>['items'][number]): V
 }
 
 /**
- * Index the channel's public uploads and swap in a fresh snapshot. Never throws
- * — on missing credentials, or any network / HTTP / validation failure, the
- * last-good snapshot (baked, or a previous live index) is kept.
+ * Index every configured channel's public uploads and swap in a fresh snapshot.
+ * Never throws. Each channel stands alone: one that fails, or that comes back
+ * empty when we already hold videos for it, keeps its last-good videos (baked,
+ * or from a previous live index) while the others update. If no channel returns
+ * anything the whole snapshot is kept.
  */
 export async function refreshVideosFromYouTube(): Promise<void> {
   if (feedDisabled()) return;
+  const { invalid } = parseChannelIds(process.env.YOUTUBE_CHANNEL_IDS ?? '');
+  if (invalid.length > 0 && process.env.YOUTUBE_API_KEY?.trim()) {
+    process.stderr.write(
+      `[youtubeFeed] ignoring YOUTUBE_CHANNEL_IDS entries: ${invalid.join(', ')} ` +
+      `(expected channelId:label, each used once, label one of ${CHANNEL_IDS.join('/')})\n`,
+    );
+  }
   const creds = credentials();
   if (!creds) return; // no credentials → stay on baked data, silently
-  try {
-    const uploads = await resolveUploadsPlaylist(creds.channelId, creds.apiKey);
-    const ids = await collectUploadIds(uploads, creds.apiKey);
-    const videos = await fetchVideoDetails(ids, creds.apiKey);
-    if (videos.length === 0) throw new Error('channel returned no public videos');
-    // Newest first, matching get_latest_videos and the registry's own ordering.
-    videos.sort((a, b) => (b.uploadDate ?? '').localeCompare(a.uploadDate ?? ''));
-    current = {
-      videos,
-      source: 'youtube-live',
-      fetchedAt: Date.now(),
-      liveCount: videos.length,
-    };
-  } catch (err) {
-    // Keep the last-good snapshot. maybeRefresh()'s nextAllowedFetch throttle
-    // prevents hammering the API on repeated failures.
-    if (process.env.HELLOBOOKS_MCP_DEBUG === '1') {
-      process.stderr.write(`[youtubeFeed] refresh failed: ${String(err)}\n`);
+  const debug = (message: string): void => {
+    if (process.env.HELLOBOOKS_MCP_DEBUG === '1') process.stderr.write(`[youtubeFeed] ${message}\n`);
+  };
+
+  const byId = new Map<string, Video>();
+  const keepOld = new Set<ChannelId>();
+  for (const ch of creds.channels) {
+    const held = current.videos.some((v) => v.channel === ch.label);
+    try {
+      const uploads = await resolveUploadsPlaylist(ch.channelId, creds.apiKey);
+      const ids = await collectUploadIds(uploads, creds.apiKey);
+      const videos = await fetchVideoDetails(ids, creds.apiKey, ch.label);
+      if (videos.length === 0 && held) throw new Error('returned no public videos');
+      for (const v of videos) if (!byId.has(v.id)) byId.set(v.id, v);
+    } catch (err) {
+      debug(`channel ${ch.label} failed: ${String(err)}`);
+      // YouTube answers 404 for the uploads playlist of a channel with no
+      // uploads, so a channel we hold nothing for has nothing to preserve.
+      if (held) keepOld.add(ch.label);
     }
   }
+
+  const liveCount = byId.size;
+  if (liveCount === 0) {
+    // Keep the last-good snapshot. maybeRefresh()'s nextAllowedFetch throttle
+    // prevents hammering the API on repeated failures.
+    debug('refresh failed: no channel returned public videos');
+    return;
+  }
+  for (const v of current.videos) {
+    if (v.channel && keepOld.has(v.channel) && !byId.has(v.id)) byId.set(v.id, v);
+  }
+  current = {
+    // Newest first, matching get_latest_videos and the registry's own ordering.
+    videos: [...byId.values()].sort((a, b) => (b.uploadDate ?? '').localeCompare(a.uploadDate ?? '')),
+    source: 'youtube-live',
+    fetchedAt: Date.now(),
+    liveCount,
+    partial: keepOld.size > 0,
+  };
 }
 
 /**
