@@ -15,7 +15,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG_FEEDS } from '../src/catalogFeeds.js';
-import { CHANGELOG } from '../src/data/about.js';
+import { ABOUT_MARKDOWN, CHANGELOG } from '../src/data/about.js';
 
 import {
   TOOL_CATALOG,
@@ -28,6 +28,7 @@ import {
   generateLlmsFullTxt,
   generateSecurityTxt,
   generateMcpDiscovery,
+  generateMcpServerCard,
   generateOpenApi,
   generateRobotsTxt,
   generateRssFeed,
@@ -80,8 +81,9 @@ test('TOOL_CATALOG covers every public MCP tool in the discovery surface', () =>
     'search_videos',
     'get_video_details',
     'get_latest_videos',
+    'list_channels',
     'list_services',
-    'how_munimji_helps',
+    'how_ai_assistant_helps',
     'free_tier_eligibility', 'partner_program_info', 'practice_management_info',
     'analyze_qbo_journal_cleanup', 'analyze_qbo_journal_anomalies',
     'analyze_xero_journal_cleanup', 'analyze_xero_journal_anomalies',
@@ -259,7 +261,8 @@ test('sitemap and llms.txt link every registered feed exactly once on each host'
       const xml = generateSitemap(CATALOG_FEEDS);
       const text = generateLlmsTxt(CATALOG_FEEDS);
       const locations = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
-      assert.equal(locations.length, 16 + CATALOG_FEEDS.length);
+      assert.equal(locations.length, 17 + CATALOG_FEEDS.length);
+      assert.ok(locations.includes(`${baseUrl}/.well-known/mcp/server-card.json`));
       for (const path of ['/apis', '/accountants', '/api/catalog.json', '/api/accountants.json', '/api/developer-reference.json']) {
         assert.ok(locations.includes(`${baseUrl}${path}`));
         assert.ok(text.includes(`${baseUrl}${path}`));
@@ -312,8 +315,20 @@ test('every generator honors HELLOBOOKS_MCP_BASE_URL env override', () => {
     assert.match(String((generateAgentCard() as { url: string }).url), /staging\.example\.com\/mcp/);
     assert.match(String(((generateAiPluginManifest() as { api: { url: string } }).api).url), /staging\.example\.com/);
     assert.match(String((generateMcpDiscovery() as { endpoint: string }).endpoint), /staging\.example\.com\/mcp/);
+    assert.match(String((generateMcpServerCard() as { endpoint: string }).endpoint), /staging\.example\.com\/mcp/);
     assert.match(String(((generateOpenApi() as { servers: { url: string }[] }).servers)[0].url), /staging\.example\.com/);
   } finally {
     delete process.env.HELLOBOOKS_MCP_BASE_URL;
   }
+});
+
+test('landing page and pricing copy make only claims hellobooks.ai also makes', () => {
+  const copy = [generateLandingHtml(), generateLlmsTxt(), ABOUT_MARKDOWN].join('\n');
+  // The published lock is 12 months; SOC 2 is an attestation, not a certificate.
+  assert.doesNotMatch(copy, /2-year price lock|for 2 years/i);
+  assert.match(ABOUT_MARKDOWN, /12-month price lock/);
+  assert.doesNotMatch(copy, /SOC 2 Type II(<\/strong>)? certified/i);
+  // Telling people to run an unpublished package name invites someone else to claim it.
+  // Drop this once @hellobooks/mcp is on npm.
+  assert.doesNotMatch(copy, /npx @hellobooks\/mcp/);
 });

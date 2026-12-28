@@ -5,7 +5,7 @@ import reference from './data/developerApi.json' with { type: 'json' };
 import referenceMeta from './data/developerApiMeta.json' with { type: 'json' };
 import { CATALOG_FEEDS } from './catalogFeeds.js';
 import { createServer } from './server.js';
-import { getBaseUrl } from './discovery.js';
+import { getBaseUrl, DEPRECATED_TOOL_ALIASES } from './discovery.js';
 import { escapeHtml, renderPage } from './directoryPages.js';
 
 type Json = Record<string, unknown>;
@@ -27,6 +27,7 @@ export const PUBLIC_API_PATHS = [
   ['/changelog.json', 'Changelog', 'Recent catalog updates.'],
   ['/.well-known/agent.json', 'Agent card', 'MCP capabilities and skills.'],
   ['/.well-known/mcp.json', 'MCP discovery', 'Transport and resource discovery.'],
+  ['/.well-known/mcp/server-card.json', 'MCP server card', 'Server identity, endpoint and supported protocol versions.'],
   ['/.well-known/ai-plugin.json', 'Plugin manifest', 'Public discovery manifest.'],
   ['/llms.txt', 'Agent guide', 'Text index for agents.'],
   ['/sitemap.xml', 'Sitemap', 'Indexable discovery pages and feeds.'],
@@ -62,7 +63,7 @@ async function mcpEntries(): Promise<ApiEntry[]> {
           tools.push(...response.tools);
           cursor = response.nextCursor;
         } while (cursor);
-        return tools.map(tool => ({
+        return tools.filter(tool => !DEPRECATED_TOOL_ALIASES.has(tool.name)).map(tool => ({
           id: `mcp-${tool.name}`, kind: 'mcp' as const, name: tool.name,
           description: tool.description ?? '', method: 'MCP', path: '/mcp',
           authentication: 'No account required', documentation: `${getBaseUrl()}/#quick-start`,

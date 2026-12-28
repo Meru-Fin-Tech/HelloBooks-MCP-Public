@@ -259,6 +259,18 @@ export const CURATED_ARTICLES: Article[] = [
   ),
 
   // ---------------------------------------------------------------------------
+  // Free e-books — full details in src/data/ebooks.ts and hellobooks://ebook/<id>
+  // ---------------------------------------------------------------------------
+  guideArticle(
+    '/ebooks/ai-in-fintech',
+    'The Intelligent Ledger: How AI Is Rewiring Fintech (free e-book)',
+    'Free 77-page e-book by Harnish Shah: AI across payments, lending, fraud, insurance, accounting and RegTech; fintech ($504–650bn revenue, 2025) and AI-in-fintech market size; how value shifts; India vs Australia. Every figure sourced. PDF and EPUB, no sign-up.',
+    ['ebook', 'ai in fintech', 'fintech market', 'ai', 'fintech', 'valuation', 'regtech', 'india', 'australia'],
+    '2026-12-01',
+    'global',
+  ),
+
+  // ---------------------------------------------------------------------------
   // Flagship blog posts — /blog/<slug>
   // Curated for decision-grade content rather than the full 800+ archive.
   // ---------------------------------------------------------------------------
