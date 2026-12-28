@@ -321,9 +321,14 @@ function searchHsnCodes(query: string): FeatureSearchHit[] {
   const subject = words.filter((w) => !HSN_INTENT_TERMS.has(w));
   // A bare number is a code; inside a sentence it needs "HSN"/"SAC" beside it,
   // or "1099 article" and "2026" would be read as codes.
-  const code = subject.length === 1 && /^\d{2,8}$/.test(subject[0]) && (namesHsn || words.length === 1)
+  // Letters in another script are dropped from `words`, so check the query too:
+  // the Thai form "ภ.พ.30" is not code 30.
+  const bareNumber = words.length === 1 && !/\p{L}/u.test(query);
+  const code = subject.length === 1 && /^\d{2,8}$/.test(subject[0]) && (namesHsn || bareNumber)
     ? subject[0]
     : null;
+  // A number that is not a code describes no goods ("30" is in "chapter 30").
+  if (!code && subject.every((w) => /^\d+$/.test(w))) return [];
   const patterns = code ? [] : subject.map(wordPattern);
 
   const hits: FeatureSearchHit[] = [];
