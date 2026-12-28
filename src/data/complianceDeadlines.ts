@@ -23,6 +23,7 @@ import type { CountryCode } from './plans.js';
 
 export type DeadlineFrequency =
   | 'monthly'
+  | 'two-monthly'
   | 'quarterly'
   | 'half-yearly'
   | 'annual'
@@ -43,6 +44,12 @@ export interface Deadline {
    * filings and for forms that use fixed annual dates instead.
    */
   dueDay?: number;
+  /**
+   * Statutory exceptions to `dueDay`, as a phrase that reads after "except".
+   * Every surface that states `dueDay` on its own (voice pack, search,
+   * documents) must append this, or it gives a wrong date for those periods.
+   */
+  dueDayExceptions?: string;
   /**
    * Calendar-date cut-offs for filings that recur on the same dates every
    * year (e.g. ['Jan 31'] for W-2, ['Oct 28','Feb 28','Apr 28','Jul 28']
@@ -385,5 +392,43 @@ export const COMPLIANCE_DEADLINES: Deadline[] = [
       'Default filing frequency for registrants with annual taxable supplies up to $1.5 million. Return due 3 months after fiscal year end (or 6 months for self-employed individuals with calendar-year FY). Quarterly instalments may also be required.',
     source: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses.html',
     lastReviewed: LAST_REVIEWED,
+  },
+  // ----------------------------------------------------------- Singapore ----
+  {
+    id: 'sg-gst-f5',
+    country: 'SG',
+    form: 'GST F5',
+    authority: 'IRAS (Inland Revenue Authority of Singapore)',
+    frequency: 'quarterly',
+    annualDates: ['Apr 30', 'Jul 31', 'Oct 31', 'Jan 31'],
+    applicabilityNote:
+      'Standard quarterly GST return (9% GST), filed and paid one month after the end of the accounting period via myTax Portal. The listed dates are the standard quarterly cycle (periods ending Mar/Jun/Sep/Dec); a business with a non-standard accounting period is due one month after ITS period end. Monthly accounting periods are available on request, subject to IRAS approval. A nil return is still required. GIRO payers are deducted on the 15th of the month after the due date.',
+    source: 'https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/filing-gst/gst-filing-due-dates-and-requests-for-extension',
+    lastReviewed: '2026-12-24',
+  },
+  {
+    id: 'sg-gst-f8',
+    country: 'SG',
+    form: 'GST F8',
+    authority: 'IRAS (Inland Revenue Authority of Singapore)',
+    frequency: 'per-event',
+    applicabilityNote:
+      'Final GST return on cancellation of GST registration. Covers the period up to the last day of registration (the day before cancellation takes effect) and is due one month after the end of that period.',
+    source: 'https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/gst-registration-deregistration/cancelling-gst-registration',
+    lastReviewed: '2026-12-24',
+  },
+  // --------------------------------------------------------- New Zealand ----
+  {
+    id: 'nz-gst-101a',
+    country: 'NZ',
+    form: 'GST101A',
+    authority: 'Inland Revenue (IRD / Te Tari Taake)',
+    frequency: 'two-monthly',
+    dueDay: 28,
+    dueDayExceptions: '7 May for the period ending 31 March, and 15 January for the period ending 30 November',
+    applicabilityNote:
+      'GST return (15% GST), due the 28th of the month after the taxable period ends, with two statutory exceptions: a period ending 31 March is due 7 May, and a period ending 30 November is due 15 January. Two-monthly filing is open to businesses with sales under $24m in any 12-month period; monthly is required above $24m, and six-monthly is available under $500k. A return is required every period, even if nil.',
+    source: 'https://www.ird.govt.nz/gst/filing-and-paying-gst-and-refunds',
+    lastReviewed: '2026-12-24',
   },
 ];

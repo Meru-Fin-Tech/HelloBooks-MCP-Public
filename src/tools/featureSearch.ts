@@ -27,6 +27,28 @@ const DEADLINE_STOP_TERMS = new Set([
   'for', 'of', 'in', 'next', 'this',
 ]);
 
+// Enough to lift the named country's form over another country's form that
+// merely shares more words ("GST/HST Return" vs "GST101A" for "NZ GST return").
+const DEADLINE_COUNTRY_BOOST = 20;
+
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  GB: ['uk', 'britain'],
+  US: ['usa', 'america'],
+  AE: ['uae'],
+};
+
+/**
+ * Does the query name this country? Names and aliases match in any case; the
+ * bare ISO code must be upper-case, since "in" and "us" are ordinary words.
+ */
+function queryNamesCountry(query: string, iso: string): boolean {
+  const words = query.replaceAll(/[^A-Za-z0-9]+/g, ' ').trim();
+  if (words.split(' ').includes(iso)) return true;
+  const padded = ` ${words.toLowerCase()} `;
+  const names = [COUNTRY_NAME[iso]?.toLowerCase(), ...(COUNTRY_ALIASES[iso] ?? [])];
+  return names.some((n) => n !== undefined && padded.includes(` ${n} `));
+}
+
 export const featureSearchSchema = {
   query: z.string().min(2).max(120)
     .describe('Free-text query, e.g. "BAS lodgement", "multi-currency", "vs QuickBooks", "GSTR-3B due", or "UPI invoice cap".'),
@@ -61,11 +83,15 @@ export interface FeatureSearchHit {
 function describeDateHint(d: {
   annualDates?: string[];
   dueDay?: number;
+  dueDayExceptions?: string;
   frequency: string;
 }): string {
   const annualDates = d.annualDates ?? [];
   if (annualDates.length > 0) return `due ${annualDates.join(', ')}`;
-  if (d.dueDay) return `due day ${d.dueDay} of the period`;
+  if (d.dueDay) {
+    const except = d.dueDayExceptions ? `, except ${d.dueDayExceptions}` : '';
+    return `due day ${d.dueDay} of the month after the period${except}`;
+  }
   if (d.frequency === 'per-event') return 'per-event filing';
   return 'see applicability note';
 }
@@ -215,13 +241,19 @@ function searchCompetitors(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
-function searchDeadlines(terms: string[]): FeatureSearchHit[] {
+function searchDeadlines(terms: string[], query: string): FeatureSearchHit[] {
   const deadlineTerms = filterTerms(terms, DEADLINE_STOP_TERMS);
+  // Longer terms only: a stray "I" or "my" must not count as naming a form.
+  const formTerms = deadlineTerms.filter((t) => t.length >= 3);
   const hits: FeatureSearchHit[] = [];
   for (const d of COMPLIANCE_DEADLINES) {
     const nameBlob = `${d.form} ${d.id} ${d.id.replaceAll('-', ' ')}`;
     const bodyBlob = `${d.authority} ${d.applicabilityNote ?? ''} ${d.frequency}`;
-    const s = score(nameBlob, deadlineTerms) * 3 + score(bodyBlob, deadlineTerms);
+    // Boost only when the form matches too, so "bank feeds Singapore" does not
+    // float a GST return to the top.
+    const countryBoost =
+      score(nameBlob, formTerms) > 0 && queryNamesCountry(query, d.country) ? DEADLINE_COUNTRY_BOOST : 0;
+    const s = score(nameBlob, deadlineTerms) * 3 + score(bodyBlob, deadlineTerms) + countryBoost;
     if (s <= 0) continue;
     hits.push({
       source: 'deadline',
@@ -284,7 +316,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchCountryFeatures(terms),
     ...searchCompliance(terms),
     ...searchCompetitors(terms),
-    ...searchDeadlines(terms),
+    ...searchDeadlines(terms, args.query),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
   ];
