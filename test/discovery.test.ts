@@ -83,7 +83,7 @@ test('TOOL_CATALOG covers every public MCP tool in the discovery surface', () =>
     'get_latest_videos',
     'list_channels',
     'list_services',
-    'how_munimji_helps',
+    'how_ai_assistant_helps',
     'industry_bookkeeping_faq',
     'list_industries',
     'free_tier_eligibility', 'partner_program_info', 'practice_management_info',

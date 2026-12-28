@@ -9,7 +9,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from '@modelcontextprotocol/sdk/types.js';
 import { createServer } from '../src/server.js';
-import { generateLlmsFullTxt, generateLlmsTxt, generateMcpServerCard } from '../src/discovery.js';
+import {
+  DEPRECATED_TOOL_ALIASES, generateLlmsFullTxt, generateLlmsTxt, generateMcpServerCard,
+} from '../src/discovery.js';
 
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
@@ -68,7 +70,9 @@ test('server card matches what a client sees after connecting to /mcp', async ()
     assert.deepEqual(card.capabilities, client.getServerCapabilities());
     assert.equal(card.protocolVersion, LATEST_PROTOCOL_VERSION);
     const { tools } = await client.listTools();
-    assert.deepEqual(card.tools.map((t) => t.name).sort(), tools.map((t) => t.name).sort());
+    // Deprecated aliases still answer, but the card must not advertise them.
+    const current = tools.map((t) => t.name).filter((name) => !DEPRECATED_TOOL_ALIASES.has(name));
+    assert.deepEqual(card.tools.map((t) => t.name).sort(), current.sort());
   } finally {
     await client.close();
     await server.close();

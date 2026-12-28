@@ -154,7 +154,7 @@ function renderIndustry(
   };
 }
 
-const RELATED_TOOLS = ['compliance_deadlines', 'how_munimji_helps', 'list_plans'] as const;
+const RELATED_TOOLS = ['compliance_deadlines', 'how_ai_assistant_helps', 'list_plans'] as const;
 
 function countryPointer(country: CountryCode): string {
   if (!COMPLIANCE_DEADLINES.some((d) => d.country === country)) {
