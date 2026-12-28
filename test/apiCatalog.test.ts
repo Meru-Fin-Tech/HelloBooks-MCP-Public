@@ -4,6 +4,7 @@ import { getApiEntries, listApiCatalog, developerReference, mergeParameters } fr
 import { TOOL_CATALOG, generateOpenApi } from '../src/discovery.js';
 import { CATALOG_FEEDS } from '../src/catalogFeeds.js';
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
 test('catalog covers every actual registered MCP tool and every feed', async () => {
   const entries = await getApiEntries();

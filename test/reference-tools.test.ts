@@ -7,7 +7,11 @@ process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
 import { searchHsn } from '../src/tools/searchHsn.js';
 import { searchDocs } from '../src/tools/searchDocs.js';
-import { HSN_CATALOG } from '../src/data/hsnCodes.js';
+import { HSN_CATALOG, hsnToCatalog } from '../src/data/hsnCodes.js';
+import BAKED_HSN from '../src/data/hsnCodes.json' with { type: 'json' };
+import { HSN_RATE_NOTES } from '../src/data/hsnRateNotes.js';
+import { getHsnCatalog, refreshHsnFromFeed, __resetHsnCacheForTests } from '../src/hsnFeed.js';
+import { getKbMeta, getKbPassages, refreshKbFromFeed, __resetKbCacheForTests } from '../src/knowledgeBaseFeed.js';
 
 // ─── search_hsn ────────────────────────────────────────────────────────────
 
@@ -78,4 +82,140 @@ test('search_docs surfaces the answer policy and support email', () => {
 test('search_docs returns nothing for a nonsense query', () => {
   const r = searchDocs({ query: 'zzzznotahelptopic' });
   assert.equal(r.count, 0);
+});
+
+// ─── GST rate corrections ───────────────────────────────────────────────────
+
+const byCode = (code: string) => {
+  const row = searchHsn({ query: code }).results.find((r) => r.code === code);
+  assert.ok(row, `${code} must be in the catalog`);
+  return row;
+};
+
+test('GST 2.0 rates follow the 56th Council annexure, not the stale feed values', () => {
+  const expected: Record<string, number> = {
+    '1704': 5, '1806': 5, '1901': 5, '1902': 5, '1905': 5, '190531': 5, '2101': 5, '2106': 5,
+    '2201': 5, '3305': 5, '3306': 5, '3401': 5, '2701': 18, '2523': 18, '8415': 18, '2402': 40,
+  };
+  for (const [code, rate] of Object.entries(expected)) assert.equal(byCode(code).gstRate, rate, code);
+});
+
+test('alcohol for drinking is outside GST, not 40%', () => {
+  for (const code of ['2203', '2208']) {
+    const row = byCode(code);
+    assert.equal(row.gstRate, null);
+    assert.equal(row.gstLabel, 'Outside GST');
+    assert.match(row.rateNote ?? '', /excise and VAT/);
+  }
+});
+
+test('headings with split rates say so', () => {
+  assert.match(byCode('6109').rateNote ?? '', /2,500/);
+  assert.match(byCode('8703').rateNote ?? '', /40%/);
+  assert.match(byCode('2710').rateNote ?? '', /outside GST/);
+  assert.equal(byCode('6403').gstRate, byCode('6404').gstRate, 'both footwear headings share one rule');
+});
+
+test('a correction retires itself once the feed rate changes', () => {
+  const withRate = (gst: number) => hsnToCatalog({
+    version: 'x', note: 'n', sac: [], items: [{ code: '1905', level: 4, description: 'Biscuits', gst }],
+  }).codes[0].gst;
+  assert.equal(withRate(18), 5);
+  assert.equal(withRate(12), 12);
+});
+
+test('every correction and note targets a code in the baked feed', () => {
+  const rates = new Map([...BAKED_HSN.items, ...BAKED_HSN.sac].map((r) => [r.code, r.gst]));
+  for (const [code, n] of Object.entries(HSN_RATE_NOTES)) {
+    assert.ok(rates.has(code), `${code} is not in the feed`);
+    if (n.correct) assert.equal(rates.get(code), n.correct.from, `${code}: correction no longer needed`);
+  }
+});
+
+// ─── search quality ─────────────────────────────────────────────────────────
+
+test('search_hsn answers natural questions, plurals and everyday words', () => {
+  const top = (query: string) => searchHsn({ query }).results[0]?.code;
+  assert.equal(top('what is the hsn code for laptop?'), '847130');
+  assert.equal(top('laptops'), '847130');
+  assert.equal(top('gst rate on biscuits'), '1905');
+  assert.equal(top('cotton tshirt'), '610910');
+  assert.equal(top('mobile phone'), '851713');
+  assert.equal(top('software development'), '9983');
+  assert.ok(['6403', '6404'].includes(top('shoes')));
+});
+
+test('search_hsn matches whole words, not letters inside other words', () => {
+  assert.deepEqual(searchHsn({ query: 'car' }).results.map((r) => r.code), ['8703']);
+  assert.equal(searchHsn({ query: 'ice' }).count, 0); // was "Rice", "spices", "services"
+  assert.equal(searchHsn({ query: 'of' }).count, 0);
+});
+
+test('search_hsn accepts written-out, longer and retired codes', () => {
+  const first = (query: string) => searchHsn({ query }).results[0];
+  assert.equal(first('HSN 8517').code, '8517');
+  assert.equal(first('0101.21').code, '0101');
+  assert.deepEqual([first('998314').code, first('998314').matchType], ['9983', 'parent-code']);
+  assert.deepEqual([first('8517 12').code, first('8517 12').matchType], ['851713', 'replaced-code']);
+  assert.ok(searchHsn({ query: '61' }).results.every((r) => r.code.startsWith('61')));
+  assert.ok(!('keywords' in first('8517')));
+});
+
+test('search_docs ignores filler words and off-topic questions', () => {
+  assert.match(searchDocs({ query: 'how to record bulk bill payments' }).results[0].title, /bulk bill payments/i);
+  assert.match(searchDocs({ query: 'how do I set up GST?' }).results[0].title, /GST/);
+  assert.ok(searchDocs({ query: 'how do I reconcile a bank transaction?' }).count > 0);
+  assert.equal(searchDocs({ query: 'what is the weather in paris' }).count, 0);
+  assert.equal(searchDocs({ query: 'how do I use HelloBooks' }).count, 0);
+});
+
+// ─── feed safety ────────────────────────────────────────────────────────────
+
+async function withFeed(body: unknown, run: () => Promise<void>) {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify(body))) as typeof fetch;
+  delete process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED;
+  delete process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED;
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
+    process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
+    __resetHsnCacheForTests();
+    __resetKbCacheForTests();
+  }
+}
+
+test('live HSN data is corrected too, and malformed rows are dropped', async () => {
+  const items = [...BAKED_HSN.items, { code: null, description: 'broken', gst: 5 }, { code: '0102' }];
+  await withFeed({ ...BAKED_HSN, version: 'live-test', items }, async () => {
+    await refreshHsnFromFeed();
+    const catalog = getHsnCatalog();
+    assert.equal(catalog.version, 'live-test');
+    assert.equal(catalog.codes.length, HSN_CATALOG.codes.length);
+    assert.equal(byCode('1905').gstRate, 5);
+  });
+});
+
+test('an empty HSN feed does not displace the baked set', async () => {
+  await withFeed({ version: 'empty', note: '', items: [], sac: [] }, async () => {
+    await refreshHsnFromFeed();
+    assert.equal(getHsnCatalog().codes.length, HSN_CATALOG.codes.length);
+  });
+});
+
+test('KB feed keeps valid docs pages only', async () => {
+  const url = 'https://hellobooks.ai/docs/knowledge-base/a';
+  const article = { slug: 'a', title: 'A', category: 'c', summary: 's', keywords: [], url };
+  const passage = { slug: 'a', id: 'a:1', title: 'A', heading: 'H', text: 't', url };
+  await withFeed({
+    articles: [article, { ...article, keywords: undefined }, { ...article, url: 'https://example.com/a' }],
+    passages: [passage, { ...passage, text: undefined }, { ...passage, url: 'https://example.com/a' }],
+  }, async () => {
+    await refreshKbFromFeed();
+    assert.equal(getKbPassages().length, 1);
+    assert.equal(getKbMeta().articleCount, 1);
+    assert.equal(getKbMeta().dataSource, 'live');
+  });
 });

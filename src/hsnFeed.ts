@@ -84,7 +84,12 @@ export async function refreshHsnFromFeed(): Promise<void> {
     if (!res.ok) return;
     const raw = (await res.json()) as RawHsn;
     if (!raw || !Array.isArray(raw.items) || !Array.isArray(raw.sac)) return;
-    current = { catalog: hsnToCatalog(raw), source: 'live', fetchedAt: Date.now() };
+    const catalog = hsnToCatalog(raw);
+    // A truncated or reshaped feed must not displace the baked set.
+    if (catalog.codes.length < BAKED.codes.length / 2) return;
+    if (typeof catalog.version !== 'string') catalog.version = 'unknown';
+    if (typeof catalog.note !== 'string' || !catalog.note) catalog.note = BAKED.note;
+    current = { catalog, source: 'live', fetchedAt: Date.now() };
   } catch (err) {
     if (process.env.HELLOBOOKS_MCP_DEBUG === '1') {
       process.stderr.write(`[hsnFeed] refresh failed: ${String(err)}\n`);

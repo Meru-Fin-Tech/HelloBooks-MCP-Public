@@ -17,7 +17,7 @@ federates pricing FROM `hellobooks.ai/api/feed/pricing.json`.)
 
 ## Layer 1 — Runtime federation (primary, always on)
 
-Two catalogs refresh themselves live from the marketing origin, with the baked
+Four catalogs refresh themselves live from the marketing origin, with the baked
 `src/data/*` as a fallback. No cron, no commit, no deploy, no GitHub-Actions or
 `workflow`-scope dependency.
 
@@ -25,6 +25,13 @@ Two catalogs refresh themselves live from the marketing origin, with the baked
 | --- | --- | --- | --- |
 | Plans / credit packs | `hellobooks.ai/api/feed/pricing.json` | `src/pricingFeed.ts` | 1h |
 | Articles / blog posts | `hellobooks.ai/sitemap.xml` (`/blog/` URLs) | `src/articlesFeed.ts` | 1h |
+| HSN / SAC codes | `hellobooks.ai/data/hsn.json` | `src/hsnFeed.ts` | 1h |
+| Help knowledge base | `hellobooks.ai/api/feed/knowledge-base.json` | `src/knowledgeBaseFeed.ts` | 1h |
+
+HSN rates pass through `src/data/hsnRateNotes.ts`, which corrects known-wrong feed
+rates. Each correction stops applying once the feed's rate changes. Pin either
+feed to baked data with `HELLOBOOKS_MCP_DISABLE_HSN_FEED=1` or
+`HELLOBOOKS_MCP_DISABLE_KB_FEED=1`.
 
 `getArticles()` returns the baked catalog on cold start, then the live-merged
 set once the first background refresh lands (~1h TTL, throttled). A newly

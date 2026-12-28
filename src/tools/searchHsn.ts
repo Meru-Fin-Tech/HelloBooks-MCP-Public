@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getHsnCatalog, getHsnMeta } from '../hsnFeed.js';
 import type { HsnCode, HsnKind } from '../data/hsnCodes.js';
+import { matchesWord, queryTerms, toWords } from '../lib/searchTerms.js';
 
 export const searchHsnSchema = {
   query: z.string().min(1).max(120)
@@ -21,44 +22,70 @@ export interface SearchHsnArgs {
   limit?: number;
 }
 
-/** Score a row: exact code 100, code prefix 40, code substring 10; full
- * description term-match 15 + per-term, partial description per-term. */
-function scoreRow(row: HsnCode, q: string, terms: string[]): number {
-  let s = 0;
-  const code = row.code.toLowerCase();
-  if (code === q) s += 100;
-  else if (code.startsWith(q)) s += 40;
-  else if (code.includes(q)) s += 10;
+type MatchType = 'code' | 'replaced-code' | 'parent-code' | 'description' | 'partial';
 
-  const desc = row.description.toLowerCase();
-  let descHits = 0;
+/** Words people wrap around a lookup ("GST rate on biscuits"). */
+const LOOKUP_WORDS = new Set(['hsn', 'sac', 'code', 'gst', 'rate', 'tax', 'number', 'india', 'percentage', 'slab']);
+
+/** The code in a query, if it is a code lookup: "0101.21", "6109 10 00", "HSN 8517". */
+function codeInQuery(query: string): string | null {
+  const bare = query.toLowerCase().replaceAll(/\b(hsn|sac|codes?|gst|rates?|for|of|the|what|is|chapter|heading)\b/g, ' ');
+  if (!/^[\d\s.?:-]+$/.test(bare)) return null;
+  const digits = bare.replaceAll(/\D/g, '');
+  return digits.length >= 2 && digits.length <= 8 ? digits : null;
+}
+
+function matchCode(row: HsnCode, code: string): { type: MatchType; score: number } | null {
+  if (row.code === code) return { type: 'code', score: 100 };
+  if (row.formerCode && code.startsWith(row.formerCode)) return { type: 'replaced-code', score: 90 };
+  if (row.code.startsWith(code)) return { type: 'code', score: 50 };
+  // The set holds mostly 4-digit headings: an 8-digit code resolves to its parent.
+  if (row.code.length >= 4 && code.startsWith(row.code)) return { type: 'parent-code', score: row.code.length };
+  return null;
+}
+
+function matchDescription(row: HsnCode, terms: string[]): { type: MatchType; score: number } | null {
+  const description = toWords(row.description);
+  const own = new Set(description);
+  const extra = new Set(toWords(row.keywords ?? ''));
+  let hits = 0;
+  let score = 0;
   for (const t of terms) {
-    if (t && desc.includes(t)) descHits += 1;
+    if (own.has(t)) score += 4;
+    else if (matchesWord(own, t) || matchesWord(extra, t)) score += 3;
+    else continue;
+    hits += 1;
+    if (description[0] === t) score += 2; // "Tea, whether or not flavoured" is about tea
   }
-  if (terms.length > 0 && descHits === terms.length) s += 15 + descHits * 3;
-  else if (descHits > 0) s += descHits * 2;
-  return s;
+  if (hits === 0) return null;
+  return { type: hits === terms.length ? 'description' : 'partial', score };
 }
 
 export function searchHsn(args: SearchHsnArgs) {
   const limit = args.limit ?? 20;
   const catalog = getHsnCatalog();
-  const q = args.query.trim().toLowerCase();
-  const terms = q.split(/\s+/).filter(Boolean);
+  const code = codeInQuery(args.query);
+  const terms = queryTerms(args.query, LOOKUP_WORDS);
 
   const rows = args.kind ? catalog.codes.filter((r) => r.kind === args.kind) : catalog.codes;
-  const scored = rows
-    .map((r) => ({ r, score: scoreRow(r, q, terms) }))
-    .filter((x) => x.score > 0)
+  let scored = rows
+    .flatMap((r) => {
+      const m = code ? matchCode(r, code) : matchDescription(r, terms);
+      return m ? [{ r, ...m }] : [];
+    })
     .sort((a, b) => b.score - a.score);
+  // Partial matches are noise once something matches every word.
+  if (scored.some((x) => x.type === 'description')) scored = scored.filter((x) => x.type === 'description');
 
-  const results = scored.slice(0, limit).map(({ r }) => ({
+  const results = scored.slice(0, limit).map(({ r, type }) => ({
     code: r.code,
     kind: r.kind,
     description: r.description,
     gstRate: r.gst,
-    gstLabel: `${r.gst}%`,
+    gstLabel: r.gst === null ? 'Outside GST' : `${r.gst}%`,
+    ...(r.rateNote ? { rateNote: r.rateNote } : {}),
     digits: r.level,
+    matchType: type,
   }));
 
   return {
@@ -73,7 +100,10 @@ export function searchHsn(args: SearchHsnArgs) {
       'Common HSN (goods) and SAC (service) GST codes for India — a curated ' +
       'set, not the full statutory HSN master. If a code is not found, point ' +
       'the user to hellobooks.ai/tools/hsn-code-search or the official CBIC ' +
-      'HSN/SAC directory. GST rates change at CBIC notification; confirm the ' +
+      'HSN/SAC directory. Pass on any `rateNote`: the heading has more than ' +
+      'one rate. `matchType: "parent-code"` is the heading above the code ' +
+      'asked for, and "partial" matched only some of the words, so do not ' +
+      'present either as an exact answer. GST rates change at CBIC notification; confirm the ' +
       'current rate before relying on it for a filing.',
     _meta: getHsnMeta(),
   };

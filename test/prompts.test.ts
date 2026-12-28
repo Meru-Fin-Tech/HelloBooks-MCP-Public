@@ -11,6 +11,7 @@ import { createServer } from '../src/server.js';
 import { PROMPTS } from '../src/prompts/index.js';
 
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
 async function connect() {
