@@ -14,6 +14,7 @@ import {
 } from '../src/tools/industryBookkeeping.js';
 import { featureSearch } from '../src/tools/featureSearch.js';
 import { buildDocumentIndex } from '../src/lib/documents/index.js';
+import { applyProseFixes } from '../scripts/lib/industryProseFixes.js';
 import { listIndustries } from '../src/tools/listIndustries.js';
 import {
   INDUSTRY_BOOKKEEPING,
@@ -218,4 +219,30 @@ test('industry documents never cite the unpublished guide pages', () => {
   const docs = [...buildDocumentIndex().values()].filter((d) => d.id.startsWith('industry:'));
   assert.equal(docs.length, INDUSTRY_BOOKKEEPING.length);
   for (const d of docs) assert.ok(!d.url.includes('/guides/'), d.id);
+});
+
+test('snapshot carries the prose corrections', () => {
+  for (const b of INDUSTRY_BOOKKEEPING) assert.deepEqual(applyProseFixes(b), b, b.id);
+});
+
+test('revenue-recognition text covers every part of the catalog basis', () => {
+  const text = (id: string) =>
+    INDUSTRY_BOOKKEEPING.find((b) => b.id === id)!.sections.revenueRecognition;
+  assert.match(text('LF.SALON'), /membership fees over the membership term/);
+  assert.match(text('RET.ELEC'), /warranties over the warranty period/);
+  assert.match(text('FIN.INS'), /persistency-linked commission over time/);
+  assert.match(text('FIN.NBFC'), /effective interest rate/);
+  for (const b of INDUSTRY_BOOKKEEPING) {
+    const prose = b.sections.revenueRecognition.split('(catalog basis:')[0];
+    assert.doesNotMatch(prose, /recognise on the \S+ basis/, `${b.id} prints a raw code`);
+    if (/percentage.of.completion/.test(prose)) {
+      assert.match(b.revRecognition, /POC|Milestone/, `${b.id} is not a percentage-of-completion trade`);
+    }
+  }
+});
+
+test('shared tax text names every supported tax regime, Canada included', () => {
+  for (const b of INDUSTRY_BOOKKEEPING.filter((x) => x.countries === 'ALL')) {
+    assert.match(b.sections.taxAndCompliance, /Canada GST\/HST/, b.id);
+  }
 });
