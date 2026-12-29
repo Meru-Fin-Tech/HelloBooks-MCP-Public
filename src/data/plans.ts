@@ -392,7 +392,7 @@ interface RegionConfig {
    * `annual` is always the DISCOUNTED yearly charge and `listAnnual` the price
    * it was taken off (absent = not discounted). Starter carries no `listAnnual`
    * anywhere: its yearly offer is earned at a company count the buyer chooses,
-   * so no static figure may claim it. See ANNUAL_DISCOUNT_PCT.
+   * so no static figure may claim it. See ANNUAL_DISCOUNT_LADDER.
    */
   starter?: { monthly: number; annual: number };
   /**
@@ -485,12 +485,11 @@ interface RegionConfig {
 //     the yearly LIST price each region authored — not off 12x monthly. The
 //     `annual` figures below are therefore the DISCOUNTED charge and
 //     `listAnnual` is what it came off. Monthly prices are untouched.
-//     See ANNUAL_DISCOUNT_PCT for which tiers and regions are in.
 //  3. Scale joined that discount on 2026-12-09 everywhere EXCEPT India, whose
 //     yearly list is already its launch offer. India's Scale therefore carries
 //     no `listAnnual`.
 //
-// v16 (Web-Fire 2026-12-09 -> 2026-12-10) -- THE CURRENT TABLE. Verified
+// v16 (Web-Fire 2026-12-09 -> 2026-12-10). Verified
 // against the live feed (hellobooks.ai/api/feed/pricing.json, updatedAt
 // 2026-12-10T12:22Z) and against pricingConfig.ts at 7aaaea90a. Three changes:
 //
@@ -516,20 +515,32 @@ interface RegionConfig {
 //  3. INDIA GAINS THE INVOICING RUNG at Rs 1,199 A YEAR, billed yearly only
 //     (owner, 2026-12-09). India is the only market that prices it. See
 //     RegionConfig.invoicing for why it is off the ladder.
+//
+// v17 -- THE CURRENT TABLE. Verified against the live feed (updatedAt
+// 2026-12-26T08:39Z) and the pricing pages on 2026-12-28. Yearly prices fell in
+// every market but India, the US offer went to 50% (until 31 January 2027)
+// while the others stayed at 30%, and India's Scale rose to 4,169 / 49,999.
+// The offer percentage is no longer stored: see offerPctOf.
 const US_LADDER = {
-  starter:  { monthly: 14.99, annual:   149 },
-  pro:      { monthly: 39.99, annual:   279,  listAnnual:  399, anchor: 0 },
-  business: { monthly: 79.99, annual:   559,  listAnnual:  799, anchor: 0 },
-  scale:    { monthly:   199, annual:  1393,  listAnnual: 1990 },
+  starter:  { monthly: 14.99, annual:    99 },
+  pro:      { monthly: 39.99, annual:   199,  listAnnual:  399, anchor: 0 },
+  business: { monthly: 79.99, annual:   399,  listAnnual:  799, anchor: 0 },
+  scale:    { monthly:   199, annual:   999,  listAnnual: 1990 },
   cpa:      { monthly:     0, annual:     0,  perClient: 0 },
   packs: { boost: 4.99, power: 12.99, mega: 29.99, ultra: 69.99 },
 };
 
+/** The markets that bill plans locally but sell credit packs in USD. */
+const USD_PACKS = {
+  cpa: US_LADDER.cpa,
+  packs: US_LADDER.packs,
+  packCurrency: { currency: 'USD', symbol: 'US$' },
+} as const;
+
 const REGIONS: RegionConfig[] = [
   { country: 'US', currency: 'USD', symbol: '$', ...US_LADDER },
-  // India: workbook of 6 Dec 2026. Yearly is the headline; monthly is ~2x the
-  // yearly-equivalent. Scale is OUT of the 30% yearly discount here (its list
-  // is already the launch offer), so it has no listAnnual. Prices exclude GST.
+  // India: yearly is the headline; monthly is ~2x the yearly-equivalent.
+  // Prices exclude GST.
   { country: 'IN', currency: 'INR', symbol: '₹',
     starter:  { monthly:   419, annual:  2499 },
     // Billed yearly only -- no `monthly`. India alone prices this rung.
@@ -537,62 +548,47 @@ const REGIONS: RegionConfig[] = [
     pro:      { monthly:   999, annual:  4199, listAnnual: 5999, anchor: 0 },
     business: { monthly:  1669, annual:  6999, listAnnual: 9999, anchor: 0 },
     // NO yearly offer on Scale in India (owner, 2026-12-10): the year is priced
-    // at about twelve monthly payments (12 x 3,339 = 40,068), so there is no
-    // saving to advertise and no `listAnnual`. Was 19,999.
-    scale:    { monthly:  3339, annual: 39999 },
+    // at about twelve monthly payments (12 x 4,169 = 50,028), so there is no
+    // saving to advertise and no `listAnnual`.
+    scale:    { monthly:  4169, annual: 49999 },
     cpa:      { monthly:     0, annual:     0,  perClient: 0 },
     packs: { boost: 249, power: 699, mega: 1999, ultra: 4999 } },
-  // CA, AU, AE bill in their own currency (v14, 2026-11-27 -> 2026-12-03). Plan
-  // figures are the owner's 2026-12-02 local sheet via pricingConfig.ts; packs
-  // have no local rail so they stay USD (packCurrency). GB/SG/NZ joined them
-  // on 2026-12-09.
   { country: 'CA', currency: 'CAD', symbol: 'C$',
-    starter:  { monthly:  15, annual:  150 },
-    pro:      { monthly:  30, annual:  210, listAnnual:  300, anchor: 0 },
-    business: { monthly:  45, annual:  315, listAnnual:  450, anchor: 0 },
-    scale:    { monthly: 180, annual: 1260, listAnnual: 1800 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
-  // GB, SG and NZ bill in their own currency since 2026-12-09 (Web-Fire
-  // f5b6fafb8). Figures via pricingConfig.ts from localPriceLists.ts; annual
-  // list is 10x monthly, and `annual` below is that list less the 30% offer.
+    starter:  { monthly:  15, annual:  100 },
+    pro:      { monthly:  30, annual:  150, listAnnual:  214, anchor: 0 },
+    business: { monthly:  45, annual:  225, listAnnual:  321, anchor: 0 },
+    scale:    { monthly: 180, annual:  905, listAnnual: 1293 },
+    ...USD_PACKS },
   { country: 'GB', currency: 'GBP', symbol: '\u00a3',
-    starter:  { monthly: 10, annual: 100 },
-    pro:      { monthly: 20, annual: 140, listAnnual: 200, anchor: 0 },
-    business: { monthly: 25, annual: 175, listAnnual: 250, anchor: 0 },
-    scale:    { monthly: 65, annual: 455, listAnnual: 650 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
+    starter:  { monthly: 10, annual:  65 },
+    pro:      { monthly: 20, annual: 100, listAnnual: 143, anchor: 0 },
+    business: { monthly: 25, annual: 125, listAnnual: 179, anchor: 0 },
+    scale:    { monthly: 65, annual: 325, listAnnual: 464 },
+    ...USD_PACKS },
   { country: 'AU', currency: 'AUD', symbol: 'A$',
-    starter:  { monthly:  15, annual:  150 },
-    pro:      { monthly:  30, annual:  210, listAnnual:  300, anchor: 0 },
-    business: { monthly:  50, annual:  350, listAnnual:  500, anchor: 0 },
-    scale:    { monthly: 125, annual:  875, listAnnual: 1250 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
-  // AE's yearly list is capped rather than 10x monthly (stays >=40% under Zoho
-  // annual), so its discounted figures are not round numbers.
+    starter:  { monthly:  15, annual: 100 },
+    pro:      { monthly:  30, annual: 150, listAnnual: 214, anchor: 0 },
+    business: { monthly:  50, annual: 250, listAnnual: 357, anchor: 0 },
+    scale:    { monthly: 125, annual: 630, listAnnual: 900 },
+    ...USD_PACKS },
   { country: 'AE', currency: 'AED', symbol: 'AED ',
-    starter:  { monthly:  40, annual:  400 },
-    pro:      { monthly:  75, annual:  451, listAnnual:  645, anchor: 0 },
-    business: { monthly:  95, annual:  602, listAnnual:  860, anchor: 0 },
-    scale:    { monthly: 205, annual: 1411, listAnnual: 2015 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
+    starter:  { monthly:  40, annual:  265 },
+    pro:      { monthly:  75, annual:  375, listAnnual:  536, anchor: 0 },
+    business: { monthly:  95, annual:  475, listAnnual:  679, anchor: 0 },
+    scale:    { monthly: 205, annual: 1030, listAnnual: 1471 },
+    ...USD_PACKS },
   { country: 'SG', currency: 'SGD', symbol: 'S$',
-    starter:  { monthly:  15, annual: 150 },
-    pro:      { monthly:  30, annual: 210, listAnnual:  300, anchor: 0 },
-    business: { monthly:  50, annual: 350, listAnnual:  500, anchor: 0 },
-    scale:    { monthly: 130, annual: 910, listAnnual: 1300 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
+    starter:  { monthly:  15, annual: 100 },
+    pro:      { monthly:  30, annual: 150, listAnnual: 214, anchor: 0 },
+    business: { monthly:  50, annual: 250, listAnnual: 357, anchor: 0 },
+    scale:    { monthly: 130, annual: 655, listAnnual: 936 },
+    ...USD_PACKS },
   { country: 'NZ', currency: 'NZD', symbol: 'NZ$',
-    starter:  { monthly:  15, annual: 150 },
-    pro:      { monthly:  30, annual: 210, listAnnual:  300, anchor: 0 },
-    business: { monthly:  45, annual: 315, listAnnual:  450, anchor: 0 },
-    scale:    { monthly: 120, annual: 840, listAnnual: 1200 },
-    cpa: US_LADDER.cpa, packs: US_LADDER.packs,
-    packCurrency: { currency: 'USD', symbol: 'US$' } },
+    starter:  { monthly:  15, annual: 100 },
+    pro:      { monthly:  30, annual: 150, listAnnual: 214, anchor: 0 },
+    business: { monthly:  45, annual: 225, listAnnual: 321, anchor: 0 },
+    scale:    { monthly: 120, annual: 600, listAnnual: 857 },
+    ...USD_PACKS },
 ];
 
 /**
@@ -611,174 +607,94 @@ export const BILLING_CURRENCY_BY_COUNTRY: Record<CountryCode, CurrencyCode> =
 // ---------------------------------------------------------------------------
 // The yearly offer and the company ladder
 //
-// Mirrored from Web-Fire pricingConfig.ts (ANNUAL_DISCOUNT_PCT,
-// ANNUAL_DISCOUNT_TIERS, ANNUAL_DISCOUNT_LADDER, INCLUDED_COMPANIES,
-// EXTRA_COMPANY_PRICES). An agent quoting a yearly figure needs all of this,
-// because the headline 30% is not the whole rule: the rate depends on the tier,
-// the market and how many companies the buyer adds.
+// Mirrored from the marketing site's pricing rules, read on 2026-12-28. The
+// rate differs by market and tier, so it is worked out from the published
+// price rather than stored: a stored 30% kept quoting US Pro at $279 after the
+// site moved to 50% ($199).
 // ---------------------------------------------------------------------------
 
 /**
- * 30% OFF EVERY YEARLY PLAN, IN EVERY MARKET (owner direction, 2026-12-08).
- *
- * Taken off the yearly LIST price (`PlanPrice.anchorAnnual`), not off 12x
- * monthly. The `annual` figure in this catalog is ALREADY discounted, so never
- * apply this percentage to it again.
- *
- * TWO THINGS NOT TO CONFLATE:
- *  1. "30% off the yearly price" is a different statement from "save X% by
- *     paying yearly". The second is `annual` against 12x `monthly`, is
- *     per-tier, and is bigger — US Pro saves ~42% that way. Both are true;
- *     quoting one as the other is not.
- *  2. India stacks this on its own launch offer, whose yearly list was already
- *     about half the monthly-equivalent, so India Pro reads ~65% below monthly.
- *     That is deliberate.
+ * The yearly offer on one price row, as a whole percentage off its yearly LIST
+ * price (`anchorAnnual`); 0 when there is no offer. `annual` is ALREADY net of
+ * it. Not the same as "save X% by paying yearly", which compares `annual` with
+ * 12x `monthly` and is larger.
  */
-export const ANNUAL_DISCOUNT_PCT = 30;
+export function offerPctOf(price: Pick<PlanPrice, 'annual' | 'anchorAnnual'>): number {
+  if (price.annual <= 0 || price.anchorAnnual <= price.annual) return 0;
+  return Math.round((1 - price.annual / price.anchorAnnual) * 100);
+}
 
-/** Tiers the yearly discount applies to: Pro, Business and Scale.
- *  Starter is deliberately OUT — its offer is earned by adding a company (see
- *  yearlyOfferPct). Free and the Partner Program have no yearly price. */
-export const ANNUAL_DISCOUNT_TIERS: ReadonlySet<PlanType> =
-  new Set<PlanType>(['pro', 'business', 'scale']);
+/** Last day of the yearly offer, in the markets that publish one. */
+const ANNUAL_OFFER_ENDS: Record<string, { iso: string; label: string }> = {
+  US: { iso: '2027-01-31', label: '31 January 2027' },
+  IN: { iso: '2026-12-31', label: '31 December 2026' },
+};
 
-/** Countries where SCALE keeps its yearly list price (owner, 2026-12-09: the
- *  yearly offer on Scale is for every market except India, whose yearly list is
- *  already the launch offer). Pro and Business are discounted everywhere. */
-export const SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES: ReadonlySet<string> =
-  new Set<string>(['IN']);
-
-/**
- * Whether the yearly discount applies to a tier in a country. Pass `country`
- * whenever it is known — without it Scale reads as discounted, which is right
- * everywhere but India.
- */
-export function annualDiscountApplies(plan: PlanType, country?: string): boolean {
-  if (!ANNUAL_DISCOUNT_TIERS.has(plan)) return false;
-  if (plan === 'scale' && country && SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES.has(country)) return false;
-  return true;
+/** The published end date, or undefined when there is none or it has passed. */
+export function annualOfferEnds(pricingCountry: string, now: Date = new Date()): string | undefined {
+  const end = ANNUAL_OFFER_ENDS[pricingCountry];
+  return end && now.toISOString().slice(0, 10) <= end.iso ? end.label : undefined;
 }
 
 /**
- * THE YEARLY OFFER DEEPENS WITH EXTRA COMPANIES (owner, 2026-12-08).
- *
- *   extras = 0   30% on Pro/Business/Scale; nothing on Starter
- *   extras = 1   30%
- *   extras >= 2  38%
- *
- * ONLY 30% AND 38% ARE OWNER-GIVEN. Nothing was said about a third step, so 38%
- * is where it stops — a fourth or tenth company stays at 38% rather than
- * extrapolating a rate nobody set. Add a row here to extend it; never compute
- * one.
+ * INDIA ONLY: the yearly offer deepens with extra companies. One extra earns
+ * 30% (which is how Starter gets any discount), two or more earn 38%, and it
+ * stops there. Elsewhere extra companies do not change the rate.
  */
 export const ANNUAL_DISCOUNT_LADDER: readonly { minExtraCompanies: number; pct: number }[] = [
   { minExtraCompanies: 2, pct: 38 },
   { minExtraCompanies: 1, pct: 30 },
 ];
+export const COMPANY_LADDER_COUNTRY = 'IN';
 
-function ladderPct(extraCompanies: number): number {
-  return ANNUAL_DISCOUNT_LADDER.find((step) => extraCompanies >= step.minExtraCompanies)?.pct ?? 0;
-}
-
-export interface YearlyOfferOpts {
-  /** Is the quote for yearly billing? Monthly is never discounted. */
-  yearly: boolean;
-  /** Companies the buyer wants, including the ones the tier includes. */
-  companies: number;
-  /** Companies the tier includes — INCLUDED_COMPANIES[plan]. */
-  included: number;
-  /** ISO country code. Pass it so Scale is read correctly in India. */
-  country?: string;
-}
-
-/**
- * The yearly discount percentage for one quote, at the company count asked
- * for. 0 means no offer. Starter earns its first 30% by adding a company
- * (owner, 2026-12-08) — which is why no static Starter price may claim a
- * discount.
- */
-export function yearlyOfferPct(plan: PlanType, opts: YearlyOfferOpts): number {
-  if (!opts.yearly) return 0;
-  if (!annualDiscountApplies(plan, opts.country) && plan !== 'starter') return 0;
-  const extras = Math.max(0, opts.companies - opts.included);
-  const base = annualDiscountApplies(plan, opts.country) ? ANNUAL_DISCOUNT_PCT : 0;
-  return Math.max(base, ladderPct(extras));
-}
-
-/** A yearly list price discounted by an explicit percentage, rounded to whole
- *  currency units exactly as the marketing site rounds it. */
-export function discountedAnnualBy(listAnnual: number, pct: number): number {
-  if (!Number.isFinite(listAnnual) || listAnnual <= 0) return 0;
-  if (!Number.isFinite(pct) || pct <= 0) return listAnnual;
-  return Math.round(listAnnual * (1 - pct / 100));
+/** What a plan costs for a year at a company count, before the extra companies
+ *  themselves, and the offer rate behind it. */
+export function yearlyPlanCharge(
+  price: PlanPrice,
+  extraCompanies: number,
+): { amount: number; pct: number } {
+  const base = offerPctOf(price);
+  const ladder = price.country === COMPANY_LADDER_COUNTRY
+    ? ANNUAL_DISCOUNT_LADDER.find((step) => extraCompanies >= step.minExtraCompanies)?.pct ?? 0
+    : 0;
+  // The published charge is authored, not computed (50% off $399 is $199, not
+  // $200), so only a deeper ladder rate is ever calculated.
+  if (ladder <= base) return { amount: price.annual, pct: base };
+  const list = price.anchorAnnual > 0 ? price.anchorAnnual : price.annual;
+  return { amount: Math.round(list * (1 - ladder / 100)), pct: ladder };
 }
 
 /**
- * Companies (legal entities) included in each paid tier — the same counts in
- * every market (owner, 2026-12-08). Scale is UNLIMITED, so it is absent rather
- * than holding a number, and it never shows a company stepper. Free is one
- * company and has no stepper either.
+ * Companies (legal entities) included in each paid tier, in every market: one
+ * subscription covers one. Scale is UNLIMITED, so it is absent rather than
+ * holding a number. Free is one company and cannot add more.
  */
 export const INCLUDED_COMPANIES: Partial<Record<PlanType, number>> = {
   starter: 1,
-  pro: 4,
-  business: 4,
+  pro: 1,
+  business: 1,
 };
 
-/**
- * Price of ONE extra company, per priced market, in that market's plan
- * currency, on any paid plan.
- *
- * PROVENANCE MATTERS HERE, so it is carried in the data: only India's pair is
- * owner-authored (₹1,499/yr · ₹249/mo). Every other market's figure is DERIVED
- * on the marketing site as 25% of that market's Pro list price, rounded to the
- * market's own charm rule. They are published prices — the stepper on each
- * country's pricing page charges them — but an agent asked to justify one
- * should say it follows the 25%-of-Pro rule, not that it was set by hand.
- *
- * 🔴 GB, SG AND NZ ARE A THIRD CASE, and it is why `basis` exists at all. Their
- * amounts (99 / 9.99) were derived when those markets were priced in USD on the
- * US ladder. On 2026-12-09 they moved to GBP / SGD / NZD and Web-Fire's
- * EXTRA_COMPANY_PRICES was NOT re-derived, so the pricing page now renders the
- * same numeral under the local symbol — £99 a year, where 25% of the UK's £200
- * Pro list would be £50. The figure below is therefore what the stepper
- * actually charges, carried faithfully, but it is NOT the 25% rule applied to
- * the local list. An agent quoting one of these three must say it is the
- * published price and not claim a rule behind it. Fix belongs in Web-Fire; when
- * it lands, update the numerals here and move `basis` back.
- */
+/** Published price of ONE extra company, per priced market, on any paid plan. */
 export const EXTRA_COMPANY_PRICES: Partial<Record<CountryCode, {
   annual: number;
   monthly: number;
   currency: CurrencyCode;
   symbol: string;
-  basis:
-    | 'owner-authored'
-    | 'derived-25pct-of-pro'
-    /** Derived against the old USD list, then relabelled when the market left
-     *  it. Published and charged, but not re-derived — see above. */
-    | 'derived-pre-currency-switch';
 }>> = {
-  IN: { annual: 1499, monthly: 249, currency: 'INR', symbol: '₹', basis: 'owner-authored' },
-  US: { annual: 99, monthly: 9.99, currency: 'USD', symbol: '$', basis: 'derived-25pct-of-pro' },
-  GB: { annual: 99, monthly: 9.99, currency: 'GBP', symbol: '£', basis: 'derived-pre-currency-switch' },
-  SG: { annual: 99, monthly: 9.99, currency: 'SGD', symbol: 'S$', basis: 'derived-pre-currency-switch' },
-  NZ: { annual: 99, monthly: 9.99, currency: 'NZD', symbol: 'NZ$', basis: 'derived-pre-currency-switch' },
-  CA: { annual: 75, monthly: 7.5, currency: 'CAD', symbol: 'C$', basis: 'derived-25pct-of-pro' },
-  AU: { annual: 75, monthly: 7.5, currency: 'AUD', symbol: 'A$', basis: 'derived-25pct-of-pro' },
-  AE: { annual: 160, monthly: 19, currency: 'AED', symbol: 'AED ', basis: 'derived-25pct-of-pro' },
+  IN: { annual: 1499, monthly: 249, currency: 'INR', symbol: '₹' },
+  US: { annual: 99, monthly: 9.99, currency: 'USD', symbol: '$' },
+  GB: { annual: 65, monthly: 9.99, currency: 'GBP', symbol: '£' },
+  SG: { annual: 100, monthly: 9.99, currency: 'SGD', symbol: 'S$' },
+  NZ: { annual: 100, monthly: 9.99, currency: 'NZD', symbol: 'NZ$' },
+  CA: { annual: 100, monthly: 7.5, currency: 'CAD', symbol: 'C$' },
+  AU: { annual: 100, monthly: 7.5, currency: 'AUD', symbol: 'A$' },
+  AE: { annual: 265, monthly: 19, currency: 'AED', symbol: 'AED ' },
 };
 
 /** The USD/default extra-company price, for supported countries with no local
  *  price table of their own (they are quoted the US list). */
 export const EXTRA_COMPANY_PRICE_DEFAULT = EXTRA_COMPANY_PRICES.US!;
-
-/**
- * India's yearly launch offer is time-limited (owner, 6 Dec 2026). Single-
- * sourced so every surface states the same day. India only — no other market
- * publishes an end date for the 30% yearly offer.
- */
-export const IN_ANNUAL_OFFER_ENDS = '31 December 2026';
 
 type RegionalPaidPlan = 'starter' | 'invoicing' | 'pro' | 'business' | 'scale' | 'cpa';
 

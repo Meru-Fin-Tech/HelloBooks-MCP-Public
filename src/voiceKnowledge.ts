@@ -24,8 +24,8 @@ import { createHash } from 'node:crypto';
 import { getPricingMeta } from './pricingFeed.js';
 import { listPlans } from './tools/listPlans.js';
 import {
-  ANNUAL_DISCOUNT_PCT,
-  IN_ANNUAL_OFFER_ENDS,
+  annualOfferEnds,
+  offerPctOf,
   INCLUDED_COMPANIES,
   EXTRA_COMPANY_PRICES,
   EXTRA_COMPANY_PRICE_DEFAULT,
@@ -155,13 +155,14 @@ function buildPlans(country: string): VoicePlan[] {
 
     // The yearly offer, where one is running on this tier in this country.
     // The pack states only what is published: the charge, the list it came off
-    // and the percentage. India's offer also has a published end date.
+    // and the percentage, plus the end date in the markets that publish one.
     const isPaid = price.monthly > 0 || price.annual > 0;
     const listAnnual = isPaid ? price.anchorAnnual : 0;
     const offerOn = listAnnual > price.annual;
+    const offerEnds = annualOfferEnds(pricingCountry);
     const yearlyOfferSpoken = offerOn
-      ? `paying yearly is ${ANNUAL_DISCOUNT_PCT} percent off the ${money(price.symbol, price.currency, listAnnual)} yearly price`
-        + (country === 'IN' ? `, and that offer runs to ${IN_ANNUAL_OFFER_ENDS}` : '')
+      ? `paying yearly is ${offerPctOf(price)} percent off the ${money(price.symbol, price.currency, listAnnual)} yearly price`
+        + (offerEnds ? `, and that offer runs to ${offerEnds}` : '')
       : undefined;
 
     let chargedAs: string | undefined;
