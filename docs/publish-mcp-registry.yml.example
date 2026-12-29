@@ -1,0 +1,69 @@
+name: Publish to MCP Registry
+
+# Publishes server.json to the official Model Context Protocol registry
+# (registry.modelcontextprotocol.io) using keyless GitHub OIDC — no secrets,
+# no stored token. The OIDC token names the repository owner (Meru-Fin-Tech), and
+# the registry grants that owner `io.github.Meru-Fin-Tech/*`. The comparison is
+# case-sensitive, so server.json must use that exact casing. Third-party directories (Glama, mcp.so, PulseMCP,
+# mcpservers.org) mirror this registry, so keeping it fresh cascades to them.
+#
+# Triggers:
+#   - a published GitHub Release  (the normal, hands-off path)
+#   - manual dispatch             (first publish / re-publish without a release)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # REQUIRED: GitHub OIDC auth to the registry
+  contents: read
+
+concurrency:
+  group: mcp-registry-publish
+  cancel-in-progress: false
+
+env:
+  # Bump both together. The digest is listed next to the asset on the release page:
+  # https://github.com/modelcontextprotocol/registry/releases
+  MCP_PUBLISHER_VERSION: v1.8.39
+  MCP_PUBLISHER_SHA256: df2520b60945e54538e966cd5f62c35e0cfea254a6b460043adf6cda3582bd29
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Guard — server.json version matches package.json
+        run: |
+          set -euo pipefail
+          sj=$(node -p "require('./server.json').version")
+          pj=$(node -p "require('./package.json').version")
+          echo "server.json=$sj  package.json=$pj"
+          if [ "$sj" != "$pj" ]; then
+            echo "::error::server.json version ($sj) != package.json version ($pj). Bump both before releasing."
+            exit 1
+          fi
+
+      - name: Install mcp-publisher (pinned)
+        run: |
+          set -euo pipefail
+          curl -fsSL \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" \
+            -o mcp-publisher.tar.gz
+          echo "${MCP_PUBLISHER_SHA256}  mcp-publisher.tar.gz" | sha256sum --check --strict
+          tar -xzf mcp-publisher.tar.gz mcp-publisher
+          chmod +x mcp-publisher
+
+      - name: Validate server.json
+        run: ./mcp-publisher validate server.json
+
+      - name: Authenticate (GitHub OIDC — keyless)
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to MCP Registry
+        # Flags must come before the file name, or mcp-publisher exits with a usage error.
+        run: ./mcp-publisher publish --skip-existing server.json
