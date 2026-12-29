@@ -366,7 +366,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     ['analyze_trial_balance', 'Trial balance analysis', 'Analyze a supplied trial balance CSV.'],
     ['analyze_profit_loss', 'Profit and loss analysis', 'Analyze a supplied profit and loss CSV.'],
     ['analyze_balance_sheet', 'Balance sheet analysis', 'Analyze a supplied balance sheet CSV.'],
-    ['list_tax_rates', 'Tax rate catalog', 'List published tax-rate reference data.'],
+    ['list_tax_rates', 'Tax rate catalog', 'List published tax rates by country, plus the 16 default tax codes HelloBooks sets up for Canadian companies.'],
     ['lookup_tax_rate', 'Tax rate lookup', 'Find a published tax-rate reference.'],
     ['list_accountants', 'Accountant directory', 'Search all published accountants with full public details and pagination.'],
     ['get_accountant', 'Full accountant profile', 'Retrieve every published field of a firm profile by slug.'],

@@ -42,7 +42,12 @@ import { INTEGRATIONS } from './data/integrations.js';
 import { COMPETITORS } from './data/competitors.js';
 import { COMPLIANCE_DEADLINES } from './data/complianceDeadlines.js';
 import { COUNTRY_SUPPORT } from './data/countries.js';
-import { TAX_RATES, TAX_RATE_DISCLAIMER } from './data/taxRates.js';
+import {
+  TAX_RATES,
+  TAX_RATE_DISCLAIMER,
+  HELLOBOOKS_DEFAULT_TAX_CODES,
+  DEFAULT_TAX_CODES_SOURCE,
+} from './data/taxRates.js';
 import {
   AUTONOMY_LEGEND,
   BUSINESS_AREAS,
@@ -170,11 +175,16 @@ export const CATALOG_FEEDS: readonly CatalogFeedDescriptor[] = [
     slug: 'tax-rates',
     title: 'Statutory tax rates',
     description:
-      'Statutory GST/VAT/sales-tax slabs per country, with a compliance disclaimer.',
+      'Statutory GST/VAT/sales-tax slabs per country, plus the default tax codes HelloBooks seeds for a new entity (Canada: 16), with a compliance disclaimer.',
     marketingUrl: `${MARKETING_BASE_URL}/global`,
     build: () => ({
       count: TAX_RATES.length,
-      data: { taxRates: TAX_RATES, disclaimer: TAX_RATE_DISCLAIMER },
+      data: {
+        taxRates: TAX_RATES,
+        defaultTaxCodes: HELLOBOOKS_DEFAULT_TAX_CODES,
+        defaultTaxCodesSource: DEFAULT_TAX_CODES_SOURCE,
+        disclaimer: TAX_RATE_DISCLAIMER,
+      },
     }),
   },
   {
