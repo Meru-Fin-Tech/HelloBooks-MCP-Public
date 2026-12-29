@@ -86,6 +86,8 @@ test('TOOL_CATALOG covers every public MCP tool in the discovery surface', () =>
     'list_channels',
     'list_services',
     'how_ai_assistant_helps',
+    'industry_bookkeeping_faq',
+    'list_industries',
     'free_tier_eligibility', 'partner_program_info', 'practice_management_info',
     'analyze_qbo_journal_cleanup', 'analyze_qbo_journal_anomalies',
     'analyze_xero_journal_cleanup', 'analyze_xero_journal_anomalies',

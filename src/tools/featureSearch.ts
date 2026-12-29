@@ -9,6 +9,7 @@ import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { ebookByUrl } from '../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
+import { matchIndustries } from '../lib/industryMatch.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -72,7 +73,8 @@ export interface FeatureSearchHit {
     | 'deadline'
     | 'payment-method'
     | 'feature'
-    | 'article';
+    | 'article'
+    | 'industry';
   id: string;
   label: string;
   description: string;
@@ -352,6 +354,22 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+function searchIndustries(query: string): FeatureSearchHit[] {
+  // Whole-word matching on the industry name only. The substring `score()` used
+  // by the other sources would let 103 guides match words like "is" and "to"
+  // and outrank the plan, integration or deadline the caller asked about.
+  return matchIndustries(query, { nameOnly: true }).map(({ industry: b, score: s }) => ({
+    source: 'industry',
+    id: b.id,
+    label: `${b.name} — bookkeeping guide`,
+    description: b.shortAnswer,
+    context: b.sector,
+    // No per-industry page is live yet; see industryDocuments().
+    url: 'https://hellobooks.ai/features',
+    score: s,
+  }));
+}
+
 export function featureSearch(args: FeatureSearchArgs) {
   const limit = args.limit ?? 20;
   const terms = args.query.trim().split(/\s+/).filter(Boolean);
@@ -365,6 +383,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms, args.query),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
+    ...searchIndustries(args.query),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {

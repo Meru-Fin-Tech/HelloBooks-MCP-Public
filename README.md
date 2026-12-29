@@ -171,6 +171,8 @@ All reads are public and read-only; no API key is required for any of these.
 | `search` | OpenAI connector contract. Free-text search across every public catalog; returns citable document ids as `{ results: [{ id, title, url }] }`. Ranking reuses `feature_search`. |
 | `fetch` | OpenAI connector contract. Resolves one document id from `search` (e.g. `plan:pro`, `deadline:IN:gstr-3b`, `competitor:xero`) into `{ id, title, text, url, metadata }`. |
 | `list_plans` | All HelloBooks plans (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, Partner Program) + Warehouse / Manufacturing add-ons. Optional `country` and `plan` filters; non-priced supported countries return USD/default fallback pricing with metadata. |
+| `industry_bookkeeping_faq` | How to keep the books for an industry: costing, inventory, revenue recognition, accounts, KPIs and seven FAQ sections. Pass `industry` (id or name) or a free-text `query`; optional `country`, `section`. |
+| `list_industries` | The industries in the chart-of-accounts catalog. Optional `sector`, `country`, `query` filters. |
 | `list_integrations` | Banks, payments, payroll, time tracking, shipping, tax-compliance, accounting sync, ecommerce, CRM, storage (Drive/OneDrive), freelance (Upwork). Optional `category`, `country`, `status` filters. |
 | `country_support` | Country support matrix for all 187 public country hubs, with detailed compliance rows where separately curated. |
 | `compliance_capabilities` | For a given country, the supported compliance frameworks with version + cert info. |
