@@ -43,6 +43,7 @@ const EXPECTED_SLUGS = [
   'free-tier-thresholds',
   'partner-program',
   'practice-management',
+  'authenticated-surface',
 ];
 
 test('every expected catalog is exposed as a feed', () => {

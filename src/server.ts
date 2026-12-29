@@ -120,6 +120,8 @@ import { registerPrompts } from './prompts/index.js';
 import { track } from './analytics.js';
 import { listAccountants, listAccountantsSchema, getAccountant } from './accountants.js';
 import { listApiCatalog, apiCatalogSchema } from './apiCatalog.js';
+import { authenticatedSurface, authenticatedSurfaceSchema } from './tools/authenticatedSurface.js';
+export { authenticatedSurface } from './tools/authenticatedSurface.js';
 
 const SERVER_NAME = 'hellobooks-public';
 export const SERVER_VERSION = '1.10.0';
@@ -750,6 +752,15 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('list_industries', args, extra, () => listIndustries(args)),
+  );
+
+  server.tool(
+    'authenticated_surface',
+    'Overview of what sits behind HelloBooks sign-in: the authenticated MCP tools by domain, and the REST API resources with their operations and OAuth scopes. Use it when a developer asks "what can I build with the HelloBooks API?", "what can the authenticated MCP do?" or "which OAuth scopes do I need for invoices?". With no arguments it returns a short overview; pass query, domain or category for tool names, operations and scopes. For the full contract of one API operation use list_api_catalog, and for sandbox and connection steps use get_sandbox_info. Descriptive only: it cannot read or change company data.',
+    authenticatedSurfaceSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('authenticated_surface', args, extra, () => authenticatedSurface(args)),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────
