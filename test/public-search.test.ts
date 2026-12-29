@@ -289,3 +289,33 @@ test('HSN lookups lead for code and rate questions only', () => {
     assert.doesNotMatch(ids(query)[0] ?? '', /^hsn:/, query);
   }
 });
+
+test('a question about HelloBooks pricing returns the plans first', () => {
+  for (const query of [
+    'pricing',
+    'HelloBooks pricing',
+    'how much does HelloBooks cost?',
+    'pricing India',
+    'price list',
+  ]) {
+    const top = publicSearch({ query, limit: 5 }).results.map((r) => r.id);
+    assert.deepEqual(
+      top,
+      ['plan:free', 'plan:starter', 'plan:pro', 'plan:business', 'plan:scale'],
+      `unexpected top results for "${query}"`,
+    );
+  }
+});
+
+test('naming a plan puts that plan first', () => {
+  assert.equal(publicSearch({ query: 'pro plan price' }).results[0].id, 'plan:pro');
+  assert.equal(publicSearch({ query: 'business plan' }).results[0].id, 'plan:business');
+});
+
+test('a price question about something else is not answered with our plans', () => {
+  assert.equal(publicSearch({ query: 'pricing vs Xero' }).results[0].id, 'competitor:xero');
+  assert.equal(publicSearch({ query: 'purchase price' }).results[0].id, 'feature:purchase-orders');
+  const shopify = publicSearch({ query: 'Shopify pricing', limit: 3 }).results.map((r) => r.id);
+  assert.ok(shopify.includes('integration:shopify'), shopify.join(', '));
+  assert.ok(!shopify.some((id) => id.startsWith('plan:')), shopify.join(', '));
+});

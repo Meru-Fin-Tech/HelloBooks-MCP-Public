@@ -67,3 +67,11 @@ test('no tool claims an open world', async () => {
     .map((t) => t.name);
   assert.deepEqual(open, [], `tools not declaring openWorldHint: false: ${open.join(', ')}`);
 });
+
+test('every tool has its own human-readable title', async () => {
+  const tools = await listTools();
+  // The Claude connector directory rejects tools without a title.
+  const missing = tools.filter((t) => !t.title?.trim() || t.title === t.name).map((t) => t.name);
+  assert.deepEqual(missing, [], `tools without a title: ${missing.join(', ')}`);
+  assert.equal(new Set(tools.map((t) => t.title)).size, tools.length, 'titles must be unique');
+});

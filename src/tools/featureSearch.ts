@@ -54,6 +54,28 @@ function queryNamesCountry(query: string, iso: string): boolean {
   return names.some((n) => n !== undefined && padded.includes(` ${n} `));
 }
 
+// Words that ask what HelloBooks itself costs.
+const PRICING_TERMS = new Set([
+  'price', 'prices', 'pricing', 'cost', 'costs', 'plan', 'plans', 'tier', 'tiers',
+  'subscription', 'subscriptions',
+]);
+
+// Words that can sit beside a pricing term without changing what is being asked.
+const PRICING_FILLER_TERMS = new Set([
+  'hellobooks', 'hellobooks.ai', 'how', 'much', 'what', 'which', 'does', 'do', 'is', 'are',
+  'the', 'a', 'an', 'and', 'of', 'for', 'in', 'to', 'your', 'you', 'have', 'list', 'per',
+  'month', 'monthly', 'year', 'yearly', 'annual', 'usa', 'uk', 'uae',
+]);
+
+const COUNTRY_TERMS = new Set(
+  SUPPORTED_COUNTRIES.flatMap((country) => [
+    country.iso.toLowerCase(),
+    ...country.name.toLowerCase().split(/\s+/),
+  ]),
+);
+
+const CORE_PLANS = new Set(['free', 'starter', 'pro', 'business', 'scale']);
+
 export const featureSearchSchema = {
   query: z.string().min(2).max(120)
     .describe('Free-text query, e.g. "BAS lodgement", "multi-currency", "vs QuickBooks", "GSTR-3B due", or "UPI invoice cap".'),
@@ -156,6 +178,38 @@ function searchPlans(terms: string[]): FeatureSearchHit[] {
     }
   }
   return hits;
+}
+
+/**
+ * Plan hits for a question about HelloBooks' own pricing ("pricing", "how much
+ * does HelloBooks cost", "pro plan price"). Plan bullets rarely contain the word
+ * "pricing", so word matching alone ranks unrelated features above the plans.
+ *
+ * Any other subject in the query ("Shopify pricing", "payroll cost", "pricing vs
+ * Xero") means the question is not only about our plans, so it returns nothing
+ * and the normal ranking stands. `floor` is the best score found elsewhere.
+ */
+function searchPlanPricing(terms: string[], floor: number): FeatureSearchHit[] {
+  const words = terms
+    .map((t) => t.toLowerCase().replaceAll(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .filter(Boolean);
+  const plans = getPlans();
+  const planIds = new Set<string>(plans.map((p) => p.plan));
+  if (!words.some((w) => PRICING_TERMS.has(w))) return [];
+  const onlyAboutPricing = words.every(
+    (w) =>
+      PRICING_TERMS.has(w) || PRICING_FILLER_TERMS.has(w) || COUNTRY_TERMS.has(w) || planIds.has(w),
+  );
+  if (!onlyAboutPricing) return [];
+  return plans.map((plan) => ({
+    source: 'plan',
+    id: `${plan.plan}:pricing`,
+    label: `${plan.name} plan pricing`,
+    description: plan.tagline,
+    context: plan.name,
+    url: plan.publicSignupUrl,
+    score: floor + 1 + (CORE_PLANS.has(plan.plan) ? 1 : 0) + (words.includes(plan.plan) ? 2 : 0),
+  }));
 }
 
 function searchIntegrations(terms: string[]): FeatureSearchHit[] {
@@ -526,6 +580,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchKnowledgeBase(args.query),
     ...searchIndustries(args.query),
   ];
+  hits.push(...searchPlanPricing(terms, Math.max(0, ...hits.map((h) => h.score))));
   hits.sort((a, b) => b.score - a.score);
   return {
     query: args.query,
