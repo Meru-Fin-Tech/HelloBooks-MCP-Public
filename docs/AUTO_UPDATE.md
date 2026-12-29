@@ -17,7 +17,7 @@ federates pricing FROM `hellobooks.ai/api/feed/pricing.json`.)
 
 ## Layer 1 — Runtime federation (primary, always on)
 
-Four catalogs refresh themselves live from the marketing origin, with the baked
+Five catalogs refresh themselves live from the marketing origin, with the baked
 `src/data/*` as a fallback. No cron, no commit, no deploy, no GitHub-Actions or
 `workflow`-scope dependency.
 
@@ -25,6 +25,7 @@ Four catalogs refresh themselves live from the marketing origin, with the baked
 | --- | --- | --- | --- |
 | Plans / credit packs | `hellobooks.ai/api/feed/pricing.json` | `src/pricingFeed.ts` | 1h |
 | Articles / blog posts | `hellobooks.ai/sitemap.xml` (`/blog/` URLs) | `src/articlesFeed.ts` | 1h |
+| LinkedIn posts | `hellobooks.ai/api/feed/social.json` | `src/socialFeed.ts` | 1h |
 | HSN / SAC codes | `hellobooks.ai/data/hsn.json` | `src/hsnFeed.ts` | 1h |
 | Help knowledge base | `hellobooks.ai/api/feed/knowledge-base.json` | `src/knowledgeBaseFeed.ts` | 1h |
 
@@ -38,6 +39,11 @@ set once the first background refresh lands (~1h TTL, throttled). A newly
 published post appears in `list_articles` and `/catalog/articles.json`
 automatically. `_meta.dataSource` in each response reports `live-sitemap` vs
 `static-fallback`. Disable with `HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED=1`.
+
+LinkedIn posts ship with no baked entries, so `list_social_posts` stays empty until
+the feed carries some. Invalid rows are skipped. Disable with
+`HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED=1`; refresh the baked copy with
+`npm run sync:social-posts` (it refuses to replace saved posts with an empty feed).
 
 ## Layer 2 — Baked snapshot refresh (optional, cold-start freshness)
 

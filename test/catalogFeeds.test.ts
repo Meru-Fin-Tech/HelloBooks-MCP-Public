@@ -16,6 +16,7 @@
 // convention in tools.test.ts / discovery.test.ts). Must run before imports
 // that transitively pull in pricingFeed.
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_SOCIAL_FEED = '1';
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,11 +39,13 @@ const EXPECTED_SLUGS = [
   'capabilities',
   'payment-methods',
   'articles',
+  'social-posts',
   'videos',
   'services',
   'free-tier-thresholds',
   'partner-program',
   'practice-management',
+  'authenticated-surface',
 ];
 
 test('every expected catalog is exposed as a feed', () => {
@@ -51,6 +54,15 @@ test('every expected catalog is exposed as a feed', () => {
   }
   // No accidental extras without updating this test.
   assert.deepEqual([...CATALOG_FEED_SLUGS].sort(), [...EXPECTED_SLUGS].sort());
+});
+
+test('social-posts feed builds, even while the catalog is empty', () => {
+  const feed = generateCatalogFeed('social-posts') as Record<string, unknown>;
+  assert.ok(feed, 'social-posts feed must exist');
+  assert.equal(feed.catalog, 'social-posts');
+  const data = feed.data as { posts?: unknown };
+  assert.ok(Array.isArray(data.posts));
+  assert.equal(feed.count, (data.posts as unknown[]).length);
 });
 
 test('each feed builds with a consistent, serializable envelope', () => {
@@ -64,7 +76,9 @@ test('each feed builds with a consistent, serializable envelope', () => {
     assert.equal(typeof feed.title, 'string');
     assert.equal(typeof feed.description, 'string');
     assert.equal(typeof feed.count, 'number');
-    assert.ok((feed.count as number) > 0, `feed ${slug} has no records`);
+    // LinkedIn posts start empty and fill from the live feed; never pad them.
+    if (slug !== 'social-posts')
+      assert.ok((feed.count as number) > 0, `feed ${slug} has no records`);
     assert.equal(typeof feed.data, 'object');
     assert.ok(feed.data !== null);
     assert.equal(typeof feed.dateModified, 'string');

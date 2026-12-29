@@ -29,6 +29,7 @@ import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
 import { gstLabel } from '../../data/hsnCodes.js';
 import { getHsnCatalog, getHsnMeta } from '../../hsnFeed.js';
 import { getKbArticles, getKbInfo, getKbMeta, getKbPassages } from '../../knowledgeBaseFeed.js';
+import { INDUSTRY_BOOKKEEPING } from '../../data/industryBookkeeping.js';
 
 /**
  * Citation targets. Every document's `url` must be a hellobooks.ai page that
@@ -292,6 +293,44 @@ function deadlineDocuments(): PublicDocument[] {
   });
 }
 
+function industryDocuments(): PublicDocument[] {
+  return INDUSTRY_BOOKKEEPING.map((b) => ({
+    id: `industry:${b.id}`,
+    title: `${b.name} — bookkeeping guide`,
+    // The per-industry guide pages are not published yet (/guides/<slug> is a
+    // 404), so cite the features page. Switch to the guide once it is live.
+    url: FEATURES_URL,
+    text: lines(
+      `${b.name} — bookkeeping guide (${b.sector})`,
+      b.shortAnswer,
+      '',
+      'Chart of accounts:',
+      b.sections.chartOfAccounts,
+      '',
+      'Revenue recognition:',
+      b.sections.revenueRecognition,
+      '',
+      'Costing & inventory:',
+      b.sections.costingAndInventory,
+      '',
+      'Tax & compliance:',
+      b.sections.taxAndCompliance,
+      '',
+      'Reports & KPIs:',
+      b.sections.reportsAndKpis,
+      '',
+      'Common mistakes:',
+      b.sections.commonMistakes,
+      '',
+      'Getting started with HelloBooks:',
+      b.sections.gettingStarted,
+      '',
+      'Tax/compliance notes are planning hints — confirm current rules with your accountant and the authority source.',
+    ),
+    metadata: { source: 'industry', sector: b.sector, industryCode: b.id },
+  }));
+}
+
 function paymentMethodDocuments(): PublicDocument[] {
   return PAYMENT_METHODS.filter((m) =>
     m.useCases.some((u) => HELLOBOOKS_USE_CASES.includes(u)),
@@ -454,6 +493,7 @@ function buildFresh(): Map<string, PublicDocument> {
     ...articleDocuments(),
     ...hsnDocuments(),
     ...knowledgeBaseDocuments(),
+    ...industryDocuments(),
   ];
   const index = new Map<string, PublicDocument>();
   for (const doc of docs) index.set(doc.id, doc);

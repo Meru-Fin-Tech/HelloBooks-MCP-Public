@@ -27,7 +27,7 @@
 
 import express, { type Request, type Response } from 'express';
 import compression from 'compression';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
@@ -61,6 +61,7 @@ import {
   renderSharePage,
   isValidSlug,
 } from './lib/shareUrl/index.js';
+import { getSocialPosts } from './socialFeed.js';
 import { createReportingRouter } from './reporting/endpoint.js';
 import { z } from 'zod';
 import { listAccountants, listAccountantsSchema, getAccountant } from './accountants.js';
@@ -124,9 +125,9 @@ const sessionLimiter = rateLimit({
   handler: rateLimitHandler('session'),
   keyGenerator: (req) => {
     const sid = req.header('mcp-session-id');
-    // When no session id yet, fall back to IP via the request socket; the IP
-    // limiter above already covers the IPv6-correct keying.
-    return sid ?? `nosession:${req.ip ?? 'unknown'}`;
+    // No session id yet: key by IP. ipKeyGenerator groups IPv6 by subnet, so a
+    // client cannot get a fresh budget from each address it holds.
+    return sid ?? `nosession:${ipKeyGenerator(req.ip ?? 'unknown')}`;
   },
 });
 
@@ -506,6 +507,9 @@ function handleMcpRequestFailure(req: Parameters<typeof handleMcpRequest>[0], re
     process.stderr.write(`${label}: ${err}\n`);
   });
 }
+
+// Start the social feed's first background load now, so early callers see posts.
+getSocialPosts();
 
 app.listen(PORT, HOST, () => {
   process.stdout.write(`hellobooks-mcp-public listening on http://${HOST}:${PORT}\n`);

@@ -12,6 +12,7 @@ import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
 import { getHsnCatalog } from '../hsnFeed.js';
 import { gstLabel } from '../data/hsnCodes.js';
 import { getKbArticles, getKbPassages } from '../knowledgeBaseFeed.js';
+import { matchIndustries } from '../lib/industryMatch.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
   SUPPORTED_COUNTRIES.map((country) => [country.iso, country.name]),
@@ -77,7 +78,8 @@ export interface FeatureSearchHit {
     | 'feature'
     | 'article'
     | 'hsn'
-    | 'knowledge-base';
+    | 'knowledge-base'
+    | 'industry';
   id: string;
   label: string;
   description: string;
@@ -124,6 +126,12 @@ function score(haystack: string, terms: string[]): number {
     else if (h.includes(tl)) s += 2;
   }
   return s;
+}
+
+/** Terms that start a word in `name`, so "is" does not match inside "HisabKitab". */
+function termsStartingWordsIn(name: string, terms: string[]): string[] {
+  const words = name.toLowerCase().split(/[^a-z0-9]+/);
+  return terms.filter((t) => words.some((w) => w.startsWith(t.toLowerCase())));
 }
 
 function filterTerms(terms: string[], stop: Set<string>): string[] {
@@ -230,7 +238,8 @@ function searchCompetitors(terms: string[]): FeatureSearchHit[] {
   const competitorTerms = filterTerms(terms, COMPETITOR_STOP_TERMS);
   const hits: FeatureSearchHit[] = [];
   for (const c of COMPETITORS) {
-    const nameScore = score(`${c.name} ${c.id} ${c.id.replaceAll('-', ' ')}`, competitorTerms);
+    const nameBlob = `${c.name} ${c.id} ${c.id.replaceAll('-', ' ')}`;
+    const nameScore = score(nameBlob, termsStartingWordsIn(nameBlob, competitorTerms));
     const bodyScore = score(`${c.positioningSummary} ${c.segment}`, competitorTerms);
     const s = nameScore * 3 + bodyScore;
     if (s <= 0) continue;
@@ -484,6 +493,22 @@ function searchKnowledgeBase(query: string): FeatureSearchHit[] {
   return hits;
 }
 
+function searchIndustries(query: string): FeatureSearchHit[] {
+  // Whole-word matching on the industry name only. The substring `score()` used
+  // by the other sources would let 103 guides match words like "is" and "to"
+  // and outrank the plan, integration or deadline the caller asked about.
+  return matchIndustries(query, { nameOnly: true }).map(({ industry: b, score: s }) => ({
+    source: 'industry',
+    id: b.id,
+    label: `${b.name} — bookkeeping guide`,
+    description: b.shortAnswer,
+    context: b.sector,
+    // No per-industry page is live yet; see industryDocuments().
+    url: 'https://hellobooks.ai/features',
+    score: s,
+  }));
+}
+
 export function featureSearch(args: FeatureSearchArgs) {
   const limit = args.limit ?? 20;
   const terms = args.query.trim().split(/\s+/).filter(Boolean);
@@ -499,6 +524,7 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchArticles(terms),
     ...searchHsnCodes(args.query),
     ...searchKnowledgeBase(args.query),
+    ...searchIndustries(args.query),
   ];
   hits.sort((a, b) => b.score - a.score);
   return {

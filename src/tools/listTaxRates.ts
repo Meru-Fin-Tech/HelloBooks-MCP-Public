@@ -7,7 +7,14 @@
  */
 
 import { z } from 'zod';
-import { TAX_RATES, TAX_RATE_DISCLAIMER, TAX_RATES_LAST_REVIEWED, type TaxRate } from '../data/taxRates.js';
+import {
+  TAX_RATES,
+  TAX_RATE_DISCLAIMER,
+  TAX_RATES_LAST_REVIEWED,
+  DEFAULT_TAX_CODES_SOURCE,
+  defaultTaxCodesFor,
+  type TaxRate,
+} from '../data/taxRates.js';
 import type { CountryCode } from '../data/plans.js';
 
 export const listTaxRatesSchema = {
@@ -31,9 +38,22 @@ export function listTaxRates(args: ListTaxRatesArgs) {
   if (args.taxType) results = results.filter((r) => r.taxType === args.taxType);
   if (args.scheme) results = results.filter((r) => r.scheme === args.scheme);
 
+  // The default tax codes HelloBooks sets up for the country — what a user
+  // picks from in the product — narrowed to those that use a rate listed above.
+  const listed = new Set(results.map((r) => r.id));
+  const defaultTaxCodes = defaultTaxCodesFor(args.country)
+    .filter((code) => code.components.some((c) => listed.has(c.rateId)));
+  const published = defaultTaxCodesFor(args.country).length > 0;
+
   return {
     rates: results,
     count: results.length,
+    defaultTaxCodes,
+    defaultTaxCodesCount: defaultTaxCodes.length,
+    // An empty list for other countries must not read as "HelloBooks has none".
+    defaultTaxCodesSource: published
+      ? DEFAULT_TAX_CODES_SOURCE
+      : `The default tax codes for ${args.country} are not published here yet. HelloBooks may still provide them.`,
     lastReviewed: TAX_RATES_LAST_REVIEWED,
     disclaimer: TAX_RATE_DISCLAIMER,
   };

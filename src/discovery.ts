@@ -40,6 +40,7 @@ import type { CatalogFeedDescriptor } from './catalogFeeds.js';
 // drifting behind the MCP handshake version, as it had at 0.7.0 vs 1.5.0.
 import { SERVER_VERSION } from './server.js';
 import { PUBLIC_API_PATHS } from './apiCatalog.js';
+import { AGENT_CATALOG } from './data/agentCatalog.js';
 import { SUPPORTED_COUNTRIES } from './data/supportedCountries.js';
 import { PROMPTS } from './prompts/index.js';
 
@@ -108,7 +109,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_plans',
     title: 'List HelloBooks pricing plans',
     summary:
-      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the 30% yearly offer, alongside the list price it came off, the companies each tier includes and what an extra one costs. A subscribed rate is locked for 12 months. Live-federated from hellobooks.ai/api/feed/pricing.json.',
+      'HelloBooks plan tiers (Free, Starter, Pro, Business, Scale, the India-only yearly-billed Invoicing rung, the free Partner Program, plus Warehouse and Manufacturing add-ons) with local prices for 8 priced regions and USD/default fallback pricing for other supported country hubs. Each yearly price is the charged figure, already net of the yearly offer (the rate differs by market), alongside the list price it came off, the companies each tier includes and what an extra one costs. A subscribed rate is locked for 12 months. Live-federated from hellobooks.ai/api/feed/pricing.json.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -124,7 +125,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'estimate_annual_cost',
     title: 'Estimate first-year cost',
     summary:
-      "Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes carry the yearly offer at the rate the company count earns. An estimate, not a quote.",
+      'Itemized first-year total cost of ownership from HelloBooks’ own published prices: plan (annual or monthly), extra companies beyond the ones the tier includes, stackable add-ons, and one-time AI credit packs, in the local currency, with the annual-vs-monthly billing saving. Yearly quotes already carry the yearly offer. An estimate, not a quote.',
     category: 'pricing',
     marketingUrl: `${MARKETING_BASE_URL}/pricing`,
   },
@@ -236,7 +237,7 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     name: 'list_competitors',
     title: 'Competitor positioning',
     summary:
-      'Competitor entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally, AI-native rivals Puzzle/Digits/Finaloop, and managed-service players Bench/Pilot/Zeni) with where HelloBooks wins, where the competitor wins, and pricing notes.',
+      'Competitor entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally, MYOB, Sage, Odoo, India rivals Vyapar/BUSY/Marg/HisabKitab/Refrens/Swipe, AI-native rivals Puzzle/Digits/Finaloop, and managed-service players Bench/Pilot/Zeni) with where HelloBooks wins, where the competitor wins, and pricing notes.',
     category: 'content',
     marketingUrl: `${MARKETING_BASE_URL}/compare`,
   },
@@ -313,6 +314,22 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}`,
   },
   {
+    name: 'list_social_posts',
+    title: 'List LinkedIn social posts',
+    summary:
+      'HelloBooks.ai LinkedIn company-page posts, mirrored for agent discovery — each with its LinkedIn permalink, the matching hellobooks.ai page, and (when promoted) the blog article. Filter by topic, tag, country or free-text query.',
+    category: 'content',
+    marketingUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
+  },
+  {
+    name: 'search_social_posts',
+    title: 'Search LinkedIn social posts',
+    summary:
+      'Search HelloBooks.ai LinkedIn company-page posts by keyword or topic, ranked by title/topic/excerpt/tag match. Returns the LinkedIn permalink and matching hellobooks.ai page for each hit.',
+    category: 'content',
+    marketingUrl: 'https://www.linkedin.com/company/hellobooksai/posts/',
+  },
+  {
     name: 'get_video_details',
     title: 'Get one video',
     summary:
@@ -353,6 +370,22 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     marketingUrl: `${MARKETING_BASE_URL}/features`,
   },
   {
+    name: 'industry_bookkeeping_faq',
+    title: 'Industry bookkeeping guide',
+    summary:
+      'How to keep the books for a specific industry, from the same 103-industry catalog HelloBooks uses to provision a chart of accounts: costing method, inventory mode, revenue recognition, specialized/mandatory accounts, KPIs, and seven FAQ sections (chart of accounts, revenue recognition, costing & inventory, tax & compliance, reports & KPIs, common mistakes, getting started). Match by id, name substring or free-text business description.',
+    category: 'features',
+    marketingUrl: `${MARKETING_BASE_URL}/features`,
+  },
+  {
+    name: 'list_industries',
+    title: 'List supported industries',
+    summary:
+      'The 103 supported industries (the HelloBooks chart-of-accounts catalog), each with id, name, sector and offered-in countries. Filter by sector, country or free-text query; companion to industry_bookkeeping_faq.',
+    category: 'features',
+    marketingUrl: `${MARKETING_BASE_URL}/features`,
+  },
+  {
     name: 'search',
     title: 'Search the public knowledge base',
     summary:
@@ -382,11 +415,12 @@ export const TOOL_CATALOG: readonly ToolMeta[] = [
     ['analyze_trial_balance', 'Trial balance analysis', 'Analyze a supplied trial balance CSV.'],
     ['analyze_profit_loss', 'Profit and loss analysis', 'Analyze a supplied profit and loss CSV.'],
     ['analyze_balance_sheet', 'Balance sheet analysis', 'Analyze a supplied balance sheet CSV.'],
-    ['list_tax_rates', 'Tax rate catalog', 'List published tax-rate reference data.'],
+    ['list_tax_rates', 'Tax rate catalog', 'List published tax rates by country, plus the 16 default tax codes HelloBooks sets up for Canadian companies.'],
     ['lookup_tax_rate', 'Tax rate lookup', 'Find a published tax-rate reference.'],
     ['list_accountants', 'Accountant directory', 'Search all published accountants with full public details and pagination.'],
     ['get_accountant', 'Full accountant profile', 'Retrieve every published field of a firm profile by slug.'],
     ['list_api_catalog', 'All APIs', 'Search public endpoints, MCP tools and authenticated accounting API documentation.'],
+    ['authenticated_surface', 'Authenticated MCP & API surface', 'See what sits behind HelloBooks sign-in: authenticated MCP tools by domain, and REST API resources with their operations and OAuth scopes.'],
   ].map(([name, title, summary]) => ({ name, title, summary, category: 'content' as const, marketingUrl: MARKETING_BASE_URL })),
 ];
 
@@ -741,6 +775,13 @@ export function generateAiPluginManifest(): Record<string, unknown> {
   };
 }
 
+// Sign-in MCP for a customer's own books. Advertised only, never proxied here.
+// This must equal the `resource` in the server's OAuth metadata: MCP clients
+// refuse to sign in when the two differ. Update both URLs together.
+const AUTHENTICATED_SERVER_NAME = 'hellobooks-authenticated';
+const AUTHENTICATED_MCP_URL = 'https://mcp.hellobooks.ai/beta';
+const AUTHENTICATED_MCP_METADATA_URL = 'https://mcp.hellobooks.ai/.well-known/oauth-protected-resource';
+
 /**
  * MCP discovery hint at /.well-known/mcp.json. There is no official well-known
  * spec for MCP yet, but several emerging agent directories (mcp.so, smithery,
@@ -760,6 +801,24 @@ export function generateMcpDiscovery(): Record<string, unknown> {
     tools: TOOL_CATALOG.map((t) => t.name),
     resources: RESOURCE_CATALOG.map((r) => r.uri),
     contact: CONTACT_EMAIL,
+    // Discovery descriptors only. `server` names the MCP server to connect to:
+    // this one, or the sign-in server in relatedServers.
+    agents: AGENT_CATALOG.map(({ featureKeys: _featureKeys, ...agent }) => ({
+      ...agent,
+      auth: agent.access === 'public' ? 'none' : 'oauth2',
+      server: agent.access === 'public' ? SERVER_NAME : AUTHENTICATED_SERVER_NAME,
+    })),
+    relatedServers: [
+      {
+        name: AUTHENTICATED_SERVER_NAME,
+        description:
+          "Beta MCP server for a signed-in customer's own HelloBooks books. Connect to it directly over Streamable HTTP and sign in with OAuth.",
+        endpoint: AUTHENTICATED_MCP_URL,
+        transport: 'streamable-http',
+        auth: 'oauth2',
+        oauthProtectedResource: AUTHENTICATED_MCP_METADATA_URL,
+      },
+    ],
   };
 }
 

@@ -163,6 +163,8 @@ const DETAILED_COUNTRY_SUPPORT: DetailedCountrySupport[] = [
         description: 'Federal and harmonized sales tax tracking.' },
       { key: 'pst-qst', label: 'PST / QST',
         description: 'Provincial and Quebec sales tax.' },
+      { key: 'ca-default-tax-codes', label: '16 default tax codes',
+        description: 'Seeded on entity creation: GST 5% / zero-rated / exempt, HST for ON (13%), NS (14%), NB, PE and NL (15%), PST for BC (7%) and SK (6%), Manitoba RST (7%), Québec QST (9.975%), and GST + provincial combined codes for BC, SK, MB and QC. Full list in list_tax_rates (country=CA).' },
     ],
     compliance: [
       { key: 'cra-gst', label: 'GST/HST Return', authority: 'CRA',

@@ -68,6 +68,13 @@ import { listVideos, listVideosSchema } from './tools/listVideos.js';
 export { listVideos } from './tools/listVideos.js';
 import { searchVideos, searchVideosSchema } from './tools/searchVideos.js';
 export { searchVideos } from './tools/searchVideos.js';
+import {
+  listSocialPosts,
+  listSocialPostsSchema,
+  searchSocialPosts,
+  searchSocialPostsSchema,
+} from './tools/listSocialPosts.js';
+export { listSocialPosts, searchSocialPosts } from './tools/listSocialPosts.js';
 import { getVideoDetails, getVideoDetailsSchema } from './tools/getVideoDetails.js';
 export { getVideoDetails } from './tools/getVideoDetails.js';
 import { getLatestVideos, getLatestVideosSchema } from './tools/getLatestVideos.js';
@@ -107,6 +114,10 @@ import { searchDocs, searchDocsSchema } from './tools/searchDocs.js';
 export { searchDocs } from './tools/searchDocs.js';
 import { howAiAssistantHelps, howAiAssistantHelpsSchema } from './tools/howAiAssistantHelps.js';
 export { howAiAssistantHelps } from './tools/howAiAssistantHelps.js';
+import { industryBookkeeping, industryBookkeepingSchema } from './tools/industryBookkeeping.js';
+export { industryBookkeeping } from './tools/industryBookkeeping.js';
+import { listIndustries, listIndustriesSchema } from './tools/listIndustries.js';
+export { listIndustries } from './tools/listIndustries.js';
 import {
   publicSearch,
   publicFetch,
@@ -121,6 +132,8 @@ import { registerPrompts } from './prompts/index.js';
 import { track } from './analytics.js';
 import { listAccountants, listAccountantsSchema, getAccountant } from './accountants.js';
 import { listApiCatalog, apiCatalogSchema } from './apiCatalog.js';
+import { authenticatedSurface, authenticatedSurfaceSchema } from './tools/authenticatedSurface.js';
+export { authenticatedSurface } from './tools/authenticatedSurface.js';
 
 const SERVER_NAME = 'hellobooks-public';
 export const SERVER_VERSION = '1.10.0';
@@ -486,7 +499,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_competitors',
-    'Return competitor positioning entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally) with where HelloBooks wins, where the competitor wins, and pricing notes. Optional country, tier (primary / secondary), and id filters.',
+    'Return competitor positioning entries (QuickBooks, Xero, FreshBooks, Wave, Zoho Books, Tally; ANZ/UK incumbents MYOB and Sage; Odoo; India rivals Vyapar / BUSY / Marg / HisabKitab / Refrens / Swipe; and managed-service / AI-native rivals) with where HelloBooks wins, where the competitor wins, and pricing notes. Optional country, tier (primary / secondary), and id filters.',
     listCompetitorsSchema,
     READ_ONLY,
     async (args, extra) =>
@@ -569,6 +582,24 @@ export function createServer(): McpServer {
     READ_ONLY,
     async (args, extra) =>
       runTool('search_videos', args, extra, () => searchVideos(args)),
+  );
+
+  server.tool(
+    'list_social_posts',
+    'List HelloBooks.ai LinkedIn company-page posts mirrored for AI agents. Filter by topic, tag, country, or free-text query. Each post returns its LinkedIn permalink, the matching hellobooks.ai page (when set), the infographic image URL, and the promoted blog article id (when promoted). Use this to discover and cite what HelloBooks has published on LinkedIn. The catalog may be empty; if so, say so and link the company page rather than guessing what was posted.',
+    listSocialPostsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_social_posts', args, extra, () => listSocialPosts(args)),
+  );
+
+  server.tool(
+    'search_social_posts',
+    'Search HelloBooks.ai LinkedIn company-page posts by keyword or topic. Ranks by how well each post\'s own title, topic, excerpt and tags match the query — a literal metadata match, never a claim about content. Each result returns the LinkedIn permalink and the matching hellobooks.ai page. Optional `topic` and `limit`.',
+    searchSocialPostsSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('search_social_posts', args, extra, () => searchSocialPosts(args)),
   );
 
   server.tool(
@@ -686,7 +717,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'list_tax_rates',
-    'List statutory tax-rate slabs by jurisdiction — IN GST (5/12/18/28 + zero + exempt + composition trader/manufacturer/restaurant + compensation cess), UK VAT (20 / 5 / zero / exempt), AU GST (10 / GST-free / input-taxed), US sales-tax (state-administered summary, no federal rate), CA GST 5% + HST 13% ON / 15% Atlantic / 14% NS + provincial PST 7% BC / 6% SK / RST 7% MB + QST 9.975% QC, SG GST 9% (+ superseded 8% / zero / exempt), NZ GST 15% (+ zero / exempt), AE VAT 5% (+ zero / exempt). Filter by `country`, `taxType` (GST/VAT/Sales-Tax/HST/PST/QST/IGST/CGST-SGST/TDS/TCS), or `scheme` (standard / reduced / zero / exempt / input-taxed / composition / cess / state-summary). Every entry carries an effective-from date and an authoritative `source` URL (CBIC, gov.uk, ATO, CRA, IRAS, IRD, FTA, Tax Foundation) — agents should confirm the rate against the source before quoting figures to a user. Use this when a user asks "what is the GST rate on X?", "what VAT band does Y fall into?", or "what are the composition slabs in India?". This is the public statutory reference — for an org-specific tax assignment use the authenticated books_classify_event tool.',
+    'List statutory tax-rate slabs by jurisdiction — IN GST (5/12/18/28 + zero + exempt + composition trader/manufacturer/restaurant + compensation cess), UK VAT (20 / 5 / zero / exempt), AU GST (10 / GST-free / input-taxed), US sales-tax (state-administered summary, no federal rate), CA GST 5% (+ zero-rated / exempt) + HST 13% ON / 15% Atlantic / 14% NS + provincial PST 7% BC / 6% SK / RST 7% MB + QST 9.975% QC, SG GST 9% (+ superseded 8% / zero / exempt), NZ GST 15% (+ zero / exempt), AE VAT 5% (+ zero / exempt). Also returns `defaultTaxCodes`: the tax codes HelloBooks sets up for a new company in that country (Canada: 16, e.g. GST-FED, HST-ON, GST-PST-BC). Filter by `country`, `taxType` (GST/VAT/Sales-Tax/HST/PST/QST/IGST/CGST-SGST/TDS/TCS), or `scheme` (standard / reduced / zero / exempt / input-taxed / composition / cess / state-summary). Every entry carries an effective-from date and an authoritative `source` URL (CBIC, gov.uk, ATO, CRA, IRAS, IRD, FTA, Tax Foundation) — agents should confirm the rate against the source before quoting figures to a user. Use this when a user asks "what is the GST rate on X?", "what VAT band does Y fall into?", or "what are the composition slabs in India?". This is the public statutory reference — for an org-specific tax assignment use the authenticated books_classify_event tool.',
     listTaxRatesSchema,
     READ_ONLY,
     async (args) => asJsonContent(listTaxRates(args)),
@@ -694,7 +725,7 @@ export function createServer(): McpServer {
 
   server.tool(
     'lookup_tax_rate',
-    'Pick a single statutory tax-rate slab — either by exact `id` (e.g. `IN-standard-18`, `GB-zero-0`, `CA-hst-13-on`) for a deterministic lookup, or by `country` + free-text `category` (e.g. "office supplies", "restaurant", "exports", "domestic fuel") for a fuzzy best-match. Returns the matched rate, the match score, and the authoritative `source` URL. Use this when a user asks "what slab does X fall into in India?" or "what VAT rate applies to children\'s car seats?". For broader exploration (all slabs in a country / all rates of one scheme), use list_tax_rates. No customer data — public statutory reference only.',
+    'Pick a single statutory tax-rate slab — either by exact `id` (e.g. `IN-standard-18`, `GB-zero-0`, `CA-hst-13-on`) for a deterministic lookup, or by `country` + free-text `category` (e.g. "office supplies", "restaurant", "exports", "domestic fuel") for a fuzzy best-match. Returns the matched rate, the match score, the authoritative `source` URL, and `hellobooksTaxCodes` (the HelloBooks default codes that use that rate; Canada only today). For Canada, name the province in `category` (e.g. "office supplies in Ontario"). Use this when a user asks "what slab does X fall into in India?" or "what VAT rate applies to children\'s car seats?". For broader exploration (all slabs in a country / all rates of one scheme), use list_tax_rates. No customer data — public statutory reference only.',
     lookupTaxRateSchema,
     READ_ONLY,
     async (args) => asJsonContent(lookupTaxRate(args)),
@@ -751,6 +782,35 @@ export function createServer(): McpServer {
           '`how_munimji_helps` has been renamed. Call `how_ai_assistant_helps` instead: same arguments, same answer.',
         ...howAiAssistantHelps(args),
       })),
+  );
+
+  server.tool(
+    'industry_bookkeeping_faq',
+    'How to keep the books for a specific industry — grounded in the same 103-industry catalog HelloBooks uses to provision a company\'s chart of accounts. Pass an industry id (e.g. "RET.JEWEL"), a name substring (e.g. "restaurant", "saas", "cloud kitchen"), or a free-text business description in `query`. Returns the industry\'s costing method, inventory mode, revenue-recognition basis, specialized + mandatory accounts, KPIs, and seven plain-language FAQ sections (chart of accounts, revenue recognition, costing & inventory, tax & compliance, reports & KPIs, common mistakes, getting started), plus up to 5 close alternatives. Optional `country` adds a pointer to the matching statutory deadlines; optional `section` returns just one of the seven. For *which features fit my business* use how_ai_assistant_helps; for *when returns are due* use compliance_deadlines / next_deadlines. Tax/compliance text is a planning hint — every response carries a confirm-with-your-accountant disclaimer.',
+    industryBookkeepingSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('industry_bookkeeping_faq', args, extra, () =>
+        industryBookkeeping(args),
+      ),
+  );
+
+  server.tool(
+    'list_industries',
+    'List the 103 supported industries (the HelloBooks chart-of-accounts catalog) for discovery — each with id, name, sector and the countries it is offered in. Filter by `sector` name substring (e.g. "Retail", "Food", "Healthcare"), `country` (ISO code; ALL-country industries always match), or a free-text `query` over name/sector/id/specialized accounts. Use this to browse, then call industry_bookkeeping_faq with an id for the full bookkeeping guide.',
+    listIndustriesSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('list_industries', args, extra, () => listIndustries(args)),
+  );
+
+  server.tool(
+    'authenticated_surface',
+    'Overview of what sits behind HelloBooks sign-in: the authenticated MCP tools by domain, and the REST API resources with their operations and OAuth scopes. Use it when a developer asks "what can I build with the HelloBooks API?", "what can the authenticated MCP do?" or "which OAuth scopes do I need for invoices?". With no arguments it returns a short overview; pass query, domain or category for tool names, operations and scopes. For the full contract of one API operation use list_api_catalog, and for sandbox and connection steps use get_sandbox_info. Descriptive only: it cannot read or change company data.',
+    authenticatedSurfaceSchema,
+    READ_ONLY,
+    async (args, extra) =>
+      runTool('authenticated_surface', args, extra, () => authenticatedSurface(args)),
   );
 
   // ─── OpenAI connector contract — `search` + `fetch` ───────────────────

@@ -2,25 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { estimateAnnualCost } from '../src/tools/estimateAnnualCost.js';
+import { listPlans } from '../src/tools/listPlans.js';
 
 // Deterministic, offline — pin the baked pricing catalog so the known US rows
-// hold (Pro: monthly 39.99, yearly list 399, charged 279 after the 30% yearly
-// offer).
+// hold (Pro: monthly 39.99, yearly list 399, charged 199 after the 50% US
+// yearly offer).
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
 test('US Pro annual billing uses the annual total and computes the monthly saving', () => {
   const r = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual' });
   assert.equal(r.currency, 'USD');
-  // The 30% yearly offer is already in the catalog's annual figure (399 -> 279);
-  // at the included company count the quote must be exactly that, not 399 and
-  // not 279 discounted a second time.
-  assert.equal(r.planAnnualCost, 279);
-  // monthly*12 (479.88) - annual (279) = 200.88. This is the "save by paying
-  // yearly" figure (~42%), which is NOT the 30% yearly offer.
-  assert.equal(r.annualBillingSavings, 200.88);
-  assert.equal(r.totalFirstYear, 279);
-  assert.equal(r.companies?.yearlyOfferPct, 30);
+  // Exactly the published charge: not the 399 list, not 199 discounted again,
+  // and not 200, which is what computing 50% off 399 gives.
+  assert.equal(r.planAnnualCost, 199);
+  // monthly*12 (479.88) - annual (199): "save by paying yearly" (~59%), which
+  // is NOT the 50% yearly offer.
+  assert.equal(r.annualBillingSavings, 280.88);
+  assert.equal(r.totalFirstYear, 199);
+  assert.equal(r.companies?.yearlyOfferPct, 50);
 });
 
 test('US Pro monthly billing costs monthly*12 and shows no annual saving line', () => {
@@ -28,58 +28,51 @@ test('US Pro monthly billing costs monthly*12 and shows no annual saving line', 
   assert.equal(r.planAnnualCost, 479.88);
   assert.equal(r.totalFirstYear, 479.88);
   // Saving vs monthly is still reported (what annual billing *would* save).
-  assert.equal(r.annualBillingSavings, 200.88);
+  assert.equal(r.annualBillingSavings, 280.88);
   // Monthly billing is never discounted, at any company count.
   assert.equal(r.companies?.yearlyOfferPct, 0);
 });
 
-test('extra companies are charged on top and deepen the yearly offer to 38%', () => {
-  const base = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual' });
-  assert.equal(base.companies?.included, 4);
-  assert.equal(base.companies?.extra, 0);
-  assert.equal(base.extraCompaniesAnnualCost, 0);
-
-  // One extra company: $99 on top, offer still at the 30% base rate.
-  const one = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual', companies: 5 });
-  assert.equal(one.companies?.extra, 1);
-  assert.equal(one.extraCompaniesAnnualCost, 99);
-  assert.equal(one.companies?.yearlyOfferPct, 30);
-  assert.equal(one.planAnnualCost, 279);
-  assert.equal(one.totalFirstYear, 378);
-
-  // Two extra companies: the rate deepens to 38%, taken off the yearly LIST
-  // price (399), replacing the 30% rather than compounding with it.
-  const two = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual', companies: 6 });
-  assert.equal(two.companies?.yearlyOfferPct, 38);
-  assert.equal(two.planAnnualCost, 247);  // round(399 * 0.62)
-  assert.equal(two.extraCompaniesAnnualCost, 198);
-  assert.equal(two.totalFirstYear, 445);
-  assert.ok(two.lineItems.some((l) => l.kind === 'extra-company'));
-
-  // The ladder stops at 38% — nobody authored a third step.
-  const many = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual', companies: 14 });
-  assert.equal(many.companies?.yearlyOfferPct, 38);
-  assert.equal(many.planAnnualCost, 247);
+test('the estimate equals the published yearly price for every plan in every market', () => {
+  for (const plan of ['starter', 'pro', 'business', 'scale'] as const) {
+    for (const p of listPlans({ plan }).plans[0].prices) {
+      const r = estimateAnnualCost({ plan, country: p.country, billing: 'annual' });
+      assert.equal(r.totalFirstYear, p.annual, `${p.country} ${plan}`);
+    }
+  }
 });
 
-test('Starter earns its yearly offer by adding a company; Scale and Free have no stepper', () => {
-  // Starter is out of the standing offer: at its one included company there is
-  // no discount at all.
-  const alone = estimateAnnualCost({ plan: 'starter', country: 'US', billing: 'annual' });
-  assert.equal(alone.companies?.yearlyOfferPct, 0);
-  assert.equal(alone.planAnnualCost, 149);
+test('outside India extra companies are charged on top and leave the offer alone', () => {
+  const two = estimateAnnualCost({ plan: 'pro', country: 'US', billing: 'annual', companies: 3 });
+  assert.equal(two.companies?.included, 1);
+  assert.equal(two.companies?.extra, 2);
+  assert.equal(two.companies?.yearlyOfferPct, 50);
+  assert.equal(two.planAnnualCost, 199);
+  assert.equal(two.extraCompaniesAnnualCost, 198);
+  assert.equal(two.totalFirstYear, 397);
+  assert.ok(two.lineItems.some((l) => l.kind === 'extra-company'));
 
-  // Add a company and it earns 30%, off its own yearly list (149).
-  const two = estimateAnnualCost({ plan: 'starter', country: 'US', billing: 'annual', companies: 2 });
-  assert.equal(two.companies?.yearlyOfferPct, 30);
-  assert.equal(two.planAnnualCost, 104);  // round(149 * 0.7)
-  assert.equal(two.extraCompaniesAnnualCost, 99);
+  const starter = estimateAnnualCost({ plan: 'starter', country: 'GB', billing: 'annual', companies: 2 });
+  assert.equal(starter.companies?.yearlyOfferPct, 0);
+  assert.equal(starter.totalFirstYear, 130); // 65 + 65
+});
 
+test('in India extra companies deepen the yearly offer to 38% and stop there', () => {
+  const at = (plan: 'starter' | 'pro', companies: number) =>
+    estimateAnnualCost({ plan, country: 'IN', billing: 'annual', companies });
+  assert.deepEqual([1, 2, 3, 12].map((n) => at('pro', n).companies?.yearlyOfferPct), [30, 30, 38, 38]);
+  assert.equal(at('pro', 3).planAnnualCost, 3719); // round(5999 * 0.62), off the LIST price
+  // Starter has no standing offer; it earns one by adding a company.
+  assert.deepEqual([1, 2, 3].map((n) => at('starter', n).companies?.yearlyOfferPct), [0, 30, 38]);
+  assert.equal(at('starter', 2).planAnnualCost, 1749); // round(2499 * 0.7)
+});
+
+test('Scale and Free have no company stepper', () => {
   // Scale sells unlimited companies, so a count cannot change its price.
   const scale = estimateAnnualCost({ plan: 'scale', country: 'US', billing: 'annual', companies: 9 });
   assert.equal(scale.companies, null);
   assert.equal(scale.extraCompaniesAnnualCost, 0);
-  assert.equal(scale.planAnnualCost, 1393);
+  assert.equal(scale.planAnnualCost, 999);
   assert.ok(scale.warnings.some((w) => /unlimited companies/i.test(w)));
 
   // Free covers one company and cannot add more.
@@ -90,23 +83,22 @@ test('Starter earns its yearly offer by adding a company; Scale and Free have no
 });
 
 test('India keeps its own extra-company price and Scale stays off the yearly offer there', () => {
-  const pro = estimateAnnualCost({ plan: 'pro', country: 'IN', billing: 'annual', companies: 5 });
+  const pro = estimateAnnualCost({ plan: 'pro', country: 'IN', billing: 'annual', companies: 2 });
   assert.equal(pro.currency, 'INR');
   assert.equal(pro.companies?.pricePerExtra.annual, 1499);
   assert.equal(pro.extraCompaniesAnnualCost, 1499);
   assert.equal(pro.planAnnualCost, 4199);   // 30% off the ₹5,999 yearly list
 
   // India is the one market where Scale keeps its yearly list price: there is
-  // no offer on that rung, so there is nothing to discount. Raised from 19,999
-  // on 2026-12-10 to about twelve monthly payments, which is the point.
+  // no offer on that rung; the year is about twelve monthly payments.
   const scale = estimateAnnualCost({ plan: 'scale', country: 'IN', billing: 'annual' });
-  assert.equal(scale.planAnnualCost, 39999);
+  assert.equal(scale.planAnnualCost, 49999);
   // Paying yearly must therefore show NO saving worth the name here — an
   // estimator that reported one would advertise a discount nobody approved.
   const scaleMonthly = estimateAnnualCost({ plan: 'scale', country: 'IN', billing: 'monthly' });
-  assert.equal(scaleMonthly.planAnnualCost, 40068);
-  assert.ok(scale.annualBillingSavings <= 69,
-    'India Scale must not advertise a yearly saving beyond the ₹69 rounding gap');
+  assert.equal(scaleMonthly.planAnnualCost, 50028);
+  assert.ok(scale.annualBillingSavings <= 29,
+    'India Scale must not advertise a yearly saving beyond the ₹29 rounding gap');
 });
 
 test('Free plan is zero-cost', () => {

@@ -10,7 +10,13 @@
  */
 
 import { z } from 'zod';
-import { TAX_RATES, TAX_RATE_DISCLAIMER, TAX_RATES_LAST_REVIEWED, type TaxRate } from '../data/taxRates.js';
+import {
+  TAX_RATES,
+  TAX_RATE_DISCLAIMER,
+  TAX_RATES_LAST_REVIEWED,
+  defaultTaxCodesUsingRate,
+  type TaxRate,
+} from '../data/taxRates.js';
 import type { CountryCode } from '../data/plans.js';
 
 export const lookupTaxRateSchema = {
@@ -45,6 +51,31 @@ function scoreCategory(rate: TaxRate, query: string): number {
   return overlap;
 }
 
+/** Lower-case, accent-free, singular words: "Québec exports" -> " quebec export ". */
+function normalise(text: string): string {
+  const words = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return ` ${words.map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)).join(' ')} `;
+}
+
+const QUALIFIERS = /^(basic|most|certain|long-term) /;
+
+/**
+ * Canada's rate depends on the province as well as the item, so word overlap is
+ * not safe: it read "commercial rent" as exempt residential rent, and
+ * "consulting services" as Saskatchewan PST. A 0% row needs one of its
+ * categories in full, and a provincial row needs its province named.
+ */
+function matchByProvince(candidates: TaxRate[], query: string): TaxRate | undefined {
+  const q = normalise(query);
+  const zeroRated = candidates.find((r) => r.rate === 0
+    && r.exampleCategories.some((c) => q.includes(normalise(c.replace(QUALIFIERS, '')))));
+  if (zeroRated) return zeroRated;
+  return candidates.find((r) => r.regions?.some((name) => (
+    // Postal codes only count in capitals.
+    name === name.toUpperCase() ? new RegExp(`\\b${name}\\b`).test(query) : q.includes(normalise(name))
+  )));
+}
+
 export function lookupTaxRate(args: LookupTaxRateArgs) {
   if (args.id) {
     const match = TAX_RATES.find((r) => r.id === args.id);
@@ -56,7 +87,13 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
         disclaimer: TAX_RATE_DISCLAIMER,
       };
     }
-    return { match, score: 100, lastReviewed: TAX_RATES_LAST_REVIEWED, disclaimer: TAX_RATE_DISCLAIMER };
+    return {
+      match,
+      score: 100,
+      hellobooksTaxCodes: defaultTaxCodesUsingRate(match.id),
+      lastReviewed: TAX_RATES_LAST_REVIEWED,
+      disclaimer: TAX_RATE_DISCLAIMER,
+    };
   }
 
   if (!args.country) {
@@ -88,7 +125,24 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
     return {
       match: standard,
       score: 0,
+      hellobooksTaxCodes: defaultTaxCodesUsingRate(standard.id),
       note: 'No category provided — returned the standard slab for the country.',
+      disclaimer: TAX_RATE_DISCLAIMER,
+    };
+  }
+
+  if (candidates.some((r) => r.regions)) {
+    const match = matchByProvince(candidates, args.category);
+    const rate = match ?? candidates.find((r) => r.scheme === 'standard' && !r.regions) ?? candidates[0]!;
+    return {
+      match: rate,
+      score: match ? 100 : 0,
+      hellobooksTaxCodes: defaultTaxCodesUsingRate(rate.id),
+      ...(match ? {} : {
+        note: 'No listed zero-rated or exempt category matched, so this is the federal rate, which is all Alberta and the territories charge. ' +
+          'Elsewhere the full rate depends on the province: name it in `category`, e.g. "office supplies in Ontario".',
+      }),
+      lastReviewed: TAX_RATES_LAST_REVIEWED,
       disclaimer: TAX_RATE_DISCLAIMER,
     };
   }
@@ -105,6 +159,9 @@ export function lookupTaxRate(args: LookupTaxRateArgs) {
   return {
     match: best,
     score: bestScore,
+    // The HelloBooks default tax codes that implement this statutory rate —
+    // e.g. CA-gst-5 → GST-FED plus the four GST+provincial combined codes.
+    hellobooksTaxCodes: best ? defaultTaxCodesUsingRate(best.id) : [],
     lastReviewed: TAX_RATES_LAST_REVIEWED,
     disclaimer: TAX_RATE_DISCLAIMER,
   };

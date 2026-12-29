@@ -61,3 +61,20 @@ test('server.json remote still points at the canonical MCP endpoint', () => {
     'the registry remote must match the documented /mcp endpoint',
   );
 });
+
+// The official MCP registry rejects a publish that breaks either rule below, and
+// nothing in this repo's build would otherwise notice until someone publishes.
+test('server.json title and description fit the MCP registry limits', () => {
+  const server = readJson('server.json') as { title: string; description: string };
+  for (const field of ['title', 'description'] as const) {
+    const { length } = server[field];
+    assert.ok(length >= 1 && length <= 100, `server.json ${field} is ${length} characters; the registry allows 1-100`);
+  }
+});
+
+test('server.json name uses the exact casing of the GitHub owner', () => {
+  // The registry grants `io.github.<login>/*` and compares it case-sensitively.
+  const server = readJson('server.json') as { name: string; repository: { url: string } };
+  const owner = new URL(server.repository.url).pathname.split('/')[1];
+  assert.equal(server.name, `io.github.${owner}/hellobooks-public`);
+});
