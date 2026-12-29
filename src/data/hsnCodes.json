@@ -1,0 +1,1034 @@
+{
+  "version": "2026-07-curated-v2-gst2.0",
+  "note": "Curated representative HSN list covering the most-searched chapters and subheadings. GST rates reflect the GST 2.0 rationalisation effective 22 September 2025 (slabs 0 / 5 / 18 / 40, plus 0.25 / 1.5 / 3 special rates; the 12% and 28% slabs were abolished). Apparel and footwear are 5% up to Rs. 2,500 per piece and 18% above; small cars and motorcycles up to 350cc are 18% while larger/luxury variants are 40%. For chapter 99 services see SAC codes. Always verify against the latest GST Council notification before filing.",
+  "items": [
+    {
+      "code": "0101",
+      "level": 4,
+      "description": "Live horses, asses, mules and hinnies",
+      "gst": 0
+    },
+    {
+      "code": "0201",
+      "level": 4,
+      "description": "Meat of bovine animals, fresh or chilled",
+      "gst": 0
+    },
+    {
+      "code": "0202",
+      "level": 4,
+      "description": "Meat of bovine animals, frozen",
+      "gst": 0
+    },
+    {
+      "code": "0207",
+      "level": 4,
+      "description": "Meat and edible offal of poultry, fresh / chilled / frozen",
+      "gst": 0
+    },
+    {
+      "code": "0301",
+      "level": 4,
+      "description": "Live fish",
+      "gst": 0
+    },
+    {
+      "code": "0302",
+      "level": 4,
+      "description": "Fish, fresh or chilled (excluding fillets)",
+      "gst": 0
+    },
+    {
+      "code": "0303",
+      "level": 4,
+      "description": "Fish, frozen (excluding fillets)",
+      "gst": 0
+    },
+    {
+      "code": "0401",
+      "level": 4,
+      "description": "Milk and cream, not concentrated, not sweetened",
+      "gst": 0
+    },
+    {
+      "code": "0402",
+      "level": 4,
+      "description": "Milk and cream, concentrated or sweetened (incl. milk powder)",
+      "gst": 5
+    },
+    {
+      "code": "040221",
+      "level": 6,
+      "description": "Milk in powder form, fat > 1.5%, unsweetened",
+      "gst": 5
+    },
+    {
+      "code": "0403",
+      "level": 4,
+      "description": "Buttermilk, curdled milk, yoghurt, kephir",
+      "gst": 5
+    },
+    {
+      "code": "0406",
+      "level": 4,
+      "description": "Cheese and curd",
+      "gst": 5
+    },
+    {
+      "code": "0407",
+      "level": 4,
+      "description": "Birds' eggs, in shell, fresh / preserved / cooked",
+      "gst": 0
+    },
+    {
+      "code": "0409",
+      "level": 4,
+      "description": "Natural honey",
+      "gst": 0
+    },
+    {
+      "code": "0701",
+      "level": 4,
+      "description": "Potatoes, fresh or chilled",
+      "gst": 0
+    },
+    {
+      "code": "0702",
+      "level": 4,
+      "description": "Tomatoes, fresh or chilled",
+      "gst": 0
+    },
+    {
+      "code": "0703",
+      "level": 4,
+      "description": "Onions, shallots, garlic, leeks, fresh or chilled",
+      "gst": 0
+    },
+    {
+      "code": "0712",
+      "level": 4,
+      "description": "Dried vegetables, whole / cut / sliced / broken / powdered",
+      "gst": 5
+    },
+    {
+      "code": "0713",
+      "level": 4,
+      "description": "Dried leguminous vegetables, shelled (pulses)",
+      "gst": 0
+    },
+    {
+      "code": "0801",
+      "level": 4,
+      "description": "Coconuts, brazil nuts and cashew nuts, fresh / dried",
+      "gst": 5
+    },
+    {
+      "code": "0802",
+      "level": 4,
+      "description": "Other nuts (almonds, hazelnuts, walnuts, pistachios), fresh / dried",
+      "gst": 5
+    },
+    {
+      "code": "0803",
+      "level": 4,
+      "description": "Bananas, including plantains, fresh or dried",
+      "gst": 0
+    },
+    {
+      "code": "0805",
+      "level": 4,
+      "description": "Citrus fruit, fresh or dried",
+      "gst": 0
+    },
+    {
+      "code": "0808",
+      "level": 4,
+      "description": "Apples, pears and quinces, fresh",
+      "gst": 0
+    },
+    {
+      "code": "0901",
+      "level": 4,
+      "description": "Coffee, whether or not roasted or decaffeinated",
+      "gst": 5
+    },
+    {
+      "code": "0902",
+      "level": 4,
+      "description": "Tea, whether or not flavoured",
+      "gst": 5
+    },
+    {
+      "code": "0904",
+      "level": 4,
+      "description": "Pepper of genus Piper; dried / crushed / ground",
+      "gst": 5
+    },
+    {
+      "code": "0908",
+      "level": 4,
+      "description": "Nutmeg, mace and cardamoms",
+      "gst": 5
+    },
+    {
+      "code": "0910",
+      "level": 4,
+      "description": "Ginger, saffron, turmeric, thyme, bay leaves, spices nes",
+      "gst": 5
+    },
+    {
+      "code": "1001",
+      "level": 4,
+      "description": "Wheat and meslin",
+      "gst": 0
+    },
+    {
+      "code": "1006",
+      "level": 4,
+      "description": "Rice",
+      "gst": 0
+    },
+    {
+      "code": "100630",
+      "level": 6,
+      "description": "Semi-milled or wholly milled rice",
+      "gst": 0
+    },
+    {
+      "code": "1101",
+      "level": 4,
+      "description": "Wheat or meslin flour",
+      "gst": 0
+    },
+    {
+      "code": "1102",
+      "level": 4,
+      "description": "Cereal flours other than of wheat or meslin",
+      "gst": 0
+    },
+    {
+      "code": "1201",
+      "level": 4,
+      "description": "Soya beans, whether or not broken",
+      "gst": 5
+    },
+    {
+      "code": "1207",
+      "level": 4,
+      "description": "Other oil seeds and oleaginous fruits",
+      "gst": 5
+    },
+    {
+      "code": "1507",
+      "level": 4,
+      "description": "Soya-bean oil and its fractions",
+      "gst": 5
+    },
+    {
+      "code": "1511",
+      "level": 4,
+      "description": "Palm oil and its fractions",
+      "gst": 5
+    },
+    {
+      "code": "1512",
+      "level": 4,
+      "description": "Sunflower-seed, safflower or cotton-seed oil and fractions",
+      "gst": 5
+    },
+    {
+      "code": "1701",
+      "level": 4,
+      "description": "Cane or beet sugar and chemically pure sucrose, solid",
+      "gst": 5
+    },
+    {
+      "code": "1704",
+      "level": 4,
+      "description": "Sugar confectionery (incl. white chocolate), not containing cocoa",
+      "gst": 18
+    },
+    {
+      "code": "1806",
+      "level": 4,
+      "description": "Chocolate and other food preparations containing cocoa",
+      "gst": 18
+    },
+    {
+      "code": "1901",
+      "level": 4,
+      "description": "Malt extract; food preparations of flour, groats, meal",
+      "gst": 18
+    },
+    {
+      "code": "1902",
+      "level": 4,
+      "description": "Pasta (whether or not cooked / stuffed)",
+      "gst": 18
+    },
+    {
+      "code": "1905",
+      "level": 4,
+      "description": "Bread, pastry, cakes, biscuits and other bakers' wares",
+      "gst": 18
+    },
+    {
+      "code": "190520",
+      "level": 6,
+      "description": "Gingerbread and the like",
+      "gst": 18
+    },
+    {
+      "code": "190531",
+      "level": 6,
+      "description": "Sweet biscuits",
+      "gst": 18
+    },
+    {
+      "code": "2009",
+      "level": 4,
+      "description": "Fruit / vegetable juices, unfermented and unsweetened",
+      "gst": 5
+    },
+    {
+      "code": "2101",
+      "level": 4,
+      "description": "Extracts, essences and concentrates of coffee, tea or mate",
+      "gst": 18
+    },
+    {
+      "code": "2103",
+      "level": 4,
+      "description": "Sauces and preparations therefor; mixed condiments / seasonings",
+      "gst": 5
+    },
+    {
+      "code": "2106",
+      "level": 4,
+      "description": "Food preparations not elsewhere specified or included",
+      "gst": 18
+    },
+    {
+      "code": "2201",
+      "level": 4,
+      "description": "Waters, incl. mineral and aerated, not sweetened / flavoured",
+      "gst": 18
+    },
+    {
+      "code": "2202",
+      "level": 4,
+      "description": "Waters with added sugar or other sweetening, incl. soft drinks",
+      "gst": 40
+    },
+    {
+      "code": "220210",
+      "level": 6,
+      "description": "Aerated waters with added sugar / sweetener (40% demerit slab)",
+      "gst": 40
+    },
+    {
+      "code": "2203",
+      "level": 4,
+      "description": "Beer made from malt",
+      "gst": 40
+    },
+    {
+      "code": "2208",
+      "level": 4,
+      "description": "Undenatured ethyl alcohol; spirits, liqueurs and other spirituous beverages",
+      "gst": 40
+    },
+    {
+      "code": "2402",
+      "level": 4,
+      "description": "Cigars, cheroots, cigarillos and cigarettes of tobacco",
+      "gst": 40
+    },
+    {
+      "code": "2403",
+      "level": 4,
+      "description": "Other manufactured tobacco and substitutes (incl. chewing tobacco)",
+      "gst": 40
+    },
+    {
+      "code": "2501",
+      "level": 4,
+      "description": "Salt (incl. table salt and denatured salt)",
+      "gst": 0
+    },
+    {
+      "code": "2523",
+      "level": 4,
+      "description": "Portland cement, aluminous cement, slag / supersulphate cement",
+      "gst": 18
+    },
+    {
+      "code": "2701",
+      "level": 4,
+      "description": "Coal; briquettes, ovoids and similar solid fuels from coal",
+      "gst": 5
+    },
+    {
+      "code": "2710",
+      "level": 4,
+      "description": "Petroleum oils (excl. crude); preparations nes (lubricants, etc.)",
+      "gst": 18
+    },
+    {
+      "code": "2716",
+      "level": 4,
+      "description": "Electrical energy",
+      "gst": 0
+    },
+    {
+      "code": "3004",
+      "level": 4,
+      "description": "Medicaments (mixed or unmixed) put up in measured doses",
+      "gst": 5
+    },
+    {
+      "code": "300490",
+      "level": 6,
+      "description": "Other medicaments put up for retail sale",
+      "gst": 5
+    },
+    {
+      "code": "3005",
+      "level": 4,
+      "description": "Wadding, gauze, bandages and similar articles",
+      "gst": 5
+    },
+    {
+      "code": "3006",
+      "level": 4,
+      "description": "Pharmaceutical goods specified in note 4 to chapter 30",
+      "gst": 5
+    },
+    {
+      "code": "3208",
+      "level": 4,
+      "description": "Paints / varnishes — synthetic polymers in non-aqueous medium",
+      "gst": 18
+    },
+    {
+      "code": "3304",
+      "level": 4,
+      "description": "Beauty / make-up preparations; skin / hair / manicure preparations",
+      "gst": 18
+    },
+    {
+      "code": "3305",
+      "level": 4,
+      "description": "Preparations for use on the hair",
+      "gst": 18
+    },
+    {
+      "code": "3306",
+      "level": 4,
+      "description": "Preparations for oral or dental hygiene (incl. toothpaste)",
+      "gst": 18
+    },
+    {
+      "code": "3401",
+      "level": 4,
+      "description": "Soap; organic surface-active products and preparations",
+      "gst": 18
+    },
+    {
+      "code": "3402",
+      "level": 4,
+      "description": "Organic surface-active agents; washing and cleaning preparations",
+      "gst": 18
+    },
+    {
+      "code": "3506",
+      "level": 4,
+      "description": "Prepared glues and other prepared adhesives",
+      "gst": 18
+    },
+    {
+      "code": "3814",
+      "level": 4,
+      "description": "Organic composite solvents and thinners",
+      "gst": 18
+    },
+    {
+      "code": "3917",
+      "level": 4,
+      "description": "Tubes, pipes and hoses, and fittings, of plastics",
+      "gst": 18
+    },
+    {
+      "code": "3923",
+      "level": 4,
+      "description": "Articles for conveyance or packing of goods, of plastics",
+      "gst": 18
+    },
+    {
+      "code": "3924",
+      "level": 4,
+      "description": "Tableware, kitchenware, household / hygienic articles, of plastics",
+      "gst": 18
+    },
+    {
+      "code": "3926",
+      "level": 4,
+      "description": "Other articles of plastics",
+      "gst": 18
+    },
+    {
+      "code": "4011",
+      "level": 4,
+      "description": "New pneumatic tyres, of rubber",
+      "gst": 18
+    },
+    {
+      "code": "4202",
+      "level": 4,
+      "description": "Trunks, suitcases, vanity / executive / school bags etc.",
+      "gst": 18
+    },
+    {
+      "code": "4407",
+      "level": 4,
+      "description": "Wood sawn or chipped lengthwise, sliced or peeled",
+      "gst": 18
+    },
+    {
+      "code": "4418",
+      "level": 4,
+      "description": "Builders' joinery and carpentry of wood",
+      "gst": 18
+    },
+    {
+      "code": "4801",
+      "level": 4,
+      "description": "Newsprint, in rolls or sheets",
+      "gst": 5
+    },
+    {
+      "code": "4802",
+      "level": 4,
+      "description": "Uncoated paper / paperboard for writing, printing or other graphic",
+      "gst": 18
+    },
+    {
+      "code": "4818",
+      "level": 4,
+      "description": "Toilet paper, handkerchiefs, towels, tablecloths of paper",
+      "gst": 18
+    },
+    {
+      "code": "4819",
+      "level": 4,
+      "description": "Cartons, boxes, cases, bags and other packing containers of paper",
+      "gst": 18
+    },
+    {
+      "code": "4901",
+      "level": 4,
+      "description": "Printed books, brochures, leaflets and similar printed matter",
+      "gst": 0
+    },
+    {
+      "code": "4902",
+      "level": 4,
+      "description": "Newspapers, journals and periodicals",
+      "gst": 0
+    },
+    {
+      "code": "5007",
+      "level": 4,
+      "description": "Woven fabrics of silk or of silk waste",
+      "gst": 5
+    },
+    {
+      "code": "5208",
+      "level": 4,
+      "description": "Woven fabrics of cotton, ≥85% cotton, ≤200 g/m²",
+      "gst": 5
+    },
+    {
+      "code": "5407",
+      "level": 4,
+      "description": "Woven fabrics of synthetic filament yarn",
+      "gst": 5
+    },
+    {
+      "code": "6101",
+      "level": 4,
+      "description": "Men's or boys' overcoats, anoraks etc., knitted / crocheted",
+      "gst": 5
+    },
+    {
+      "code": "6109",
+      "level": 4,
+      "description": "T-shirts, singlets and other vests, knitted or crocheted",
+      "gst": 5
+    },
+    {
+      "code": "610910",
+      "level": 6,
+      "description": "T-shirts, singlets and other vests, of cotton, knitted",
+      "gst": 5
+    },
+    {
+      "code": "6204",
+      "level": 4,
+      "description": "Women's or girls' suits, dresses, skirts, trousers etc.",
+      "gst": 5
+    },
+    {
+      "code": "6211",
+      "level": 4,
+      "description": "Track suits, ski suits and swimwear; other garments",
+      "gst": 5
+    },
+    {
+      "code": "6403",
+      "level": 4,
+      "description": "Footwear with rubber, plastic, leather or composition leather soles",
+      "gst": 18
+    },
+    {
+      "code": "6404",
+      "level": 4,
+      "description": "Footwear with outer soles of rubber / plastics / leather, textile uppers",
+      "gst": 5
+    },
+    {
+      "code": "6810",
+      "level": 4,
+      "description": "Articles of cement, concrete or artificial stone",
+      "gst": 18
+    },
+    {
+      "code": "6907",
+      "level": 4,
+      "description": "Ceramic flags and paving, hearth or wall tiles",
+      "gst": 18
+    },
+    {
+      "code": "7013",
+      "level": 4,
+      "description": "Glassware (other than that of 7010 or 7018) for table / kitchen",
+      "gst": 18
+    },
+    {
+      "code": "7113",
+      "level": 4,
+      "description": "Articles of jewellery and parts thereof, of precious metal",
+      "gst": 3
+    },
+    {
+      "code": "7117",
+      "level": 4,
+      "description": "Imitation jewellery",
+      "gst": 3
+    },
+    {
+      "code": "7213",
+      "level": 4,
+      "description": "Bars and rods, hot-rolled, in irregularly wound coils, iron / non-alloy steel",
+      "gst": 18
+    },
+    {
+      "code": "7308",
+      "level": 4,
+      "description": "Structures (excl. prefab buildings of 9406) and parts of iron / steel",
+      "gst": 18
+    },
+    {
+      "code": "7321",
+      "level": 4,
+      "description": "Stoves, ranges, grates, cookers, etc., of iron or steel",
+      "gst": 18
+    },
+    {
+      "code": "7323",
+      "level": 4,
+      "description": "Table, kitchen or other household articles of iron / steel",
+      "gst": 5
+    },
+    {
+      "code": "7615",
+      "level": 4,
+      "description": "Table, kitchen or other household articles of aluminium",
+      "gst": 5
+    },
+    {
+      "code": "8201",
+      "level": 4,
+      "description": "Hand tools (spades, shovels, axes, sickles, etc.)",
+      "gst": 5
+    },
+    {
+      "code": "8413",
+      "level": 4,
+      "description": "Pumps for liquids; liquid elevators",
+      "gst": 18
+    },
+    {
+      "code": "8414",
+      "level": 4,
+      "description": "Air or vacuum pumps; air or other gas compressors; fans",
+      "gst": 18
+    },
+    {
+      "code": "8415",
+      "level": 4,
+      "description": "Air conditioning machines",
+      "gst": 18
+    },
+    {
+      "code": "8418",
+      "level": 4,
+      "description": "Refrigerators, freezers and other refrigerating / freezing equipment",
+      "gst": 18
+    },
+    {
+      "code": "8422",
+      "level": 4,
+      "description": "Dish-washing machines; packing / wrapping / sealing machinery",
+      "gst": 18
+    },
+    {
+      "code": "8443",
+      "level": 4,
+      "description": "Printing machinery; ink-jet printing machines",
+      "gst": 18
+    },
+    {
+      "code": "8471",
+      "level": 4,
+      "description": "Automatic data processing machines (computers) and units thereof",
+      "gst": 18
+    },
+    {
+      "code": "847130",
+      "level": 6,
+      "description": "Portable ADP machines, weight ≤10 kg (laptops, tablets)",
+      "gst": 18
+    },
+    {
+      "code": "8473",
+      "level": 4,
+      "description": "Parts and accessories suitable for machines of 8469 to 8472",
+      "gst": 18
+    },
+    {
+      "code": "8481",
+      "level": 4,
+      "description": "Taps, cocks, valves and similar appliances for pipes / tanks",
+      "gst": 18
+    },
+    {
+      "code": "8482",
+      "level": 4,
+      "description": "Ball or roller bearings",
+      "gst": 18
+    },
+    {
+      "code": "8501",
+      "level": 4,
+      "description": "Electric motors and generators (excl. generating sets)",
+      "gst": 18
+    },
+    {
+      "code": "8504",
+      "level": 4,
+      "description": "Electrical transformers, static converters, inductors",
+      "gst": 18
+    },
+    {
+      "code": "8507",
+      "level": 4,
+      "description": "Electric accumulators (incl. lithium-ion batteries)",
+      "gst": 18
+    },
+    {
+      "code": "8517",
+      "level": 4,
+      "description": "Telephone sets, incl. smartphones; other apparatus for transmission",
+      "gst": 18
+    },
+    {
+      "code": "851712",
+      "level": 6,
+      "description": "Telephones for cellular networks (mobile phones / smartphones)",
+      "gst": 18
+    },
+    {
+      "code": "8528",
+      "level": 4,
+      "description": "Monitors and projectors; reception apparatus for TV",
+      "gst": 18
+    },
+    {
+      "code": "8536",
+      "level": 4,
+      "description": "Electrical apparatus for switching ≤1000 V (switches, plugs, etc.)",
+      "gst": 18
+    },
+    {
+      "code": "8703",
+      "level": 4,
+      "description": "Motor cars and other vehicles for transport of persons",
+      "gst": 18
+    },
+    {
+      "code": "8704",
+      "level": 4,
+      "description": "Motor vehicles for the transport of goods",
+      "gst": 18
+    },
+    {
+      "code": "8711",
+      "level": 4,
+      "description": "Motorcycles (incl. mopeds) and cycles fitted with auxiliary motor",
+      "gst": 18
+    },
+    {
+      "code": "8714",
+      "level": 4,
+      "description": "Parts and accessories of vehicles of 8711 to 8713",
+      "gst": 18
+    },
+    {
+      "code": "9001",
+      "level": 4,
+      "description": "Optical fibres, fibre bundles and cables; sheets / plates of polarising material",
+      "gst": 18
+    },
+    {
+      "code": "9018",
+      "level": 4,
+      "description": "Medical, surgical, dental or veterinary instruments and appliances",
+      "gst": 5
+    },
+    {
+      "code": "9027",
+      "level": 4,
+      "description": "Instruments for physical / chemical analysis (incl. spectrometers)",
+      "gst": 18
+    },
+    {
+      "code": "9101",
+      "level": 4,
+      "description": "Wrist-watches, pocket-watches, with case of precious metal",
+      "gst": 18
+    },
+    {
+      "code": "9401",
+      "level": 4,
+      "description": "Seats (other than those of 9402), whether or not convertible into beds",
+      "gst": 18
+    },
+    {
+      "code": "9403",
+      "level": 4,
+      "description": "Other furniture and parts thereof",
+      "gst": 18
+    },
+    {
+      "code": "9404",
+      "level": 4,
+      "description": "Mattress supports; mattresses, pillows, cushions",
+      "gst": 18
+    },
+    {
+      "code": "9405",
+      "level": 4,
+      "description": "Luminaires and lighting fittings (incl. searchlights, spotlights, LED lamps)",
+      "gst": 18
+    },
+    {
+      "code": "9503",
+      "level": 4,
+      "description": "Tricycles, scooters, dolls, other toys; reduced-size models",
+      "gst": 5
+    },
+    {
+      "code": "9504",
+      "level": 4,
+      "description": "Video game consoles and machines, articles for funfair, gambling",
+      "gst": 40
+    },
+    {
+      "code": "9603",
+      "level": 4,
+      "description": "Brooms, brushes, mops, feather dusters; paint pads / rollers",
+      "gst": 18
+    },
+    {
+      "code": "9608",
+      "level": 4,
+      "description": "Ball-point pens; felt-tipped pens; fountain pens; mechanical pencils",
+      "gst": 18
+    }
+  ],
+  "sac": [
+    {
+      "code": "9954",
+      "level": 4,
+      "description": "Construction services",
+      "gst": 18
+    },
+    {
+      "code": "9961",
+      "level": 4,
+      "description": "Services in wholesale trade",
+      "gst": 18
+    },
+    {
+      "code": "9963",
+      "level": 4,
+      "description": "Accommodation, food and beverage services",
+      "gst": 18
+    },
+    {
+      "code": "9964",
+      "level": 4,
+      "description": "Passenger transport services",
+      "gst": 5
+    },
+    {
+      "code": "9965",
+      "level": 4,
+      "description": "Goods transport services",
+      "gst": 5
+    },
+    {
+      "code": "9966",
+      "level": 4,
+      "description": "Rental services of transport vehicles with operators",
+      "gst": 18
+    },
+    {
+      "code": "9967",
+      "level": 4,
+      "description": "Supporting services in transport",
+      "gst": 18
+    },
+    {
+      "code": "9971",
+      "level": 4,
+      "description": "Financial and related services",
+      "gst": 18
+    },
+    {
+      "code": "9972",
+      "level": 4,
+      "description": "Real estate services (incl. leasing)",
+      "gst": 18
+    },
+    {
+      "code": "9973",
+      "level": 4,
+      "description": "Leasing or rental services without operator",
+      "gst": 18
+    },
+    {
+      "code": "9981",
+      "level": 4,
+      "description": "Research and development services",
+      "gst": 18
+    },
+    {
+      "code": "9982",
+      "level": 4,
+      "description": "Legal and accounting services",
+      "gst": 18
+    },
+    {
+      "code": "9983",
+      "level": 4,
+      "description": "Other professional, technical and business services",
+      "gst": 18
+    },
+    {
+      "code": "9984",
+      "level": 4,
+      "description": "Telecommunications, broadcasting and information supply services",
+      "gst": 18
+    },
+    {
+      "code": "9985",
+      "level": 4,
+      "description": "Support services",
+      "gst": 18
+    },
+    {
+      "code": "9986",
+      "level": 4,
+      "description": "Support services to agriculture / hunting / forestry / fishing / mining / utilities",
+      "gst": 0
+    },
+    {
+      "code": "9987",
+      "level": 4,
+      "description": "Maintenance, repair and installation (except construction) services",
+      "gst": 18
+    },
+    {
+      "code": "9988",
+      "level": 4,
+      "description": "Manufacturing services on physical inputs (job work) owned by others",
+      "gst": 18
+    },
+    {
+      "code": "9991",
+      "level": 4,
+      "description": "Public administration and other services provided to the community as a whole",
+      "gst": 18
+    },
+    {
+      "code": "9992",
+      "level": 4,
+      "description": "Education services",
+      "gst": 0
+    },
+    {
+      "code": "9993",
+      "level": 4,
+      "description": "Human health and social care services",
+      "gst": 0
+    },
+    {
+      "code": "9994",
+      "level": 4,
+      "description": "Sewage and waste collection, treatment and disposal",
+      "gst": 18
+    },
+    {
+      "code": "9995",
+      "level": 4,
+      "description": "Services of membership organisations",
+      "gst": 18
+    },
+    {
+      "code": "9996",
+      "level": 4,
+      "description": "Recreational, cultural and sporting services",
+      "gst": 18
+    },
+    {
+      "code": "9997",
+      "level": 4,
+      "description": "Other services",
+      "gst": 18
+    },
+    {
+      "code": "9998",
+      "level": 4,
+      "description": "Domestic services",
+      "gst": 0
+    },
+    {
+      "code": "9999",
+      "level": 4,
+      "description": "Services provided by extraterritorial organizations and bodies",
+      "gst": 0
+    }
+  ]
+}

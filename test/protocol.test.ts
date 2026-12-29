@@ -23,6 +23,7 @@ import { createServer, SERVER_VERSION } from '../src/server.js';
 // Pin the live feeds off so the handshake + listing are deterministic and
 // offline (same discipline as tools.test.ts). Set before createServer() runs.
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
 /**
