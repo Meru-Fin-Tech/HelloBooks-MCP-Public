@@ -31,22 +31,12 @@ live immediately at v1.10.0.
 
 ## Durable path (keyless CI — recommended)
 
-`docs/publish-mcp-registry.yml.example` is a ready GitHub Actions workflow that
-publishes `server.json` via **keyless GitHub OIDC** — no secret, no stored
-token. Activate it once:
+`.github/workflows/publish-mcp-registry.yml` publishes `server.json` via
+**keyless GitHub OIDC** — no secret, no stored token.
 
-```bash
-git mv docs/publish-mcp-registry.yml.example .github/workflows/publish-mcp-registry.yml
-git commit -m "ci: activate MCP registry publish workflow" && git push
-```
-
-> Moving a file into `.github/workflows/` requires a token with the `workflow`
-> scope — that is why it ships as an example file (same convention as the other
-> `docs/*.yml.example` workflows in this repo).
-
-Once active:
-
-- **Trigger:** a published GitHub Release, or **Actions → Run workflow**.
+- **Trigger:** a published GitHub Release tagged `vX.Y.Z`, or **Actions → Run
+  workflow** on `main`. Any other branch, or a tag that does not match the version
+  in `server.json`, is refused.
 - **Auth:** the OIDC token names the repository owner, `Meru-Fin-Tech`, which owns
   the namespace. `id-token: write`, nothing stored. Anyone who can run workflows
   in this repo can publish; they do not need the `Meru-Fin-Tech` login.

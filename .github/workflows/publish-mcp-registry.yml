@@ -37,14 +37,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Guard — server.json version matches package.json
+      - name: Guard — right ref, and every version agrees
         run: |
           set -euo pipefail
           sj=$(node -p "require('./server.json').version")
           pj=$(node -p "require('./package.json').version")
-          echo "server.json=$sj  package.json=$pj"
-          if [ "$sj" != "$pj" ]; then
-            echo "::error::server.json version ($sj) != package.json version ($pj). Bump both before releasing."
+          sv=$(sed -n "s/^export const SERVER_VERSION = '\(.*\)';.*/\1/p" src/server.ts)
+          echo "server.json=$sj  package.json=$pj  SERVER_VERSION=$sv  ref=$GITHUB_REF"
+          if [ "$sj" != "$pj" ] || [ "$sj" != "$sv" ]; then
+            echo "::error::Versions differ: server.json ($sj), package.json ($pj), SERVER_VERSION ($sv). Bump all three before releasing."
+            exit 1
+          fi
+          # Without the tag check, a release with no version bump would pass as
+          # "already published" and publish nothing.
+          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
+            want="refs/tags/v$sj"
+          else
+            want="refs/heads/main"
+          fi
+          if [ "$GITHUB_REF" != "$want" ]; then
+            echo "::error::Expected to run on $want, but this run is on $GITHUB_REF."
             exit 1
           fi
 
