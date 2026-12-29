@@ -62,7 +62,7 @@ The exposed surface area:
 - **Plans, pricing, features**: \`list_plans\`, \`list_credit_packs\`, \`free_tier_eligibility\`, \`partner_program_info\`, \`practice_management_info\`, \`list_integrations\`, \`list_features\`, \`list_feature_categories\`, \`feature_search\`.
 - **Country + compliance**: \`country_support\`, \`compliance_capabilities\`, \`compliance_deadlines\`, \`list_tax_rates\`, \`lookup_tax_rate\`, \`local_payment_methods\`.
 - **Positioning + comparison**: \`list_competitors\`, \`compare_books_to_hellobooks\`, \`estimate_migration_effort\`.
-- **Content discovery**: \`list_articles\`, \`list_videos\`.
+- **Content discovery**: \`list_articles\`, \`list_videos\`, \`list_social_posts\`, \`search_social_posts\`.
 - **Services**: \`list_services\` (done-for-you bookkeeping, tax, UK compliance, UAE VAT/corporate tax, CPA staffing).
 - **AI assistant capabilities**: \`how_ai_assistant_helps\`.
 - **Analyzers** (paste a trial balance / P&L / journal export and get findings): \`analyze_trial_balance\`, \`analyze_balance_sheet\`, \`analyze_profit_loss\`, \`analyze_journal_variance\`, \`analyze_qbo_journal_cleanup\`, \`analyze_qbo_journal_anomalies\`, \`analyze_xero_journal_cleanup\`, \`analyze_xero_journal_anomalies\`.
