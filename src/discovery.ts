@@ -40,6 +40,7 @@ import type { CatalogFeedDescriptor } from './catalogFeeds.js';
 // drifting behind the MCP handshake version, as it had at 0.7.0 vs 1.5.0.
 import { SERVER_VERSION } from './server.js';
 import { PUBLIC_API_PATHS } from './apiCatalog.js';
+import { AGENT_CATALOG } from './data/agentCatalog.js';
 import { SUPPORTED_COUNTRIES } from './data/supportedCountries.js';
 import { PROMPTS } from './prompts/index.js';
 
@@ -725,6 +726,13 @@ export function generateAiPluginManifest(): Record<string, unknown> {
   };
 }
 
+// Sign-in MCP for a customer's own books. Advertised only, never proxied here.
+// This must equal the `resource` in the server's OAuth metadata: MCP clients
+// refuse to sign in when the two differ. Update both URLs together.
+const AUTHENTICATED_SERVER_NAME = 'hellobooks-authenticated';
+const AUTHENTICATED_MCP_URL = 'https://mcp.hellobooks.ai/beta';
+const AUTHENTICATED_MCP_METADATA_URL = 'https://mcp.hellobooks.ai/.well-known/oauth-protected-resource';
+
 /**
  * MCP discovery hint at /.well-known/mcp.json. There is no official well-known
  * spec for MCP yet, but several emerging agent directories (mcp.so, smithery,
@@ -744,6 +752,24 @@ export function generateMcpDiscovery(): Record<string, unknown> {
     tools: TOOL_CATALOG.map((t) => t.name),
     resources: RESOURCE_CATALOG.map((r) => r.uri),
     contact: CONTACT_EMAIL,
+    // Discovery descriptors only. `server` names the MCP server to connect to:
+    // this one, or the sign-in server in relatedServers.
+    agents: AGENT_CATALOG.map(({ featureKeys: _featureKeys, ...agent }) => ({
+      ...agent,
+      auth: agent.access === 'public' ? 'none' : 'oauth2',
+      server: agent.access === 'public' ? SERVER_NAME : AUTHENTICATED_SERVER_NAME,
+    })),
+    relatedServers: [
+      {
+        name: AUTHENTICATED_SERVER_NAME,
+        description:
+          "Beta MCP server for a signed-in customer's own HelloBooks books. Connect to it directly over Streamable HTTP and sign in with OAuth.",
+        endpoint: AUTHENTICATED_MCP_URL,
+        transport: 'streamable-http',
+        auth: 'oauth2',
+        oauthProtectedResource: AUTHENTICATED_MCP_METADATA_URL,
+      },
+    ],
   };
 }
 

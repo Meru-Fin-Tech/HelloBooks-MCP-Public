@@ -14,6 +14,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AGENT_CATALOG } from '../src/data/agentCatalog.js';
+import { FEATURES } from '../src/data/features.js';
 import { CATALOG_FEEDS } from '../src/catalogFeeds.js';
 import { ABOUT_MARKDOWN, CHANGELOG } from '../src/data/about.js';
 
@@ -130,6 +132,39 @@ test('generateMcpDiscovery lists every tool and resource', () => {
   assert.ok(resources.length >= 3, 'at least about/changelog/feature-catalog');
   assert.ok(resources.every((u) => u.startsWith('hellobooks://')));
   assert.equal(d.transport, 'streamable-http');
+});
+
+test('mcp.json points at the sign-in server the way its OAuth metadata requires', () => {
+  const d = generateMcpDiscovery() as { relatedServers: Array<Record<string, string>> };
+  assert.equal(d.relatedServers.length, 1);
+  const [server] = d.relatedServers;
+  // Same value as `resource` in the metadata document; a mismatch stops sign-in.
+  assert.equal(server.endpoint, 'https://mcp.hellobooks.ai/beta');
+  assert.equal(server.auth, 'oauth2');
+  assert.equal(new URL(server.oauthProtectedResource).origin, new URL(server.endpoint).origin);
+});
+
+test('mcp.json agents each name a listed server and are backed by a live, marketed feature', () => {
+  const d = generateMcpDiscovery() as {
+    name: string;
+    agents: Array<Record<string, string>>;
+    relatedServers: Array<{ name: string }>;
+  };
+  const servers = new Set([d.name, ...d.relatedServers.map((s) => s.name)]);
+  assert.equal(new Set(d.agents.map((a) => a.id)).size, AGENT_CATALOG.length, 'agent ids are unique');
+  for (const agent of d.agents) {
+    assert.ok(servers.has(agent.server), `${agent.id}: unknown server ${agent.server}`);
+    assert.equal('featureKeys' in agent, false, 'internal keys are not published');
+  }
+  const features = new Map(FEATURES.map((f) => [f.key, f]));
+  for (const agent of AGENT_CATALOG) {
+    if (agent.access === 'authenticated') assert.ok(agent.featureKeys.length > 0, `${agent.id}: no backing feature`);
+    for (const key of agent.featureKeys) {
+      const feature = features.get(key);
+      assert.ok(feature, `${agent.id}: unknown feature ${key}`);
+      assert.ok(feature.status === 'live' && feature.marketed, `${agent.id}: ${key} is not live and marketed`);
+    }
+  }
 });
 
 test('generateOpenApi returns a valid 3.1 spec with /mcp documented', () => {
