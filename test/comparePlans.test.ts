@@ -15,8 +15,8 @@ test('US Pro vs Business computes the price delta and cheaper side', () => {
   assert.equal(r.b?.monthly, 79.99);
   // delta = B - A = 79.99 - 39.99 = 40
   assert.equal(r.priceDeltaMonthly, 40);
-  // annual delta is on the charged (post-yearly-offer) figures: 559 - 279 = 280
-  assert.equal(r.priceDeltaAnnual, 280);
+  // annual delta is on the charged (post-yearly-offer) figures: 399 - 199 = 200
+  assert.equal(r.priceDeltaAnnual, 200);
   assert.equal(r.cheaperMonthly, 'pro');
 });
 

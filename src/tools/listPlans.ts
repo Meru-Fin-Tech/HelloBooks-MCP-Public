@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { getPlans, getPricingMeta } from '../pricingFeed.js';
 import {
-  ANNUAL_DISCOUNT_PCT,
+  annualOfferEnds,
+  COMPANY_LADDER_COUNTRY,
+  offerPctOf,
   ANNUAL_DISCOUNT_LADDER,
   EXTRA_COMPANY_PRICES,
   EXTRA_COMPANY_PRICE_DEFAULT,
   INCLUDED_COMPANIES,
-  IN_ANNUAL_OFFER_ENDS,
-  SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES,
   type PlanPrice,
   type PlanType,
 } from '../data/plans.js';
@@ -61,39 +61,50 @@ function pricesForCountry(prices: PlanPrice[], country: SupportedCountryCode): P
  *
  * Shipped alongside the prices because the prices alone are misleading: the
  * `annual` figure is already discounted, so an agent that also applies the
- * headline 30% quotes a price nobody charges, and an agent that quotes
+ * headline percentage quotes a price nobody charges, and an agent that quotes
  * `anchorAnnual` quotes one nobody pays.
  */
 function yearlyOfferFor(country?: SupportedCountryCode) {
   const extra = (country && EXTRA_COMPANY_PRICES[country as keyof typeof EXTRA_COMPANY_PRICES])
     || EXTRA_COMPANY_PRICE_DEFAULT;
+  // The offer differs by market, so read it off the prices themselves. With no
+  // country, describe the US (USD/default) list, as the extra price above does.
+  const market = country ?? DEFAULT_PRICING_COUNTRY;
+  const offers = getPlans().flatMap((p) => {
+    const price = pricesForCountry(p.prices, market)[0];
+    const pct = price ? offerPctOf(price) : 0;
+    return pct > 0 ? [{ plan: p.plan, pct, pricingCountry: price.pricingCountry ?? price.country }] : [];
+  });
+  const pct = offers[0]?.pct ?? 0;
+  const offerEnds = pct > 0 ? annualOfferEnds(offers[0].pricingCountry) : undefined;
+  const pro = getPlans().find((p) => p.plan === 'pro');
+  const ladderHere = market === COMPANY_LADDER_COUNTRY;
   return {
-    pct: ANNUAL_DISCOUNT_PCT,
-    appliesTo: ['pro', 'business', 'scale'] as PlanType[],
+    market,
+    pct,
+    pctByMarket: Object.fromEntries((pro?.prices ?? []).map((p) => [p.country, offerPctOf(p)])),
+    appliesTo: offers.map((o) => o.plan) as PlanType[],
     takenOff: 'anchorAnnual',
     excluded: {
-      starter: 'Starter has no standing yearly discount: it is earned by adding a second company (see companyLadder).',
-      scaleIn: `Scale keeps its yearly list price in ${[...SCALE_ANNUAL_DISCOUNT_EXCLUDED_COUNTRIES].join(', ')} — that market's yearly list is already its launch offer.`,
+      starter: 'Starter has no standing yearly discount. In India it earns one by adding a second company (see companyLadder).',
+      scaleIn: 'Scale has no yearly offer in India: its year is priced at about twelve monthly payments.',
     },
-    ...(country === 'IN' ? { offerEnds: IN_ANNUAL_OFFER_ENDS } : {}),
+    ...(offerEnds ? { offerEnds } : {}),
     note:
-      `Each price row's \`annual\` is what checkout charges and is ALREADY net of this ${ANNUAL_DISCOUNT_PCT}% offer; ` +
-      '`anchorAnnual` is the yearly list price it came off (0 = no offer on that tier in that market). ' +
+      `Each price row's \`annual\` is what checkout charges and is ALREADY net of the yearly offer (${pct}% in ${market}; ` +
+      'the rate differs by market, see `pctByMarket`). `anchorAnnual` is the yearly list price it came off ' +
+      '(0 = no offer on that tier in that market). ' +
       'Never apply the percentage to `annual`. Separately, "save X% by paying yearly" is `annual` against 12x `monthly` — ' +
       'that is a different, larger figure, it differs per rung, and it must not be relabelled as this offer.',
     companyLadder: {
       includedCompanies: INCLUDED_COMPANIES,
       scaleCompanies: 'unlimited',
       extraCompanyPrice: extra,
-      deeperRates: ANNUAL_DISCOUNT_LADDER,
+      deeperRates: ladderHere ? ANNUAL_DISCOUNT_LADDER : [],
       note:
-        'Every paid plan includes the companies (legal entities) above; each extra one is charged at extraCompanyPrice on top. ' +
-        'Extra companies also deepen the yearly offer: one extra company earns 30% (this is how Starter earns any discount), ' +
-        'two or more earn 38%. The ladder stops at 38% — a tenth company is still 38%, not more. Scale sells unlimited ' +
-        'companies and so has no stepper. Only India\'s extra-company price was set by hand; the US, Canadian, Australian ' +
-        'and UAE figures follow the marketing site\'s 25%-of-Pro rule, and the UK, Singapore and New Zealand figures were ' +
-        'derived before those markets left the USD list on 9 December 2026 and have not been re-derived since — quote them ' +
-        'as the published price and claim no rule behind them (see `basis` on the price). ' +
+        'One subscription covers one company (legal entity); each extra one is charged at extraCompanyPrice on top. ' +
+        'Scale includes unlimited companies. In India only, extra companies also deepen the yearly offer: one extra earns ' +
+        '30% (this is how Starter earns any discount) and two or more earn 38%, where it stops. ' +
         'Use `estimate_annual_cost` to price a company count.',
     },
   };
@@ -131,6 +142,6 @@ export function listPlans(args: ListPlansArgs) {
     yearlyOffer: yearlyOfferFor(args.country),
     ...getPricingMeta(),
     source: 'https://hellobooks.ai/pricing',
-    note: 'The 8 priced regions return price rows in the currency each is billed in, and since 9 December 2026 that is the local currency in every one of them: India in INR (excluding GST), the US in USD, Canada in CAD, the UK in GBP, Australia in AUD, the UAE in AED, Singapore in SGD and New Zealand in NZD. `monthly` is the monthly list price, and is 0 on a plan whose `annualOnly` is true — the India-only Invoicing rung — which means it has no monthly term, NOT that it is free. `annual` is what checkout charges for a year and is ALREADY net of the 30% yearly offer; `anchorAnnual` is the yearly list price it came off (0 = that tier is not discounted in that market) — see `yearlyOffer`, and do not discount `annual` again. Starter and Scale are sold in all 8 priced regions, India included since 2026-12-07; Invoicing (\u20b91,199/yr, billed yearly only) is sold in India and nowhere else, and sits off the Free-to-Scale ladder, so `compare_plans`, `recommend_plan` and `estimate_annual_cost` do not model it. One-time credit packs are charged in USD everywhere except the US and India, even where the plans bill locally. Supported countries without a separate price table return the USD/default list price with `pricingCountry=US`; local books still use that country currency. Taxes and further checkout discounts are not included. `dataSource` is "live-feed" when prices were fetched from hellobooks.ai/api/feed/pricing.json, or "static-fallback" when served from the baked catalog.',
+    note: 'The 8 priced regions return price rows in the currency each is billed in, and since 9 December 2026 that is the local currency in every one of them: India in INR (excluding GST), the US in USD, Canada in CAD, the UK in GBP, Australia in AUD, the UAE in AED, Singapore in SGD and New Zealand in NZD. `monthly` is the monthly list price, and is 0 on a plan whose `annualOnly` is true — the India-only Invoicing rung — which means it has no monthly term, NOT that it is free. `annual` is what checkout charges for a year and is ALREADY net of the yearly offer, whose rate differs by market; `anchorAnnual` is the yearly list price it came off (0 = that tier is not discounted in that market) — see `yearlyOffer`, and do not discount `annual` again. Starter and Scale are sold in all 8 priced regions, India included since 2026-12-07; Invoicing (\u20b91,199/yr, billed yearly only) is sold in India and nowhere else, and sits off the Free-to-Scale ladder, so `compare_plans`, `recommend_plan` and `estimate_annual_cost` do not model it. One-time credit packs are charged in USD everywhere except the US and India, even where the plans bill locally. Supported countries without a separate price table return the USD/default list price with `pricingCountry=US`; local books still use that country currency. Taxes and further checkout discounts are not included. `dataSource` is "live-feed" when prices were fetched from hellobooks.ai/api/feed/pricing.json, or "static-fallback" when served from the baked catalog.',
   };
 }
