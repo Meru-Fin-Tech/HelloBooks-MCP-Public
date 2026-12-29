@@ -34,7 +34,9 @@ live immediately at v1.10.0.
 `.github/workflows/publish-mcp-registry.yml` publishes `server.json` via
 **keyless GitHub OIDC** — no secret, no stored token.
 
-- **Trigger:** a published GitHub Release, or **Actions → Run workflow**.
+- **Trigger:** a published GitHub Release tagged `vX.Y.Z`, or **Actions → Run
+  workflow** on `main`. Any other branch, or a tag that does not match the version
+  in `server.json`, is refused.
 - **Auth:** the OIDC token names the repository owner, `Meru-Fin-Tech`, which owns
   the namespace. `id-token: write`, nothing stored. Anyone who can run workflows
   in this repo can publish; they do not need the `Meru-Fin-Tech` login.
