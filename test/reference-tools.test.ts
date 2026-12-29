@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 
+import { featureSearch } from '../src/tools/featureSearch.js';
 import { searchHsn } from '../src/tools/searchHsn.js';
 import { searchDocs } from '../src/tools/searchDocs.js';
 import { HSN_CATALOG, hsnToCatalog } from '../src/data/hsnCodes.js';
@@ -246,4 +247,10 @@ test('KB feed keeps valid docs pages only', async () => {
     assert.equal(getKbMeta().articleCount, 1);
     assert.equal(getKbMeta().dataSource, 'live');
   });
+});
+
+test('a number beside letters in another script is not read as an HSN code', () => {
+  const hsn = (query: string) => featureSearch({ query, limit: 5 }).results.filter((h) => h.source === 'hsn');
+  assert.deepEqual(hsn('ภ.พ.30'), []);
+  assert.ok(hsn('3004').length > 0);
 });

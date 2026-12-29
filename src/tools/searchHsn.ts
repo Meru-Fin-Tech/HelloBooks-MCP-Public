@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getHsnCatalog, getHsnMeta } from '../hsnFeed.js';
+import { gstLabel } from '../data/hsnCodes.js';
 import type { HsnCode, HsnKind } from '../data/hsnCodes.js';
 import { matchesWord, queryTerms, toWords } from '../lib/searchTerms.js';
 
@@ -82,7 +83,7 @@ export function searchHsn(args: SearchHsnArgs) {
     kind: r.kind,
     description: r.description,
     gstRate: r.gst,
-    gstLabel: r.gst === null ? 'Outside GST' : `${r.gst}%`,
+    gstLabel: gstLabel(r),
     ...(r.rateNote ? { rateNote: r.rateNote } : {}),
     digits: r.level,
     matchType: type,

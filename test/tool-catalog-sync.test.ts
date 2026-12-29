@@ -20,6 +20,8 @@ import { TOOL_CATALOG, DEPRECATED_TOOL_ALIASES } from '../src/discovery.js';
 import { CHANGELOG } from '../src/data/about.js';
 
 process.env.HELLOBOOKS_MCP_DISABLE_PRICING_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_HSN_FEED = '1';
+process.env.HELLOBOOKS_MCP_DISABLE_KB_FEED = '1';
 process.env.HELLOBOOKS_MCP_DISABLE_ARTICLES_FEED = '1';
 
 // Deprecated aliases are registered but intentionally kept out of the discovery

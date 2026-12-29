@@ -26,6 +26,9 @@ import { FEATURES } from '../../data/features.js';
 import { ARTICLES } from '../../data/articles.js';
 import { ebookByUrl, renderEbook } from '../../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../../data/supportedCountries.js';
+import { gstLabel } from '../../data/hsnCodes.js';
+import { getHsnCatalog, getHsnMeta } from '../../hsnFeed.js';
+import { getKbArticles, getKbInfo, getKbMeta, getKbPassages } from '../../knowledgeBaseFeed.js';
 import { INDUSTRY_BOOKKEEPING } from '../../data/industryBookkeeping.js';
 
 /**
@@ -380,6 +383,71 @@ function articleDocuments(): PublicDocument[] {
   });
 }
 
+const HSN_URL = `${SITE_URL}/tools/hsn-code-search`;
+
+/**
+ * One document per HSN (goods) / SAC (service) code. The citation is always the
+ * HSN search tool page — the dataset publishes no per-code URL, so a `#<code>`
+ * fragment would invent structure (same reasoning as per-feature fragments).
+ * The dataset's curated-set disclaimer travels in the body so a miss never
+ * reads as "no such code".
+ */
+function hsnDocuments(): PublicDocument[] {
+  const catalog = getHsnCatalog();
+  return catalog.codes.map((c) => ({
+    id: `hsn:${c.code}`,
+    title: `HSN/SAC ${c.code} — ${c.description} (${c.gst === null ? '' : 'GST '}${gstLabel(c)}${c.rateNote ? ', see note' : ''})`,
+    url: HSN_URL,
+    text: lines(
+      `${c.kind === 'goods' ? 'HSN' : 'SAC'} code ${c.code} — ${c.description}`,
+      '',
+      `GST rate: ${gstLabel(c)}`,
+      c.rateNote && `Rate note: ${c.rateNote}`,
+      `Type: ${c.kind} · ${c.level}-digit code`,
+      '',
+      catalog.note,
+      'GST rates change at CBIC notification — confirm the current rate before relying on it for a filing.',
+    ),
+    metadata: { source: 'hsn', kind: c.kind, gst: c.gst === null ? 'outside-gst' : String(c.gst) },
+  }));
+}
+
+/**
+ * One document per knowledge-base ARTICLE (not per passage): the whole guide is
+ * the citable unit, with its passages in the body so `fetch` returns the steps
+ * (the baked snapshot has none and falls back to the summary). `url` is forced
+ * through ownUrl so a feed-supplied link can never put an off-site host in the
+ * citation slot.
+ */
+function knowledgeBaseDocuments(): PublicDocument[] {
+  const info = getKbInfo();
+  const fallback = ownUrl(info.canonicalRoot, SITE_URL);
+  const passages = new Map<string, string[]>();
+  for (const p of getKbPassages()) {
+    const parts = passages.get(p.slug) ?? [];
+    parts.push(lines(p.heading, p.text));
+    passages.set(p.slug, parts);
+  }
+  return getKbArticles().map((a) => ({
+    id: `knowledge-base:${a.slug}`,
+    title: a.title,
+    url: ownUrl(a.url, fallback),
+    text: lines(
+      a.title,
+      `Category: ${a.category}`,
+      a.updatedAt ? `Updated: ${a.updatedAt}` : undefined,
+      '',
+      a.summary,
+      '',
+      ...(passages.get(a.slug) ?? []),
+      '',
+      a.keywords.length > 0 ? `Keywords: ${a.keywords.join(', ')}` : undefined,
+      `Full guide: ${ownUrl(a.url, fallback)}`,
+    ),
+    metadata: { source: 'knowledge-base', category: a.category },
+  }));
+}
+
 /**
  * Cache the built index for a minute. `search` + `fetch` are the hot path for
  * a ChatGPT deep-research run (one query fans out into many fetches) and the
@@ -388,14 +456,23 @@ function articleDocuments(): PublicDocument[] {
  * never be more than a minute later here than in the typed tools.
  */
 const INDEX_TTL_MS = 60 * 1000;
-let cached: { index: Map<string, PublicDocument>; builtAt: number } | null = null;
+let cached: { index: Map<string, PublicDocument>; builtAt: number; feeds: string } | null = null;
+
+/**
+ * Changes when the HSN or KB feed swaps in new data. Search ranks the live feed
+ * directly, so an index built before the swap would drop its new articles.
+ */
+function feedVersion(): string {
+  return `${getHsnMeta().lastFetchedAt}|${getKbMeta().lastFetchedAt}`;
+}
 
 /** Build the full document index, keyed by document id. */
 export function buildDocumentIndex(): Map<string, PublicDocument> {
   const now = Date.now();
-  if (cached && now - cached.builtAt < INDEX_TTL_MS) return cached.index;
+  const feeds = feedVersion();
+  if (cached && cached.feeds === feeds && now - cached.builtAt < INDEX_TTL_MS) return cached.index;
   const index = buildFresh();
-  cached = { index, builtAt: now };
+  cached = { index, builtAt: now, feeds };
   return index;
 }
 
@@ -414,6 +491,8 @@ function buildFresh(): Map<string, PublicDocument> {
     ...deadlineDocuments(),
     ...paymentMethodDocuments(),
     ...articleDocuments(),
+    ...hsnDocuments(),
+    ...knowledgeBaseDocuments(),
     ...industryDocuments(),
   ];
   const index = new Map<string, PublicDocument>();

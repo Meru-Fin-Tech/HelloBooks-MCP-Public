@@ -9,6 +9,9 @@ import { FEATURES } from '../data/features.js';
 import { ARTICLES } from '../data/articles.js';
 import { ebookByUrl } from '../data/ebooks.js';
 import { SUPPORTED_COUNTRIES } from '../data/supportedCountries.js';
+import { getHsnCatalog } from '../hsnFeed.js';
+import { gstLabel } from '../data/hsnCodes.js';
+import { getKbArticles, getKbPassages } from '../knowledgeBaseFeed.js';
 import { matchIndustries } from '../lib/industryMatch.js';
 
 const COUNTRY_NAME: Record<string, string> = Object.fromEntries(
@@ -74,6 +77,8 @@ export interface FeatureSearchHit {
     | 'payment-method'
     | 'feature'
     | 'article'
+    | 'hsn'
+    | 'knowledge-base'
     | 'industry';
   id: string;
   label: string;
@@ -354,6 +359,140 @@ function searchArticles(terms: string[]): FeatureSearchHit[] {
   return hits;
 }
 
+// The HSN set and the help centre are reference text, not a curated catalog:
+// hundreds of rows of ordinary prose. Scored like the catalogs above (any
+// substring, every word), "is" hits "this" and long guides outrank the deadline
+// or plan the caller asked for. So they match whole words, ignore filler, and
+// only take the top spot when the query is really for them.
+const REFERENCE_STOP_TERMS = new Set([
+  'a', 'an', 'and', 'are', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from', 'hellobooks',
+  'how', 'i', 'in', 'is', 'it', 'many', 'me', 'much', 'my', 'of', 'on', 'or', 'our', 'should',
+  'that', 'the', 'there', 'this', 'to', 'use', 'using', 'vs', 'we', 'what', 'when', 'where',
+  'which', 'with', 'you', 'your',
+]);
+
+// Words that say "I want an HSN lookup" rather than naming the goods.
+const HSN_INTENT_TERMS = new Set([
+  'hsn', 'sac', 'gst', 'tax', 'code', 'codes', 'rate', 'rates', 'number', 'percent', 'india',
+]);
+
+/** Distinct lower-case words of the query, minus filler. "GSTR-3B" stays whole. */
+function referenceTerms(query: string): string[] {
+  const words = query.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? [];
+  return [...new Set(words)].filter((w) => !REFERENCE_STOP_TERMS.has(w));
+}
+
+/** Whole-word matcher that also accepts the other of singular / plural. */
+function wordPattern(term: string): RegExp {
+  let stem = term;
+  if (/[^s]s$/.test(term) && term.length > 3) {
+    stem = term.endsWith('ies') ? term.slice(0, -3) : term.slice(0, -1);
+  } else if (/[^aeiou]y$/.test(term)) {
+    stem = term.slice(0, -1);
+  }
+  return new RegExp(String.raw`\b${stem}(?:s|es|y|ies)?\b`, 'i');
+}
+
+function searchHsnCodes(query: string): FeatureSearchHit[] {
+  const words = referenceTerms(query);
+  const namesHsn = words.includes('hsn') || words.includes('sac');
+  const wantsRate = namesHsn
+    || ((words.includes('gst') || words.includes('tax')) && (words.includes('rate') || words.includes('rates')));
+  const subject = words.filter((w) => !HSN_INTENT_TERMS.has(w));
+  // A bare number is a code; inside a sentence it needs "HSN"/"SAC" beside it,
+  // or "1099 article" and "2026" would be read as codes.
+  // Letters in another script are dropped from `words`, so check the query too:
+  // the Thai form "ภ.พ.30" is not code 30.
+  const bareNumber = words.length === 1 && !/\p{L}/u.test(query);
+  const code = subject.length === 1 && /^\d{2,8}$/.test(subject[0]) && (namesHsn || bareNumber)
+    ? subject[0]
+    : null;
+  // A number that is not a code describes no goods ("30" is in "chapter 30").
+  if (!code && subject.every((w) => /^\d+$/.test(w))) return [];
+  const patterns = code ? [] : subject.map(wordPattern);
+
+  const hits: FeatureSearchHit[] = [];
+  for (const row of getHsnCatalog().codes) {
+    let s = 0;
+    if (code) {
+      if (row.code === code) s = 100;
+      else if (row.formerCode && code.startsWith(row.formerCode)) s = 90; // retired code, same goods
+      else if (row.code.startsWith(code)) s = 40;
+    } else if (patterns.length > 0) {
+      const text = `${row.description} ${row.keywords ?? ''}`;
+      const matched = patterns.filter((re) => re.test(text)).length;
+      const all = matched === patterns.length;
+      // Without lookup intent a service description ("accounting services") is
+      // indistinguishable from a product question, so only goods rank high.
+      if (all && wantsRate) s = 60;
+      else if (all) s = row.kind === 'goods' ? 15 + matched * 3 : matched * 2;
+      else if (wantsRate) s = matched * 2;
+    }
+    if (s <= 0) continue;
+    hits.push({
+      source: 'hsn',
+      id: row.code,
+      label: `HSN/SAC ${row.code} — ${row.description}`,
+      description: `${row.gst === null ? '' : 'GST '}${gstLabel(row)} · ${row.kind}${row.rateNote ? ` · ${row.rateNote}` : ''}`,
+      context: row.kind === 'goods' ? 'HSN (goods)' : 'SAC (service)',
+      url: 'https://hellobooks.ai/tools/hsn-code-search',
+      score: s,
+    });
+  }
+  return hits;
+}
+
+// "How do I …", or a query that opens with the task itself.
+const HOW_TO_QUERY =
+  /^\s*(?:add|apply|connect|create|disconnect|export|import|invite|reconcile|record|set\s?up)\b|\bhow\s+(?:do|to|can|should)\b/i;
+const HOW_TO_BOOST = 4;
+
+// Knowledge-base ranking runs at ARTICLE granularity (one hit per article, so
+// `search`/`fetch` cite the whole guide), counting the article's single best
+// passage when the live feed has supplied passages. The score scales with how
+// much of the query the guide covers, and is boosted only for how-to questions:
+// "bank feeds" should lead with the feature, "how do I reconcile" with the guide.
+function searchKnowledgeBase(query: string): FeatureSearchHit[] {
+  const terms = referenceTerms(query);
+  if (terms.length === 0) return [];
+  // Prefix match on longer words, so "reconcile" / "payment" reach their forms.
+  const patterns = terms.map((t) => (t.length >= 4 ? new RegExp(String.raw`\b${t.replace(/(?:e|s)$/, '')}`, 'i') : wordPattern(t)));
+  const matchedIn = (text: string) => patterns.map((re) => re.test(text));
+  const count = (flags: boolean[]) => flags.filter(Boolean).length;
+  const boost = HOW_TO_QUERY.test(query) ? HOW_TO_BOOST : 1;
+
+  const bestPassage = new Map<string, { score: number; any: boolean[] }>();
+  for (const p of getKbPassages()) {
+    const head = matchedIn(p.heading);
+    const body = matchedIn(p.text);
+    const s = (count(head) + count(body)) * 0.5;
+    if (s > (bestPassage.get(p.slug)?.score ?? 0)) {
+      bestPassage.set(p.slug, { score: s, any: head.map((h, i) => h || body[i]) });
+    }
+  }
+
+  const hits: FeatureSearchHit[] = [];
+  for (const a of getKbArticles()) {
+    const title = matchedIn(a.title);
+    const meta = matchedIn(`${a.summary} ${a.keywords.join(' ')} ${a.category}`);
+    const passage = bestPassage.get(a.slug);
+    const coverage = count(title.map((t, i) => t || meta[i] || (passage?.any[i] ?? false))) / terms.length;
+    if (coverage < 0.5) continue;
+    const s = (count(title) * 2 + count(meta) * 0.5 + (passage?.score ?? 0)) * coverage * boost;
+    if (s <= 0) continue;
+    hits.push({
+      source: 'knowledge-base',
+      id: a.slug,
+      label: a.title,
+      description: a.summary,
+      context: a.category,
+      url: a.url,
+      score: s,
+    });
+  }
+  return hits;
+}
+
 function searchIndustries(query: string): FeatureSearchHit[] {
   // Whole-word matching on the industry name only. The substring `score()` used
   // by the other sources would let 103 guides match words like "is" and "to"
@@ -383,6 +522,8 @@ export function featureSearch(args: FeatureSearchArgs) {
     ...searchDeadlines(terms, args.query),
     ...searchPaymentMethods(terms),
     ...searchArticles(terms),
+    ...searchHsnCodes(args.query),
+    ...searchKnowledgeBase(args.query),
     ...searchIndustries(args.query),
   ];
   hits.sort((a, b) => b.score - a.score);

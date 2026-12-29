@@ -60,6 +60,11 @@ function isRow(r: unknown): r is RawRow {
     && typeof row.gst === 'number' && Number.isFinite(row.gst);
 }
 
+/** "18%", or "Outside GST" for goods such as petrol and liquor that carry no GST rate. */
+export function gstLabel(row: Pick<HsnCode, 'gst'>): string {
+  return row.gst === null ? 'Outside GST' : `${row.gst}%`;
+}
+
 /** Tag a feed row and apply our corrections (see hsnRateNotes.ts). */
 function toCode(r: RawRow, kind: HsnKind): HsnCode {
   const fix = HSN_RATE_NOTES[r.code];
